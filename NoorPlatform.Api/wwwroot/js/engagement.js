@@ -264,12 +264,43 @@
         if (monthEl) monthEl.innerHTML = month ? renderMonth(month, true) : '';
     }
 
+    /**
+     * قسم «اليوم» داخل بطاقة الابن نفسها (لا بطاقة منفصلة): الحضور، العبارة، الجلسات، ونقاط اليوم والترتيب.
+     * الدرس القادم لا يتكرر هنا لأن البطاقة تعرض موضع الحفظ الحالي أصلاً.
+     */
+    function renderTodayStrip(t) {
+        const att = t.attendance ? ATTENDANCE_LOOK[t.attendance.status] : null;
+        const sessions = t.sessions || [];
+        const month = t.month;
+        return `
+            <div class="child-today-head">
+                <span class="child-today-title">${ic('sun', 15)} اليوم <small>${esc(t.dateLabel)}</small></span>
+                ${att ? `<span class="today-att ${att.cls}">${ic(att.icon, 13)} ${esc(t.attendance.label)}</span>`
+                      : `<span class="today-att is-none">لم يُسجَّل الحضور</span>`}
+            </div>
+            <p class="child-today-message">${esc(t.message)}</p>
+            ${sessions.length ? `<ul class="today-sessions">${sessions.map(s => `
+                <li class="${s.passed ? 'is-passed' : 'is-retry'}">
+                    <span class="today-session-kind">${esc(s.kind)}</span>
+                    <span class="today-session-title">${esc(s.title)}</span>
+                    <span class="today-session-grade">${esc(s.evaluation || '')}</span>
+                    <span class="today-session-points">${s.points > 0 ? '+' + s.points : '—'}</span>
+                </li>`).join('')}</ul>` : ''}
+            <div class="child-today-stats">
+                <span><strong>${t.pointsToday > 0 ? '+' + t.pointsToday : '0'}</strong> نقاط اليوم</span>
+                ${month ? `<span><strong>${month.isLeader ? '★ 1' : month.rank}</strong> من ${month.studentCount} في الحلقة هذا الشهر</span>` : ''}
+            </div>`;
+    }
+
     async function renderParentToday(children) {
-        const wrap = document.getElementById('parentTodayCards');
-        if (!wrap || !Array.isArray(children) || !children.length) { if (wrap) wrap.innerHTML = ''; return; }
-        const results = await Promise.all(children.map(c =>
-            apiFetch(`/today/${Number(c.id)}`).catch(() => null)));
-        wrap.innerHTML = results.filter(Boolean).map(t => renderToday(t, { compact: true })).join('');
+        if (!Array.isArray(children)) return;
+        await Promise.all(children.map(async c => {
+            const slot = document.querySelector(`[data-today-for="${Number(c.id)}"]`);
+            if (!slot) return;
+            const t = await apiFetch(`/today/${Number(c.id)}`).catch(() => null);
+            if (t) slot.innerHTML = renderTodayStrip(t);
+            else slot.remove(); // ميزة مساندة: لا نترك فراغاً عند تعذّر التحميل
+        }));
     }
 
     global.NoorEngagement = { loadStaffStars, openAward, saveAward, loadStudentToday, renderParentToday, renderMonth };

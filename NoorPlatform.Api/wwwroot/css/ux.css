@@ -278,8 +278,6 @@ body.dark-mode .award-quick button.active, body.dark-mode .msg-leave-quick butto
 /* ═══ بطاقة «اليوم» (الطالب وولي الأمر) ═══ */
 .today-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; margin-bottom: 24px; }
 .today-layout > div:empty { display: none; }
-.today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
-.today-grid:empty { display: none; }
 
 .today-card, .month-card {
     padding: 18px;
@@ -436,7 +434,7 @@ body.dark-mode .today-stat.is-points .today-stat-value { color: var(--gold-brigh
 /* ═══ الهاتف: مسافات ولمس مريح ═══ */
 @media (max-width: 768px) {
     .today-layout { grid-template-columns: 1fr; }
-    .star-cards, .today-grid { grid-template-columns: 1fr; }
+    .star-cards { grid-template-columns: 1fr; }
     .grade-buttons { grid-template-columns: repeat(2, 1fr); }
     .att-choice-btn { min-height: var(--tap); padding: 8px 12px; }
     .att-actions .btn, .msg-page-actions .btn { flex: 1 1 auto; justify-content: center; }
@@ -449,3 +447,35 @@ body.dark-mode .today-stat.is-points .today-stat-value { color: var(--gold-brigh
     .award-star, .month-me.is-leader .month-me-rank { animation: none; }
     .today-card.is-loading { animation: none; }
 }
+
+/* ═══ قسم «اليوم» داخل بطاقة الابن (بوابة ولي الأمر) ═══ */
+.child-today {
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--gold);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.child-today-loading {
+    height: 74px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 70%, transparent), transparent);
+    background-size: 200% 100%;
+    animation: noor-shimmer 1.2s infinite linear;
+}
+.child-today-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.child-today-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--text); }
+.child-today-title svg { color: var(--gold); }
+.child-today-title small { font-weight: 400; color: var(--text-muted); font-size: 12px; }
+.child-today-message { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.7; color: var(--text); }
+.child-today .today-sessions { margin: 0; }
+.child-today .today-sessions li { background: var(--card); }
+.child-today-stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+.child-today-stats strong { font-size: 15px; color: var(--gold-dark); font-variant-numeric: tabular-nums; }
+body.dark-mode .child-today-stats strong { color: var(--gold-bright); }
+@media (prefers-reduced-motion: reduce) { .child-today-loading { animation: none; } }
+/* أزرار البطاقة في أسفلها دائماً حتى تتساوى البطاقات المتجاورة */
+.parent-child-card .parent-child-actions { margin-top: auto; }

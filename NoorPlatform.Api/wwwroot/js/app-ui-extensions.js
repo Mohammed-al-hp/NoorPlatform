@@ -68,6 +68,7 @@
                 <div class="student-avatar-lg" style="background:var(--gradient)">${escapeHtml(c.fullName).slice(0, 2)}</div>
                 <div><h3>${escapeHtml(c.fullName)}</h3><p>${meta}</p></div>
             </div>
+            <div class="child-today" data-today-for="${Number(c.id)}" aria-live="polite"><div class="child-today-loading"></div></div>
             ${renderCurrentPosition(c)}
             <div class="student-card-stats parent-child-stats">
                 <div class="mini-stat" title="${progressTitle}"><label>المحفوظ من القرآن</label><p>${c.progress}%</p></div>
