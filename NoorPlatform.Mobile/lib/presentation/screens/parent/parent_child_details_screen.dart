@@ -152,7 +152,7 @@ class _ChildAttendanceTabState extends State<_ChildAttendanceTab> {
       child: ListView(
         padding: const EdgeInsets.all(NoorTheme.spacingMd),
         children: [
-          WeeklyStandingCard(studentId: widget.studentId, mine: false),
+          MonthlyStandingCard(studentId: widget.studentId, mine: false),
           if (_data != null) ...[
             Wrap(
               spacing: 8,

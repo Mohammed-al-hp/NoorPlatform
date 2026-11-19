@@ -97,8 +97,8 @@ class _TodayView extends StatelessWidget {
               _MiniStat(value: t.pointsToday > 0 ? '+${t.pointsToday}' : '0', label: 'نقاط اليوم', highlight: true),
               const SizedBox(width: 8),
               _MiniStat(
-                value: t.weekRank == null ? '—' : (t.isWeekLeader ? '★ 1' : '${t.weekRank}'),
-                label: t.weekRank == null ? 'الترتيب' : 'الترتيب من ${t.weekStudentCount}',
+                value: t.monthRank == null ? '—' : (t.isMonthLeader ? '★ 1' : '${t.monthRank}'),
+                label: t.monthRank == null ? 'الترتيب' : 'الترتيب من ${t.monthStudentCount}',
               ),
               const SizedBox(width: 8),
               _MiniStat(value: '${t.totalPoints}', label: 'مجموع النقاط'),
@@ -195,26 +195,26 @@ class AttendancePill extends StatelessWidget {
   }
 }
 
-/// ترتيب الطالب في حلقته هذا الأسبوع، ونجم الأسبوع الماضي، وعدد مرات كونه نجماً.
-class WeeklyStandingCard extends StatefulWidget {
+/// ترتيب الطالب في حلقته هذا الشهر، ونجم الشهر الماضي، وعدد مرات كونه نجماً.
+class MonthlyStandingCard extends StatefulWidget {
   final int? studentId;
   final bool mine;
-  const WeeklyStandingCard({super.key, this.studentId, this.mine = true});
+  const MonthlyStandingCard({super.key, this.studentId, this.mine = true});
 
   @override
-  State<WeeklyStandingCard> createState() => _WeeklyStandingCardState();
+  State<MonthlyStandingCard> createState() => _MonthlyStandingCardState();
 }
 
-class _WeeklyStandingCardState extends State<WeeklyStandingCard> {
-  late Future<WeeklyStandingModel?> _future = _load();
+class _MonthlyStandingCardState extends State<MonthlyStandingCard> {
+  late Future<MonthlyStandingModel?> _future = _load();
 
-  Future<WeeklyStandingModel?> _load() async {
-    final res = await sl<PortalRepository>().getWeeklyStanding(studentId: widget.studentId);
+  Future<MonthlyStandingModel?> _load() async {
+    final res = await sl<PortalRepository>().getMonthlyStanding(studentId: widget.studentId);
     return res.fold((_) => null, (v) => v);
   }
 
   @override
-  void didUpdateWidget(covariant WeeklyStandingCard oldWidget) {
+  void didUpdateWidget(covariant MonthlyStandingCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.studentId != widget.studentId) _future = _load();
   }
@@ -222,14 +222,14 @@ class _WeeklyStandingCardState extends State<WeeklyStandingCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return FutureBuilder<WeeklyStandingModel?>(
+    return FutureBuilder<MonthlyStandingModel?>(
       future: _future,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const _CardSkeleton(height: 160);
         final w = snap.data;
         if (w == null || !w.hasCircle) return const SizedBox.shrink();
         final motivate = w.isLeader
-            ? (widget.mine ? 'أنت متصدر الحلقة هذا الأسبوع! حافظ على مكانك 🌟' : 'متصدر الحلقة هذا الأسبوع 🌟')
+            ? (widget.mine ? 'أنت متصدر الحلقة هذا الشهر! حافظ على مكانك 🌟' : 'متصدر الحلقة هذا الشهر 🌟')
             : w.pointsToNext > 0
                 ? '${w.pointsToNext} نقطة فقط ${widget.mine ? 'وتتقدّم' : 'ويتقدّم'} للمركز ${(w.rank ?? 2) - 1}'
                 : (widget.mine ? 'سمّع اليوم لتدخل قائمة المتصدرين' : 'تسميع اليوم يُدخله قائمة المتصدرين');
@@ -241,8 +241,8 @@ class _WeeklyStandingCardState extends State<WeeklyStandingCard> {
                 children: [
                   const Icon(Icons.emoji_events_rounded, color: NoorTheme.accentGold),
                   const SizedBox(width: 6),
-                  Expanded(child: Text(widget.mine ? 'ترتيبي هذا الأسبوع' : 'ترتيبه في الحلقة', style: theme.textTheme.titleMedium)),
-                  Text(w.weekLabel, style: theme.textTheme.bodySmall),
+                  Expanded(child: Text(widget.mine ? 'ترتيبي هذا الشهر' : 'ترتيبه في الحلقة', style: theme.textTheme.titleMedium)),
+                  Text(w.monthLabel, style: theme.textTheme.bodySmall),
                 ],
               ),
               const SizedBox(height: 12),
@@ -257,7 +257,7 @@ class _WeeklyStandingCardState extends State<WeeklyStandingCard> {
                         children: [
                           Text(w.isLeader ? 'المركز الأول من ${w.studentCount}' : 'المركز ${w.rank} من ${w.studentCount}',
                               style: theme.textTheme.titleMedium),
-                          Text('${w.points} نقطة هذا الأسبوع', style: theme.textTheme.bodySmall),
+                          Text('${w.points} نقطة هذا الشهر', style: theme.textTheme.bodySmall),
                         ],
                       ),
                     ),
@@ -290,7 +290,7 @@ class _WeeklyStandingCardState extends State<WeeklyStandingCard> {
 }
 
 class _PreviousStarLine extends StatelessWidget {
-  final WeeklyStandingModel w;
+  final MonthlyStandingModel w;
   final bool mine;
   const _PreviousStarLine({required this.w, required this.mine});
 
@@ -298,8 +298,8 @@ class _PreviousStarLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final names = w.previousStars.map((s) => s.fullName.split(' ').first).join(' و');
     final text = w.wasPreviousStar
-        ? (mine ? 'كنتَ نجم الحلقة الأسبوع الماضي، ما شاء الله!' : 'كان نجم الحلقة الأسبوع الماضي، ما شاء الله!')
-        : 'نجم الأسبوع الماضي: $names';
+        ? (mine ? 'كنتَ نجم الحلقة الشهر الماضي، ما شاء الله!' : 'كان نجم الحلقة الشهر الماضي، ما شاء الله!')
+        : 'نجم الشهر الماضي: $names';
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -361,19 +361,19 @@ class RankRow extends StatelessWidget {
 
 // ═══════════════════════ بطاقة نجوم الحلقات للمحفّظ ═══════════════════════
 
-/// متصدرو هذا الأسبوع في كل حلقة، ونجم الأسبوع الماضي مع زر «تكريم».
-class TeacherWeeklyStarsCard extends StatefulWidget {
-  const TeacherWeeklyStarsCard({super.key});
+/// متصدرو هذا الشهر في كل حلقة، ونجم الشهر الماضي مع زر «تكريم».
+class TeacherCircleStarsCard extends StatefulWidget {
+  const TeacherCircleStarsCard({super.key});
 
   @override
-  State<TeacherWeeklyStarsCard> createState() => _TeacherWeeklyStarsCardState();
+  State<TeacherCircleStarsCard> createState() => _TeacherCircleStarsCardState();
 }
 
-class _TeacherWeeklyStarsCardState extends State<TeacherWeeklyStarsCard> {
+class _TeacherCircleStarsCardState extends State<TeacherCircleStarsCard> {
   late Future<List<CircleStarsModel>> _future = _load();
 
   Future<List<CircleStarsModel>> _load() async {
-    final res = await sl<TeacherRepository>().getWeeklyStars();
+    final res = await sl<TeacherRepository>().getCircleStars();
     return res.fold((_) => const <CircleStarsModel>[], (v) => v);
   }
 
@@ -386,10 +386,10 @@ class _TeacherWeeklyStarsCardState extends State<TeacherWeeklyStarsCard> {
       builder: (_) => _AwardSheet(studentName: star.fullName, circleName: circle.circleName, points: star.points),
     );
     if (reward == null || !mounted) return;
-    final res = await sl<TeacherRepository>().awardWeeklyStar(
+    final res = await sl<TeacherRepository>().awardCircleStar(
       circleId: circle.circleId,
       studentId: star.studentId,
-      weekStart: circle.previousWeek.weekStart,
+      monthStart: circle.previousMonth.monthStart,
       reward: reward,
     );
     if (!mounted) return;
@@ -420,7 +420,7 @@ class _TeacherWeeklyStarsCardState extends State<TeacherWeeklyStarsCard> {
                   const Icon(Icons.emoji_events_rounded, color: NoorTheme.accentGold),
                   const SizedBox(width: 6),
                   Expanded(child: Text('نجوم الحلقات', style: theme.textTheme.titleMedium)),
-                  Text(circles.first.currentWeek.weekLabel, style: theme.textTheme.bodySmall),
+                  Text(circles.first.currentMonth.monthLabel, style: theme.textTheme.bodySmall),
                 ],
               ),
               for (final c in circles) _CircleStarsSection(circle: c, onAward: (s) => _award(c, s)),
@@ -440,8 +440,8 @@ class _CircleStarsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final leaders = circle.currentWeek.ranking.where((r) => r.points > 0).toList();
-    final prev = circle.previousWeek;
+    final leaders = circle.currentMonth.ranking.where((r) => r.points > 0).toList();
+    final prev = circle.previousMonth;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(
@@ -451,7 +451,7 @@ class _CircleStarsSection extends StatelessWidget {
               style: theme.textTheme.labelLarge?.copyWith(color: NoorTheme.primaryGreenLight)),
           const SizedBox(height: 6),
           if (leaders.isEmpty)
-            Text('لم تُسجَّل نقاط هذا الأسبوع بعد — أول تسميع يصنع المتصدر!', style: theme.textTheme.bodySmall)
+            Text('لم تُسجَّل نقاط هذا الشهر بعد — أول تسميع يصنع المتصدر!', style: theme.textTheme.bodySmall)
           else
             for (final r in leaders) RankRow(entry: r),
           const SizedBox(height: 6),
@@ -472,7 +472,7 @@ class _CircleStarsSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('نجم الأسبوع الماضي: ${s.fullName}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                          Text('نجم الشهر الماضي: ${s.fullName}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
                           Text(
                             prev.isAwarded ? 'كُرّم بـ: ${prev.reward}' : '${s.points} نقطة',
                             style: theme.textTheme.bodySmall,

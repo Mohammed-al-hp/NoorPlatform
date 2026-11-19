@@ -46,7 +46,7 @@ builder.Services.AddScoped<MonthlyHifzRatingService>();
 builder.Services.AddScoped<ReviewScheduleService>();        // جدول المراجعة المتباعدة + الخريطة الحرارية
 builder.Services.AddScoped<InAppNotificationService>();     // مركز الإشعارات داخل التطبيق
 builder.Services.AddScoped<MonthlyParentReportService>();   // التقرير الشهري لولي الأمر
-builder.Services.AddScoped<WeeklyStarService>();           // نجم الحلقة الأسبوعي وترتيب الطالب
+builder.Services.AddScoped<CircleStarService>();           // نجم الشهر في الحلقة وترتيب الطالب
 builder.Services.AddSingleton<WhatsAppMessenger>();
 // الإرسال التلقائي للتقارير الشهرية (معطّل في الاختبارات أو بالإعداد MonthlyReports:AutoSend=false)
 if (!builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("MonthlyReports:AutoSend", true))

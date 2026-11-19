@@ -105,7 +105,7 @@ class _DashboardBody extends StatelessWidget {
         padding: const EdgeInsets.all(NoorTheme.spacingMd),
         children: [
           const TodayCard(),
-          const WeeklyStandingCard(),
+          const MonthlyStandingCard(),
           const WirdReminderCard(),
           ReviewTodayCard(onOpenMap: () => context.push('/student/quran-map')),
           Container(

@@ -16,7 +16,7 @@ using Xunit;
 
 namespace NoorPlatform.Tests.Integration;
 
-/// <summary>نجم الحلقة الأسبوعي، بطاقة «اليوم»، مراسلة الطالب، وطلبات الإذن.</summary>
+/// <summary>نجم الشهر في الحلقة، بطاقة «اليوم»، مراسلة الطالب، وطلبات الإذن.</summary>
 public class EngagementTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string JwtKey = "ThisIsAVerySecureAndLongMockKeyForTestingPurposes12345!";
@@ -81,10 +81,10 @@ public class EngagementTests : IClassFixture<WebApplicationFactory<Program>>
     private Task<int> TeacherIdAsync() =>
         Db(db => db.Teachers.Where(t => t.User.UserName == "218912345679").Select(t => t.Id).FirstAsync());
 
-    // ─── نجم الأسبوع ───
+    // ─── نجم الشهر ───
 
     [Fact]
-    public async Task WeeklyStar_TeacherSeesLeader_AwardsOnce_StudentSeesRank()
+    public async Task MonthlyStar_TeacherSeesLeader_AwardsOnce_StudentSeesRank()
     {
         var teacher = await TeacherAsync();
         var studentId = await StudentIdAsync();
@@ -93,18 +93,18 @@ public class EngagementTests : IClassFixture<WebApplicationFactory<Program>>
         (await teacher.PostAsJsonAsync("/api/hifz", new { studentId, surahName = "النبأ", verses = "1-10", type = "Memorization", evaluation = "ممتاز" }))
             .StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var cards = await teacher.GetFromJsonAsync<JsonElement>("/api/weekly-stars");
+        var cards = await teacher.GetFromJsonAsync<JsonElement>("/api/circle-stars");
         var card = cards.EnumerateArray().First(c => c.GetProperty("circleId").GetInt32() == circleId);
-        var leader = card.GetProperty("currentWeek").GetProperty("stars").EnumerateArray().First();
+        var leader = card.GetProperty("currentMonth").GetProperty("stars").EnumerateArray().First();
         leader.GetProperty("studentId").GetInt32().Should().Be(studentId);
         leader.GetProperty("points").GetInt32().Should().BeGreaterThanOrEqualTo(50);
 
-        var award = new { circleId, studentId, weekStart = StudyWeek.Current, reward = "مصحف هدية" };
-        (await teacher.PostAsJsonAsync("/api/weekly-stars/award", award)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await teacher.PostAsJsonAsync("/api/weekly-stars/award", award)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var award = new { circleId, studentId, monthStart = StarMonth.Current, reward = "مصحف هدية" };
+        (await teacher.PostAsJsonAsync("/api/circle-stars/award", award)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await teacher.PostAsJsonAsync("/api/circle-stars/award", award)).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         var student = await StudentAsync();
-        var standing = await student.GetFromJsonAsync<JsonElement>("/api/weekly-stars/my");
+        var standing = await student.GetFromJsonAsync<JsonElement>("/api/circle-stars/my");
         standing.GetProperty("rank").GetInt32().Should().Be(1);
         standing.GetProperty("isLeader").GetBoolean().Should().BeTrue();
         standing.GetProperty("starCount").GetInt32().Should().BeGreaterThanOrEqualTo(1);
@@ -115,21 +115,21 @@ public class EngagementTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public async Task WeeklyStar_AwardRejected_ForStudentWhoIsNotTop()
+    public async Task MonthlyStar_AwardRejected_ForStudentWhoIsNotTop()
     {
         var teacher = await TeacherAsync();
         var circleId = await CircleIdAsync();
-        var res = await teacher.PostAsJsonAsync("/api/weekly-stars/award",
-            new { circleId, studentId = 999_999, weekStart = StudyWeek.Previous, reward = "شهادة" });
+        var res = await teacher.PostAsJsonAsync("/api/circle-stars/award",
+            new { circleId, studentId = 999_999, monthStart = StarMonth.Previous, reward = "شهادة" });
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
-    public async Task WeeklyStar_StudentCannotSeeAnotherStudentsStanding()
+    public async Task MonthlyStar_StudentCannotSeeAnotherStudentsStanding()
     {
         var student = await StudentAsync();
-        (await student.GetAsync("/api/weekly-stars/student/999999")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await student.GetAsync("/api/weekly-stars")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await student.GetAsync("/api/circle-stars/student/999999")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await student.GetAsync("/api/circle-stars")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     // ─── بطاقة اليوم والإشعار ───

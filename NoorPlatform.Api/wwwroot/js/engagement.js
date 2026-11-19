@@ -1,7 +1,7 @@
 /**
- * منصة نور — التحفيز: نجم الحلقة الأسبوعي، ترتيب الطالب في حلقته، وبطاقة «اليوم».
- * المحفّظ/الإدارة: بطاقة لكل حلقة (متصدر هذا الأسبوع + نجم الأسبوع الماضي وتسجيل مكافأته).
- * الطالب: ماذا حدث اليوم، كم نقطة، ما الدرس القادم، وترتيبه هذا الأسبوع.
+ * منصة نور — التحفيز: نجم الحلقة الشهري، ترتيب الطالب في حلقته، وبطاقة «اليوم».
+ * المحفّظ/الإدارة: بطاقة لكل حلقة (متصدر هذا الشهر + نجم الشهر الماضي وتسجيل مكافأته).
+ * الطالب: ماذا حدث اليوم، كم نقطة، ما الدرس القادم، وترتيبه هذا الشهر.
  * ولي الأمر: بطاقة «اليوم» لكل ابن.
  */
 (function (global) {
@@ -31,18 +31,18 @@
     const awardTargets = new Map();
 
     async function loadStaffStars() {
-        const panel = document.getElementById('weeklyStarsPanel');
+        const panel = document.getElementById('circleStarsPanel');
         if (!panel) return;
         if (role() !== 'Teacher' && role() !== 'Admin') { panel.hidden = true; return; }
         try {
-            const circles = await apiFetch('/weekly-stars');
+            const circles = await apiFetch('/circle-stars');
             if (!circles?.length) { panel.hidden = true; return; }
             awardTargets.clear();
             panel.hidden = false;
             panel.innerHTML = `
                 <div class="star-panel-head">
                     <h3>${ic('award', 18)} نجوم الحلقات</h3>
-                    <span>${esc(circles[0].currentWeek.weekLabel)}</span>
+                    <span>${esc(circles[0].currentMonth.monthLabel)}</span>
                 </div>
                 <div class="star-cards">${circles.map(renderCircleCard).join('')}</div>`;
         } catch (e) {
@@ -51,8 +51,8 @@
     }
 
     function renderCircleCard(c) {
-        const cur = c.currentWeek;
-        const prev = c.previousWeek;
+        const cur = c.currentMonth;
+        const prev = c.previousMonth;
         const leaders = (cur.ranking || []).filter(r => r.points > 0);
         const prevStar = (prev.stars || [])[0];
         const awarded = prev.award;
@@ -64,7 +64,7 @@
                         <span class="star-name">${esc(r.fullName)}</span>
                         <span class="star-points">${r.points} <small>نقطة</small></span>
                     </li>`).join('')}</ol>`
-            : `<p class="star-empty">لم تُسجَّل نقاط هذا الأسبوع بعد — أول تسميع يصنع المتصدر!</p>`;
+            : `<p class="star-empty">لم تُسجَّل نقاط هذا الشهر بعد — أول تسميع يصنع المتصدر!</p>`;
 
         let previousBlock;
         if (!prevStar) {
@@ -84,9 +84,9 @@
                 awardTargets.set(key, {
                     circleId: Number(c.circleId),
                     studentId: Number(s.studentId),
-                    weekStart: prev.weekStart,
+                    monthStart: prev.monthStart,
                     fullName: s.fullName,
-                    meta: `${c.circleName} — ${s.points} نقطة (${prev.weekLabel})`
+                    meta: `${c.circleName} — ${s.points} نقطة (${prev.monthLabel})`
                 });
                 return `
                 <div class="star-prev">
@@ -104,11 +104,11 @@
                     <span>${c.studentCount} طالب</span>
                 </header>
                 <div class="star-card-section">
-                    <h4>متصدرو هذا الأسبوع</h4>
+                    <h4>متصدرو هذا الشهر</h4>
                     ${leaderList}
                 </div>
                 <div class="star-card-section star-card-prev">
-                    <h4>نجم الأسبوع الماضي <small>${esc(prev.weekLabel)}</small></h4>
+                    <h4>نجم الشهر الماضي <small>${esc(prev.monthLabel)}</small></h4>
                     ${previousBlock}
                 </div>
             </article>`;
@@ -117,7 +117,7 @@
     function openAward(key) {
         const target = awardTargets.get(key);
         if (!target) return;
-        pendingAward = { circleId: target.circleId, studentId: target.studentId, weekStart: target.weekStart };
+        pendingAward = { circleId: target.circleId, studentId: target.studentId, monthStart: target.monthStart };
         const nameEl = document.getElementById('awardStudentName');
         const metaEl = document.getElementById('awardStudentMeta');
         if (nameEl) nameEl.textContent = target.fullName;
@@ -125,7 +125,7 @@
         const input = document.getElementById('awardReward');
         if (input) input.value = '';
         document.querySelectorAll('#awardQuick button').forEach(b => b.classList.remove('active'));
-        app().ui.openModal('weeklyStarAwardModal');
+        app().ui.openModal('circleStarAwardModal');
     }
 
     async function saveAward() {
@@ -138,8 +138,8 @@
         const btn = document.getElementById('btnSaveAward');
         try {
             if (global.setBtnLoading) global.setBtnLoading(btn, true);
-            const res = await apiFetch('/weekly-stars/award', 'POST', { ...pendingAward, reward });
-            app().ui.closeModal('weeklyStarAwardModal');
+            const res = await apiFetch('/circle-stars/award', 'POST', { ...pendingAward, reward });
+            app().ui.closeModal('circleStarAwardModal');
             app().ui.showToast(res?.message || 'تم تسجيل التكريم', 'success');
             pendingAward = null;
             loadStaffStars();
@@ -172,7 +172,7 @@
                         <span class="today-session-points">${s.points > 0 ? '+' + s.points : '—'}</span>
                     </li>`).join('')}</ul>`
             : '';
-        const week = t.week;
+        const month = t.month;
 
         return `
             <article class="today-card${compact ? ' is-compact' : ''}">
@@ -193,8 +193,8 @@
                         <span class="today-stat-label">نقاط اليوم</span>
                     </div>
                     <div class="today-stat">
-                        <span class="today-stat-value">${week ? (week.isLeader ? '★ 1' : week.rank) : '—'}</span>
-                        <span class="today-stat-label">${week ? `الترتيب من ${week.studentCount}` : 'الترتيب'}</span>
+                        <span class="today-stat-value">${month ? (month.isLeader ? '★ 1' : month.rank) : '—'}</span>
+                        <span class="today-stat-label">${month ? `الترتيب من ${month.studentCount}` : 'الترتيب'}</span>
                     </div>
                     <div class="today-stat">
                         <span class="today-stat-value">${t.totalPoints}</span>
@@ -209,32 +209,32 @@
             </article>`;
     }
 
-    function renderWeek(w, mine) {
+    function renderMonth(w, mine) {
         if (!w?.hasCircle) return '';
         const top = w.top || [];
-        const prevStars = w.previousWeek?.stars || [];
+        const prevStars = w.previousMonth?.stars || [];
         const amStar = prevStars.some(s => s.isMe);
         const motivate = w.isLeader
-            ? 'أنت متصدر الحلقة هذا الأسبوع! حافظ على مكانك 🌟'
+            ? 'أنت متصدر الحلقة هذا الشهر! حافظ على مكانك 🌟'
             : w.pointsToNext > 0
                 ? `${w.pointsToNext} نقطة فقط وتتقدّم للمركز ${w.rank - 1}`
                 : 'سمّع اليوم لتدخل قائمة المتصدرين';
 
         return `
-            <article class="week-card">
+            <article class="month-card">
                 <header>
-                    <h3>${ic('award', 18)} ${mine ? 'ترتيبي هذا الأسبوع' : 'ترتيب الحلقة هذا الأسبوع'}</h3>
-                    <span>${esc(w.weekLabel)}</span>
+                    <h3>${ic('award', 18)} ${mine ? 'ترتيبي هذا الشهر' : 'ترتيب الحلقة هذا الشهر'}</h3>
+                    <span>${esc(w.monthLabel)}</span>
                 </header>
                 ${w.rank ? `
-                <div class="week-me${w.isLeader ? ' is-leader' : ''}">
-                    <div class="week-me-rank">${w.isLeader ? '★' : w.rank}</div>
+                <div class="month-me${w.isLeader ? ' is-leader' : ''}">
+                    <div class="month-me-rank">${w.isLeader ? '★' : w.rank}</div>
                     <div>
                         <strong>${w.isLeader ? 'المركز الأول' : 'المركز ' + w.rank} من ${w.studentCount}</strong>
-                        <span>${w.points} نقطة هذا الأسبوع</span>
+                        <span>${w.points} نقطة هذا الشهر</span>
                     </div>
                 </div>
-                <p class="week-motivate">${esc(motivate)}</p>` : ''}
+                <p class="month-motivate">${esc(motivate)}</p>` : ''}
                 ${top.length ? `<ol class="star-ranking">${top.map(r => `
                     <li class="${r.isMe ? 'is-me' : ''}">
                         <span class="star-rank">${medal(r.rank)}</span>
@@ -242,26 +242,26 @@
                         <span class="star-points">${r.points}</span>
                     </li>`).join('')}</ol>` : ''}
                 ${prevStars.length ? `
-                <div class="week-prev${amStar ? ' is-me' : ''}">
+                <div class="month-prev${amStar ? ' is-me' : ''}">
                     <span class="star-prev-badge">★</span>
-                    <span>${amStar ? 'كنتَ نجم الحلقة الأسبوع الماضي، ما شاء الله!' : 'نجم الأسبوع الماضي: ' + esc(prevStars.map(s => firstName(s.fullName)).join(' و'))}
-                    ${w.previousWeek.reward ? ` — كُرّم بـ${esc(w.previousWeek.reward)}` : ''}</span>
+                    <span>${amStar ? 'كنتَ نجم الحلقة الشهر الماضي، ما شاء الله!' : 'نجم الشهر الماضي: ' + esc(prevStars.map(s => firstName(s.fullName)).join(' و'))}
+                    ${w.previousMonth.reward ? ` — كُرّم بـ${esc(w.previousMonth.reward)}` : ''}</span>
                 </div>` : ''}
-                ${w.starCount > 0 ? `<p class="week-stars-count">${'★'.repeat(Math.min(w.starCount, 10))} <span>${mine ? 'كنتَ' : 'كان'} نجم الحلقة ${w.starCount} ${w.starCount === 1 ? 'مرة' : 'مرات'}</span></p>` : ''}
+                ${w.starCount > 0 ? `<p class="month-stars-count">${'★'.repeat(Math.min(w.starCount, 10))} <span>${mine ? 'كنتَ' : 'كان'} نجم الحلقة ${w.starCount} ${w.starCount === 1 ? 'مرة' : 'مرات'}</span></p>` : ''}
             </article>`;
     }
 
     async function loadStudentToday() {
         const todayEl = document.getElementById('studentTodayCard');
-        const weekEl = document.getElementById('studentWeekCard');
+        const monthEl = document.getElementById('studentMonthCard');
         if (!todayEl || role() !== 'Student') return;
         todayEl.innerHTML = '<div class="today-card is-loading"></div>';
-        const [today, week] = await Promise.all([
+        const [today, month] = await Promise.all([
             apiFetch('/today/my').catch(() => null),
-            apiFetch('/weekly-stars/my').catch(() => null)
+            apiFetch('/circle-stars/my').catch(() => null)
         ]);
         todayEl.innerHTML = today ? renderToday(today) : '';
-        if (weekEl) weekEl.innerHTML = week ? renderWeek(week, true) : '';
+        if (monthEl) monthEl.innerHTML = month ? renderMonth(month, true) : '';
     }
 
     async function renderParentToday(children) {
@@ -272,5 +272,5 @@
         wrap.innerHTML = results.filter(Boolean).map(t => renderToday(t, { compact: true })).join('');
     }
 
-    global.NoorEngagement = { loadStaffStars, openAward, saveAward, loadStudentToday, renderParentToday, renderWeek };
+    global.NoorEngagement = { loadStaffStars, openAward, saveAward, loadStudentToday, renderParentToday, renderMonth };
 })(window);

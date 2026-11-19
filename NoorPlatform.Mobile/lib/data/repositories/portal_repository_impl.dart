@@ -143,8 +143,8 @@ class PortalRepositoryImpl implements PortalRepository {
       _run(() => remote.getToday(studentId: studentId));
 
   @override
-  Future<Either<Failure, WeeklyStandingModel>> getWeeklyStanding({int? studentId}) =>
-      _run(() => remote.getWeeklyStanding(studentId: studentId));
+  Future<Either<Failure, MonthlyStandingModel>> getMonthlyStanding({int? studentId}) =>
+      _run(() => remote.getMonthlyStanding(studentId: studentId));
 
   @override
   Future<Either<Failure, Unit>> replyToThread(int threadId, String content) =>

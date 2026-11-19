@@ -10,27 +10,28 @@ using NoorPlatform.Infrastructure.Data;
 namespace NoorPlatform.Api.Controllers;
 
 /// <summary>
-/// نجم الحلقة الأسبوعي: صاحب أعلى نقاط في الحلقة من السبت إلى الجمعة.
-/// المحفّظ يرى ترتيب حلقاته ويسجّل تسليم المكافأة، والطالب وولي الأمر يريان ترتيب الطالب في حلقته.
+/// «نجم الشهر» في الحلقة: صاحب أعلى نقاط في حلقته من اليوم الأول في الشهر حتى آخره.
+/// المحفّظ يرى ترتيب حلقاته ويسجّل تسليم مكافأة نجم الشهر الماضي،
+/// والطالب وولي الأمر يريان ترتيب الطالب في حلقته هذا الشهر.
 /// </summary>
 [ApiController]
-[Route("api/weekly-stars")]
+[Route("api/circle-stars")]
 [Authorize]
-public class WeeklyStarsController : ControllerBase
+public class CircleStarsController : ControllerBase
 {
     private const int MaxRewardLength = 200;
     private readonly NoorDbContext _context;
-    private readonly WeeklyStarService _stars;
+    private readonly CircleStarService _stars;
     private readonly InAppNotificationService _notifications;
 
-    public WeeklyStarsController(NoorDbContext context, WeeklyStarService stars, InAppNotificationService notifications)
+    public CircleStarsController(NoorDbContext context, CircleStarService stars, InAppNotificationService notifications)
     {
         _context = context;
         _stars = stars;
         _notifications = notifications;
     }
 
-    // GET /api/weekly-stars — بطاقات حلقات المحفّظ (أو كل الحلقات للإدارة): متصدر هذا الأسبوع ونجم الأسبوع الماضي
+    // GET /api/circle-stars — بطاقات حلقات المحفّظ (أو كل الحلقات للإدارة): متصدر هذا الشهر ونجم الشهر الماضي
     [HttpGet]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> GetMyCircles()
@@ -45,41 +46,41 @@ public class WeeklyStarsController : ControllerBase
         var result = new List<object>();
         foreach (var id in circleIds)
         {
-            var current = await _stars.GetCircleWeekAsync(id, StudyWeek.Current);
-            var previous = await _stars.GetCircleWeekAsync(id, StudyWeek.Previous);
+            var current = await _stars.GetCircleMonthAsync(id, StarMonth.Current);
+            var previous = await _stars.GetCircleMonthAsync(id, StarMonth.Previous);
             if (current == null || previous == null || current.Ranks.Count == 0) continue;
             result.Add(new
             {
                 circleId = id,
                 circleName = current.CircleName,
                 studentCount = current.Ranks.Count,
-                currentWeek = WeekSummary(current, top: 3),
-                previousWeek = WeekSummary(previous, top: 3)
+                currentMonth = MonthSummary(current, top: 3),
+                previousMonth = MonthSummary(previous, top: 3)
             });
         }
         return Ok(result);
     }
 
-    // GET /api/weekly-stars/circle/{circleId}?week=2026-11-15 — الترتيب الكامل لحلقة في أسبوع
+    // GET /api/circle-stars/circle/{circleId}?month=2026-11-01 — الترتيب الكامل لحلقة في شهر
     [HttpGet("circle/{circleId:int}")]
     [Authorize(Roles = "Admin,Teacher")]
-    public async Task<IActionResult> GetCircle(int circleId, [FromQuery] DateTime? week)
+    public async Task<IActionResult> GetCircle(int circleId, [FromQuery] DateTime? month)
     {
         if (!await AuthorizationHelpers.CanAccessCircleAsync(_context, User, circleId))
             return Forbid();
 
-        var weekStart = StudyWeek.StartOf(week ?? LibyaTime.Today);
-        if (weekStart > StudyWeek.Current)
-            return BadRequest(new { message = "لا يمكن عرض أسبوع لم يبدأ بعد" });
+        var monthStart = StarMonth.StartOf(month ?? LibyaTime.Today);
+        if (monthStart > StarMonth.Current)
+            return BadRequest(new { message = "لا يمكن عرض شهر لم يبدأ بعد" });
 
-        var data = await _stars.GetCircleWeekAsync(circleId, weekStart);
+        var data = await _stars.GetCircleMonthAsync(circleId, monthStart);
         if (data == null)
             return NotFound(new { message = "الحلقة غير موجودة" });
 
-        return Ok(WeekSummary(data, top: int.MaxValue));
+        return Ok(MonthSummary(data, top: int.MaxValue));
     }
 
-    // GET /api/weekly-stars/student/{studentId} — ترتيب الطالب في حلقته هذا الأسبوع (للطالب وولي أمره ومحفّظه)
+    // GET /api/circle-stars/student/{studentId} — ترتيب الطالب في حلقته هذا الشهر (للطالب وولي أمره ومحفّظه)
     [HttpGet("student/{studentId:int}")]
     public async Task<IActionResult> GetStudentStanding(int studentId)
     {
@@ -88,7 +89,7 @@ public class WeeklyStarsController : ControllerBase
         return await StandingAsync(studentId);
     }
 
-    // GET /api/weekly-stars/my — اختصار للطالب نفسه (الهوية من التوكن)
+    // GET /api/circle-stars/my — اختصار للطالب نفسه (الهوية من التوكن)
     [HttpGet("my")]
     [Authorize(Roles = "Student")]
     public async Task<IActionResult> GetMyStanding()
@@ -100,10 +101,10 @@ public class WeeklyStarsController : ControllerBase
         return await StandingAsync(studentId.Value);
     }
 
-    // POST /api/weekly-stars/award — المحفّظ يسجّل أنه سلّم مكافأة نجم الأسبوع
+    // POST /api/circle-stars/award — المحفّظ يسجّل أنه سلّم مكافأة نجم الشهر
     [HttpPost("award")]
     [Authorize(Roles = "Admin,Teacher")]
-    public async Task<IActionResult> Award([FromBody] AwardWeeklyStarRequest request)
+    public async Task<IActionResult> Award([FromBody] AwardCircleStarRequest request)
     {
         if (!await AuthorizationHelpers.CanAccessCircleAsync(_context, User, request.CircleId))
             return Forbid();
@@ -114,54 +115,54 @@ public class WeeklyStarsController : ControllerBase
         if (reward.Length > MaxRewardLength)
             return BadRequest(new { message = $"وصف المكافأة طويل جداً (الحد {MaxRewardLength} حرف)" });
 
-        var weekStart = StudyWeek.StartOf(request.WeekStart ?? StudyWeek.Previous);
-        if (weekStart > StudyWeek.Current)
-            return BadRequest(new { message = "لا يمكن تكريم أسبوع لم يبدأ بعد" });
+        var monthStart = StarMonth.StartOf(request.MonthStart ?? StarMonth.Previous);
+        if (monthStart > StarMonth.Current)
+            return BadRequest(new { message = "لا يمكن تكريم شهر لم يبدأ بعد" });
 
-        var week = await _stars.GetCircleWeekAsync(request.CircleId, weekStart);
-        if (week == null)
+        var month = await _stars.GetCircleMonthAsync(request.CircleId, monthStart);
+        if (month == null)
             return NotFound(new { message = "الحلقة غير موجودة" });
 
-        var star = week.Stars.FirstOrDefault(s => s.Points.StudentId == request.StudentId);
+        var star = month.Stars.FirstOrDefault(s => s.Points.StudentId == request.StudentId);
         if (star == null)
-            return BadRequest(new { message = "هذا الطالب ليس صاحب أعلى نقاط في الحلقة لهذا الأسبوع" });
+            return BadRequest(new { message = "هذا الطالب ليس صاحب أعلى نقاط في الحلقة لهذا الشهر" });
 
-        if (await _context.WeeklyStarAwards.AnyAsync(a => a.CircleId == request.CircleId && a.WeekStart == weekStart))
-            return Conflict(new { message = "سُجّلت مكافأة نجم هذا الأسبوع مسبقاً لهذه الحلقة" });
+        if (await _context.CircleStarAwards.AnyAsync(a => a.CircleId == request.CircleId && a.MonthStart == monthStart))
+            return Conflict(new { message = "سُجّلت مكافأة نجم هذا الشهر مسبقاً لهذه الحلقة" });
 
-        var award = new WeeklyStarAward
+        var award = new CircleStarAward
         {
             CircleId = request.CircleId,
-            WeekStart = weekStart,
+            MonthStart = monthStart,
             StudentId = request.StudentId,
-            WeekPoints = star.Points.Total,
+            Points = star.Points.Total,
             Reward = reward,
             AwardedByUserId = AuthorizationHelpers.GetUserId(User)!.Value
         };
-        _context.WeeklyStarAwards.Add(award);
+        _context.CircleStarAwards.Add(award);
         await _context.SaveChangesAsync();
 
         await _notifications.NotifyStudentAndGuardianAsync(request.StudentId, NotificationKinds.System,
-            $"🌟 {star.Points.FullName} نجم حلقة {week.CircleName}",
-            $"مبارك! حصل {star.Points.FullName} على أعلى نقاط في حلقة {week.CircleName} " +
-            $"({ArabicDate.WeekRange(weekStart)}) بمجموع {star.Points.Total} نقطة، وكُرّم بـ: {reward}. بارك الله فيه وزاده حرصاً.",
+            $"🌟 {star.Points.FullName} نجم حلقة {month.CircleName}",
+            $"مبارك! حصل {star.Points.FullName} على أعلى نقاط في حلقة {month.CircleName} " +
+            $"لشهر {ArabicDate.Month(monthStart)} بمجموع {star.Points.Total} نقطة، وكُرّم بـ: {reward}. بارك الله فيه وزاده حرصاً.",
             "dashboard");
 
-        return Ok(new { message = "تم تسجيل تكريم نجم الأسبوع وإبلاغ الطالب وولي أمره", award.Id });
+        return Ok(new { message = "تم تسجيل تكريم نجم الشهر وإبلاغ الطالب وولي أمره", award.Id });
     }
 
-    // DELETE /api/weekly-stars/award/{id} — التراجع عن تسجيل مكافأة سُجّلت بالخطأ
+    // DELETE /api/circle-stars/award/{id} — التراجع عن تسجيل مكافأة سُجّلت بالخطأ
     [HttpDelete("award/{id:int}")]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> RemoveAward(int id)
     {
-        var award = await _context.WeeklyStarAwards.FindAsync(id);
+        var award = await _context.CircleStarAwards.FindAsync(id);
         if (award == null)
             return NotFound(new { message = "التكريم غير موجود" });
         if (!await AuthorizationHelpers.CanAccessCircleAsync(_context, User, award.CircleId))
             return Forbid();
 
-        _context.WeeklyStarAwards.Remove(award);
+        _context.CircleStarAwards.Remove(award);
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم إلغاء تسجيل التكريم" });
     }
@@ -172,32 +173,25 @@ public class WeeklyStarsController : ControllerBase
         if (circleId == null)
             return Ok(new { hasCircle = false });
 
-        var current = await _stars.GetCircleWeekAsync(circleId.Value, StudyWeek.Current);
-        var previous = await _stars.GetCircleWeekAsync(circleId.Value, StudyWeek.Previous);
+        var current = await _stars.GetCircleMonthAsync(circleId.Value, StarMonth.Current);
+        var previous = await _stars.GetCircleMonthAsync(circleId.Value, StarMonth.Previous);
         if (current == null || previous == null)
             return Ok(new { hasCircle = false });
 
         var me = current.Ranks.FirstOrDefault(r => r.Points.StudentId == studentId);
         var ahead = me == null ? null : current.Ranks.LastOrDefault(r => r.Rank < me.Rank);
-        var previousStars = previous.Stars.Select(s => new
-        {
-            studentId = s.Points.StudentId,
-            fullName = s.Points.FullName,
-            points = s.Points.Total,
-            isMe = s.Points.StudentId == studentId
-        }).ToList();
 
         return Ok(new
         {
             hasCircle = true,
             circleId = current.CircleId,
             circleName = current.CircleName,
-            weekStart = current.WeekStart.ToString("yyyy-MM-dd"),
-            weekLabel = ArabicDate.WeekRange(current.WeekStart),
+            monthStart = current.MonthStart.ToString("yyyy-MM-dd"),
+            monthLabel = ArabicDate.Month(current.MonthStart),
             rank = me?.Rank,
             studentCount = current.Ranks.Count,
             points = me?.Points.Total ?? 0,
-            hifzPoints = me == null ? 0 : me.Points.Hifz + me.Points.Matn,
+            recitationPoints = me?.Points.Recitation ?? 0,
             attendancePoints = me?.Points.Attendance ?? 0,
             // كم نقطة تفصله عن المركز الذي قبله — رسالة تحفيز بدل مقارنة مُحبطة بالأول
             pointsToNext = ahead == null || me == null ? 0 : ahead.Points.Total - me.Points.Total + 1,
@@ -210,30 +204,36 @@ public class WeeklyStarsController : ControllerBase
                 points = r.Points.Total,
                 isMe = r.Points.StudentId == studentId
             }),
-            previousWeek = new
+            previousMonth = new
             {
-                weekLabel = ArabicDate.WeekRange(previous.WeekStart),
-                stars = previousStars,
+                monthLabel = ArabicDate.Month(previous.MonthStart),
+                stars = previous.Stars.Select(s => new
+                {
+                    studentId = s.Points.StudentId,
+                    fullName = s.Points.FullName,
+                    points = s.Points.Total,
+                    isMe = s.Points.StudentId == studentId
+                }),
                 reward = previous.Award?.Reward
             },
             starCount = await _stars.CountStarsAsync(studentId)
         });
     }
 
-    private static object WeekSummary(CircleWeek week, int top) => new
+    private static object MonthSummary(CircleMonth month, int top) => new
     {
-        circleId = week.CircleId,
-        circleName = week.CircleName,
-        weekStart = week.WeekStart.ToString("yyyy-MM-dd"),
-        weekLabel = ArabicDate.WeekRange(week.WeekStart),
-        isCurrent = week.WeekStart == StudyWeek.Current,
-        stars = week.Stars.Select(s => new
+        circleId = month.CircleId,
+        circleName = month.CircleName,
+        monthStart = month.MonthStart.ToString("yyyy-MM-dd"),
+        monthLabel = ArabicDate.Month(month.MonthStart),
+        isCurrent = month.MonthStart == StarMonth.Current,
+        stars = month.Stars.Select(s => new
         {
             studentId = s.Points.StudentId,
             fullName = s.Points.FullName,
             points = s.Points.Total
         }),
-        ranking = week.Ranks.Take(top).Select(r => new
+        ranking = month.Ranks.Take(top).Select(r => new
         {
             rank = r.Rank,
             studentId = r.Points.StudentId,
@@ -243,21 +243,21 @@ public class WeeklyStarsController : ControllerBase
             matnPoints = r.Points.Matn,
             attendancePoints = r.Points.Attendance
         }),
-        award = week.Award == null ? null : new
+        award = month.Award == null ? null : new
         {
-            id = week.Award.Id,
-            studentId = week.Award.StudentId,
-            reward = week.Award.Reward,
-            awardedAt = week.Award.AwardedAt
+            id = month.Award.Id,
+            studentId = month.Award.StudentId,
+            reward = month.Award.Reward,
+            awardedAt = month.Award.AwardedAt
         }
     };
 }
 
-public class AwardWeeklyStarRequest
+public class AwardCircleStarRequest
 {
     public int CircleId { get; set; }
     public int StudentId { get; set; }
-    /// <summary>أي يوم من الأسبوع المقصود؛ الافتراضي الأسبوع الماضي.</summary>
-    public DateTime? WeekStart { get; set; }
+    /// <summary>أي يوم من الشهر المقصود؛ الافتراضي الشهر الماضي.</summary>
+    public DateTime? MonthStart { get; set; }
     public string? Reward { get; set; }
 }

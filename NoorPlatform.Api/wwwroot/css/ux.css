@@ -281,7 +281,7 @@ body.dark-mode .award-quick button.active, body.dark-mode .msg-leave-quick butto
 .today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .today-grid:empty { display: none; }
 
-.today-card, .week-card {
+.today-card, .month-card {
     padding: 18px;
     border-radius: var(--radius);
     background: var(--card);
@@ -365,26 +365,26 @@ body.dark-mode .today-stat.is-points .today-stat-value { color: var(--gold-brigh
 .today-next strong { color: var(--text); }
 .today-card.is-compact .today-message { font-size: 14px; }
 
-.week-card > header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
-.week-card > header h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; color: var(--text); }
-.week-card > header h3 svg { color: var(--gold); }
-.week-card > header span { font-size: 12px; color: var(--text-muted); }
-.week-me { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--green-light); margin-bottom: 10px; }
-.week-me.is-leader { background: var(--gold-light); }
-.week-me-rank {
+.month-card > header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+.month-card > header h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; color: var(--text); }
+.month-card > header h3 svg { color: var(--gold); }
+.month-card > header span { font-size: 12px; color: var(--text-muted); }
+.month-me { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--green-light); margin-bottom: 10px; }
+.month-me.is-leader { background: var(--gold-light); }
+.month-me-rank {
     width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%;
     display: grid; place-items: center;
     background: var(--gradient); color: #fff; font-size: 24px; font-weight: 800;
 }
-.week-me.is-leader .week-me-rank { background: var(--gradient-gold); animation: noor-pop .5s ease-out; }
-.week-me > div { display: flex; flex-direction: column; }
-.week-me strong { font-size: 16px; color: var(--text); }
-.week-me span { font-size: 13px; color: var(--text-muted); }
-.week-motivate { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--green); }
-.week-prev { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border-radius: 12px; background: var(--bg-secondary); font-size: 13px; color: var(--text); }
-.week-prev.is-me { background: var(--gold-light); font-weight: 700; }
-.week-stars-count { margin: 10px 0 0; color: var(--gold); letter-spacing: 2px; font-size: 16px; }
-.week-stars-count span { letter-spacing: 0; color: var(--text-muted); font-size: 12px; margin-inline-start: 6px; }
+.month-me.is-leader .month-me-rank { background: var(--gradient-gold); animation: noor-pop .5s ease-out; }
+.month-me > div { display: flex; flex-direction: column; }
+.month-me strong { font-size: 16px; color: var(--text); }
+.month-me span { font-size: 13px; color: var(--text-muted); }
+.month-motivate { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--green); }
+.month-prev { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border-radius: 12px; background: var(--bg-secondary); font-size: 13px; color: var(--text); }
+.month-prev.is-me { background: var(--gold-light); font-weight: 700; }
+.month-stars-count { margin: 10px 0 0; color: var(--gold); letter-spacing: 2px; font-size: 16px; }
+.month-stars-count span { letter-spacing: 0; color: var(--text-muted); font-size: 12px; margin-inline-start: 6px; }
 
 /* ═══ الرسائل وطلبات الإذن ═══ */
 .msg-page-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -446,6 +446,6 @@ body.dark-mode .today-stat.is-points .today-stat-value { color: var(--gold-brigh
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .award-star, .week-me.is-leader .week-me-rank { animation: none; }
+    .award-star, .month-me.is-leader .month-me-rank { animation: none; }
     .today-card.is-loading { animation: none; }
 }

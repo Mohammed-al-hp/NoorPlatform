@@ -74,13 +74,13 @@ class ApiConfig {
   static const String pendingLeavesCount = '/api/messages/pending-leaves/count';
   static String leaveDecision(int id) => '/api/messages/$id/leave-decision';
 
-  // بطاقة «اليوم» وترتيب الأسبوع ونجم الحلقة
+  // بطاقة «اليوم» وترتيب الشهر ونجم الحلقة
   static const String todayMine = '/api/today/my';
   static String todayFor(int studentId) => '/api/today/$studentId';
-  static const String weeklyStandingMine = '/api/weekly-stars/my';
-  static String weeklyStandingFor(int studentId) => '/api/weekly-stars/student/$studentId';
-  static const String weeklyStars = '/api/weekly-stars';
-  static const String weeklyStarAward = '/api/weekly-stars/award';
+  static const String circleStandingMine = '/api/circle-stars/my';
+  static String circleStandingFor(int studentId) => '/api/circle-stars/student/$studentId';
+  static const String circleStars = '/api/circle-stars';
+  static const String circleStarAward = '/api/circle-stars/award';
 
   // Announcements
   static const String announcements = '/api/announcements';

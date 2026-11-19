@@ -392,6 +392,51 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("CircleEnrollments");
                 });
 
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleStarAward", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AwardedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("AwardedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CircleId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("MonthStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reward")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AwardedByUserId");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_CircleStarAward_Student");
+
+                    b.HasIndex("CircleId", "MonthStart")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CircleStarAward_Circle_Month");
+
+                    b.ToTable("CircleStarAwards");
+                });
+
             modelBuilder.Entity("NoorPlatform.Core.Entities.DressRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -1733,51 +1778,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("WaitingListEntries");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.WeeklyStarAward", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("AwardedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("AwardedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CircleId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reward")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("WeekPoints")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("WeekStart")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AwardedByUserId");
-
-                    b.HasIndex("StudentId")
-                        .HasDatabaseName("IX_WeeklyStarAward_Student");
-
-                    b.HasIndex("CircleId", "WeekStart")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WeeklyStarAward_Circle_Week");
-
-                    b.ToTable("WeeklyStarAwards");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<int>", null)
@@ -1898,6 +1898,33 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Circle");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleStarAward", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.User", "AwardedByUser")
+                        .WithMany()
+                        .HasForeignKey("AwardedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
+                        .WithMany()
+                        .HasForeignKey("CircleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("AwardedByUser");
 
                     b.Navigation("Circle");
 
@@ -2210,33 +2237,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("PreferredCircle");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.WeeklyStarAward", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.User", "AwardedByUser")
-                        .WithMany()
-                        .HasForeignKey("AwardedByUserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
-                        .WithMany()
-                        .HasForeignKey("CircleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany()
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("AwardedByUser");
-
-                    b.Navigation("Circle");
-
-                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>

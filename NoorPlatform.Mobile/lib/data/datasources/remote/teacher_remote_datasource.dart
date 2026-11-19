@@ -75,11 +75,11 @@ abstract class TeacherRemoteDataSource {
   Future<String> replyToMessage(int id, String content);
   /// قبول طلب الإذن (يسجّل الغياب بإذن) أو رفضه مع ملاحظة اختيارية.
   Future<String> decideLeave(int id, {required bool approve, String? note});
-  Future<List<CircleStarsModel>> getWeeklyStars();
-  Future<String> awardWeeklyStar({
+  Future<List<CircleStarsModel>> getCircleStars();
+  Future<String> awardCircleStar({
     required int circleId,
     required int studentId,
-    required String weekStart,
+    required String monthStart,
     required String reward,
   });
   Future<List<ParentContactModel>> getParentRecipients();
@@ -484,20 +484,20 @@ class TeacherRemoteDataSourceImpl implements TeacherRemoteDataSource {
       data: {'approve': approve, if (note != null && note.isNotEmpty) 'note': note});
 
   @override
-  Future<List<CircleStarsModel>> getWeeklyStars() =>
-      _getList(ApiConfig.weeklyStars, CircleStarsModel.fromJson, 'فشل تحميل نجوم الحلقات');
+  Future<List<CircleStarsModel>> getCircleStars() =>
+      _getList(ApiConfig.circleStars, CircleStarsModel.fromJson, 'فشل تحميل نجوم الحلقات');
 
   @override
-  Future<String> awardWeeklyStar({
+  Future<String> awardCircleStar({
     required int circleId,
     required int studentId,
-    required String weekStart,
+    required String monthStart,
     required String reward,
   }) =>
-      _send('POST', ApiConfig.weeklyStarAward, 'تم تسجيل التكريم', 'تعذر تسجيل التكريم', data: {
+      _send('POST', ApiConfig.circleStarAward, 'تم تسجيل التكريم', 'تعذر تسجيل التكريم', data: {
         'circleId': circleId,
         'studentId': studentId,
-        'weekStart': weekStart,
+        'monthStart': monthStart,
         'reward': reward,
       });
 

@@ -47,7 +47,7 @@ abstract class PortalRemoteDataSource {
   Future<void> markThreadsRead();
   /// studentId = null للطالب نفسه (الهوية من التوكن).
   Future<TodayModel> getToday({int? studentId});
-  Future<WeeklyStandingModel> getWeeklyStanding({int? studentId});
+  Future<MonthlyStandingModel> getMonthlyStanding({int? studentId});
   Future<List<PaymentModel>> getParentPayments();
   Future<List<LibraryItemModel>> getLibrary({String? search, String? category});
   Future<String> downloadLibraryFile(int id, String title);
@@ -282,12 +282,12 @@ class PortalRemoteDataSourceImpl implements PortalRemoteDataSource {
       }, 'فشل تحميل ملخص اليوم');
 
   @override
-  Future<WeeklyStandingModel> getWeeklyStanding({int? studentId}) => _guard(() async {
+  Future<MonthlyStandingModel> getMonthlyStanding({int? studentId}) => _guard(() async {
         final res = await apiClient.get(studentId == null
-            ? ApiConfig.weeklyStandingMine
-            : ApiConfig.weeklyStandingFor(studentId));
+            ? ApiConfig.circleStandingMine
+            : ApiConfig.circleStandingFor(studentId));
         ApiResponseHelper.ensureSuccess(res, fallback: 'فشل تحميل ترتيب الأسبوع');
-        return WeeklyStandingModel.fromJson(Map<String, dynamic>.from(res.data as Map));
+        return MonthlyStandingModel.fromJson(Map<String, dynamic>.from(res.data as Map));
       }, 'فشل تحميل ترتيب الأسبوع');
 
   @override

@@ -302,8 +302,8 @@
 
         <!-- ===== DASHBOARD ===== -->
         <div class="content active" id="page-dashboard">
-            <!-- نجم الحلقة الأسبوعي (المحفّظ والإدارة) -->
-            <section id="weeklyStarsPanel" class="star-panel" hidden></section>
+            <!-- نجم الشهر في الحلقات (المحفّظ والإدارة) -->
+            <section id="circleStarsPanel" class="star-panel" hidden></section>
             <!-- Stats -->
             <div class="stat-grid">
                 <div class="stat-card blue">
@@ -965,10 +965,10 @@
                 </div>
             </div>
 
-            <!-- بطاقة اليوم وترتيب الأسبوع -->
+            <!-- بطاقة اليوم وترتيب الشهر -->
             <div class="today-layout">
                 <div id="studentTodayCard"></div>
-                <div id="studentWeekCard"></div>
+                <div id="studentMonthCard"></div>
             </div>
 
             <div id="studentMonthlyRating" style="display:none;margin-bottom:20px"></div>
@@ -1324,12 +1324,12 @@
                 </div>
             </div>
         </div>
-        <!-- تكريم نجم الأسبوع -->
-        <div class="modal-overlay" id="weeklyStarAwardModal">
+        <!-- تكريم نجم الشهر -->
+        <div class="modal-overlay" id="circleStarAwardModal">
             <div class="modal" style="max-width:440px">
                 <div class="modal-header">
-                    <h3><span data-icon="award" data-icon-size="18"></span> تكريم نجم الأسبوع</h3>
-                    <button class="modal-close" onclick="closeModal('weeklyStarAwardModal')"><span data-icon="x" data-icon-size="16"></span></button>
+                    <h3><span data-icon="award" data-icon-size="18"></span> تكريم نجم الشهر</h3>
+                    <button class="modal-close" onclick="closeModal('circleStarAwardModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
                     <div class="award-hero">
@@ -1350,7 +1350,7 @@
                     <p class="award-note">يصل للطالب وولي أمره إشعار تهنئة بالمكافأة.</p>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-outline" onclick="closeModal('weeklyStarAwardModal')">إلغاء</button>
+                    <button class="btn btn-outline" onclick="closeModal('circleStarAwardModal')">إلغاء</button>
                     <button class="btn btn-gold" id="btnSaveAward" onclick="NoorEngagement.saveAward()"><span data-icon="award" data-icon-size="14"></span> تسجيل التكريم</button>
                 </div>
             </div>

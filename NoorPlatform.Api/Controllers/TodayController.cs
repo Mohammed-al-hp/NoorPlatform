@@ -11,7 +11,7 @@ namespace NoorPlatform.Api.Controllers;
 
 /// <summary>
 /// بطاقة «اليوم» للطالب وولي الأمر: هل حضر، ماذا سمّع وبأي تقدير، كم نقطة اكتسب،
-/// ما الدرس القادم، وأين هو في ترتيب حلقته هذا الأسبوع — في طلب واحد وبعبارة واضحة.
+/// ما الدرس القادم، وأين هو في ترتيب حلقته هذا الشهر — في طلب واحد وبعبارة واضحة.
 /// </summary>
 [ApiController]
 [Route("api/today")]
@@ -19,9 +19,9 @@ namespace NoorPlatform.Api.Controllers;
 public class TodayController : ControllerBase
 {
     private readonly NoorDbContext _context;
-    private readonly WeeklyStarService _stars;
+    private readonly CircleStarService _stars;
 
-    public TodayController(NoorDbContext context, WeeklyStarService stars)
+    public TodayController(NoorDbContext context, CircleStarService stars)
     {
         _context = context;
         _stars = stars;
@@ -110,16 +110,16 @@ public class TodayController : ControllerBase
             nextLesson = new { surahName = nextSurah, fromVerse = nextVerse, text = $"سورة {nextSurah} من الآية {nextVerse}" };
         }
 
-        object? week = null;
+        object? month = null;
         if (student.CircleId != null)
         {
-            var circleWeek = await _stars.GetCircleWeekAsync(student.CircleId.Value, StudyWeek.Current);
-            var me = circleWeek?.Ranks.FirstOrDefault(r => r.Points.StudentId == studentId);
-            if (circleWeek != null && me != null)
-                week = new
+            var circleMonth = await _stars.GetCircleMonthAsync(student.CircleId.Value, StarMonth.Current);
+            var me = circleMonth?.Ranks.FirstOrDefault(r => r.Points.StudentId == studentId);
+            if (circleMonth != null && me != null)
+                month = new
                 {
                     rank = me.Rank,
-                    studentCount = circleWeek.Ranks.Count,
+                    studentCount = circleMonth.Ranks.Count,
                     points = me.Points.Total,
                     isLeader = me.Rank == 1 && me.Points.Total > 0
                 };
@@ -150,7 +150,7 @@ public class TodayController : ControllerBase
             pointsToday,
             totalPoints = student.Points,
             nextLesson,
-            week,
+            month,
             message = Encouragement(student.FullName, attendance?.Status, sessions, isFamily)
         });
     }

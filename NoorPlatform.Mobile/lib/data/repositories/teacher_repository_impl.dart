@@ -291,17 +291,17 @@ class TeacherRepositoryImpl implements TeacherRepository {
       _run(() => remote.decideLeave(id, approve: approve, note: note));
 
   @override
-  Future<Either<Failure, List<CircleStarsModel>>> getWeeklyStars() => _run(remote.getWeeklyStars);
+  Future<Either<Failure, List<CircleStarsModel>>> getCircleStars() => _run(remote.getCircleStars);
 
   @override
-  Future<Either<Failure, String>> awardWeeklyStar({
+  Future<Either<Failure, String>> awardCircleStar({
     required int circleId,
     required int studentId,
-    required String weekStart,
+    required String monthStart,
     required String reward,
   }) =>
-      _run(() => remote.awardWeeklyStar(
-          circleId: circleId, studentId: studentId, weekStart: weekStart, reward: reward));
+      _run(() => remote.awardCircleStar(
+          circleId: circleId, studentId: studentId, monthStart: monthStart, reward: reward));
 
   @override
   Future<Either<Failure, List<ParentContactModel>>> getParentRecipients() =>

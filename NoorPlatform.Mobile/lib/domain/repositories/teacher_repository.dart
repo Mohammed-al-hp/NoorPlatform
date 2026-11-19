@@ -72,11 +72,11 @@ abstract class TeacherRepository {
   Future<Either<Failure, Unit>> markMessageRead(int id);
   Future<Either<Failure, String>> replyToMessage(int id, String content);
   Future<Either<Failure, String>> decideLeave(int id, {required bool approve, String? note});
-  Future<Either<Failure, List<CircleStarsModel>>> getWeeklyStars();
-  Future<Either<Failure, String>> awardWeeklyStar({
+  Future<Either<Failure, List<CircleStarsModel>>> getCircleStars();
+  Future<Either<Failure, String>> awardCircleStar({
     required int circleId,
     required int studentId,
-    required String weekStart,
+    required String monthStart,
     required String reward,
   });
   Future<Either<Failure, List<ParentContactModel>>> getParentRecipients();

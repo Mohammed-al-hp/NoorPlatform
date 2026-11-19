@@ -98,9 +98,9 @@ class TodayModel {
   final int pointsToday;
   final int totalPoints;
   final String? nextLesson;
-  final int? weekRank;
-  final int weekStudentCount;
-  final bool isWeekLeader;
+  final int? monthRank;
+  final int monthStudentCount;
+  final bool isMonthLeader;
   final String message;
 
   const TodayModel({
@@ -115,15 +115,15 @@ class TodayModel {
     this.pointsToday = 0,
     this.totalPoints = 0,
     this.nextLesson,
-    this.weekRank,
-    this.weekStudentCount = 0,
-    this.isWeekLeader = false,
+    this.monthRank,
+    this.monthStudentCount = 0,
+    this.isMonthLeader = false,
   });
 
   factory TodayModel.fromJson(Map<String, dynamic> j) {
     final att = j['attendance'] is Map ? Map<String, dynamic>.from(j['attendance']) : null;
     final next = j['nextLesson'] is Map ? Map<String, dynamic>.from(j['nextLesson']) : null;
-    final week = j['week'] is Map ? Map<String, dynamic>.from(j['week']) : null;
+    final month = j['month'] is Map ? Map<String, dynamic>.from(j['month']) : null;
     return TodayModel(
       studentId: toInt(j['studentId']),
       fullName: toStr(j['fullName']),
@@ -135,15 +135,15 @@ class TodayModel {
       pointsToday: toInt(j['pointsToday']),
       totalPoints: toInt(j['totalPoints']),
       nextLesson: next == null ? null : toStr(next['text']),
-      weekRank: week == null ? null : toInt(week['rank']),
-      weekStudentCount: week == null ? 0 : toInt(week['studentCount']),
-      isWeekLeader: week != null && toBool(week['isLeader']),
+      monthRank: month == null ? null : toInt(month['rank']),
+      monthStudentCount: month == null ? 0 : toInt(month['studentCount']),
+      isMonthLeader: month != null && toBool(month['isLeader']),
       message: toStr(j['message']),
     );
   }
 }
 
-// ═══════════════════════ ترتيب الأسبوع ونجم الحلقة ═══════════════════════
+// ═══════════════════════ ترتيب الشهر ونجم الحلقة ═══════════════════════
 
 class RankEntry {
   final int rank;
@@ -169,11 +169,11 @@ class RankEntry {
       );
 }
 
-/// ترتيب الطالب في حلقته هذا الأسبوع (GET /api/weekly-stars/my أو /student/{id}).
-class WeeklyStandingModel {
+/// ترتيب الطالب في حلقته هذا الشهر (GET /api/circle-stars/my أو /student/{id}).
+class MonthlyStandingModel {
   final bool hasCircle;
   final String circleName;
-  final String weekLabel;
+  final String monthLabel;
   final int? rank;
   final int studentCount;
   final int points;
@@ -184,10 +184,10 @@ class WeeklyStandingModel {
   final String? previousReward;
   final int starCount;
 
-  const WeeklyStandingModel({
+  const MonthlyStandingModel({
     required this.hasCircle,
     this.circleName = '',
-    this.weekLabel = '',
+    this.monthLabel = '',
     this.rank,
     this.studentCount = 0,
     this.points = 0,
@@ -201,13 +201,13 @@ class WeeklyStandingModel {
 
   bool get wasPreviousStar => previousStars.any((s) => s.isMe);
 
-  factory WeeklyStandingModel.fromJson(Map<String, dynamic> j) {
-    if (!toBool(j['hasCircle'])) return const WeeklyStandingModel(hasCircle: false);
-    final prev = j['previousWeek'] is Map ? Map<String, dynamic>.from(j['previousWeek']) : const <String, dynamic>{};
-    return WeeklyStandingModel(
+  factory MonthlyStandingModel.fromJson(Map<String, dynamic> j) {
+    if (!toBool(j['hasCircle'])) return const MonthlyStandingModel(hasCircle: false);
+    final prev = j['previousMonth'] is Map ? Map<String, dynamic>.from(j['previousMonth']) : const <String, dynamic>{};
+    return MonthlyStandingModel(
       hasCircle: true,
       circleName: toStr(j['circleName']),
-      weekLabel: toStr(j['weekLabel']),
+      monthLabel: toStr(j['monthLabel']),
       rank: j['rank'] == null ? null : toInt(j['rank']),
       studentCount: toInt(j['studentCount']),
       points: toInt(j['points']),
@@ -223,19 +223,19 @@ class WeeklyStandingModel {
   }
 }
 
-/// أسبوع حلقة واحد في بطاقة المحفّظ.
-class CircleWeekModel {
-  final String weekStart;
-  final String weekLabel;
+/// شهر حلقة واحد في بطاقة المحفّظ.
+class CircleMonthModel {
+  final String monthStart;
+  final String monthLabel;
   final List<RankEntry> stars;
   final List<RankEntry> ranking;
   final int? awardId;
   final int? awardedStudentId;
   final String? reward;
 
-  const CircleWeekModel({
-    required this.weekStart,
-    required this.weekLabel,
+  const CircleMonthModel({
+    required this.monthStart,
+    required this.monthLabel,
     this.stars = const [],
     this.ranking = const [],
     this.awardId,
@@ -245,11 +245,11 @@ class CircleWeekModel {
 
   bool get isAwarded => awardId != null;
 
-  factory CircleWeekModel.fromJson(Map<String, dynamic> j) {
+  factory CircleMonthModel.fromJson(Map<String, dynamic> j) {
     final award = j['award'] is Map ? Map<String, dynamic>.from(j['award']) : null;
-    return CircleWeekModel(
-      weekStart: toStr(j['weekStart']),
-      weekLabel: toStr(j['weekLabel']),
+    return CircleMonthModel(
+      monthStart: toStr(j['monthStart']),
+      monthLabel: toStr(j['monthLabel']),
       stars: ApiResponseHelper.asMapList(j['stars']).map((s) => RankEntry.fromJson({...s, 'rank': 1})).toList(),
       ranking: ApiResponseHelper.asMapList(j['ranking']).map(RankEntry.fromJson).toList(),
       awardId: award == null ? null : toInt(award['id']),
@@ -259,27 +259,27 @@ class CircleWeekModel {
   }
 }
 
-/// بطاقة حلقة في لوحة المحفّظ (GET /api/weekly-stars).
+/// بطاقة حلقة في لوحة المحفّظ (GET /api/circle-stars).
 class CircleStarsModel {
   final int circleId;
   final String circleName;
   final int studentCount;
-  final CircleWeekModel currentWeek;
-  final CircleWeekModel previousWeek;
+  final CircleMonthModel currentMonth;
+  final CircleMonthModel previousMonth;
 
   const CircleStarsModel({
     required this.circleId,
     required this.circleName,
     required this.studentCount,
-    required this.currentWeek,
-    required this.previousWeek,
+    required this.currentMonth,
+    required this.previousMonth,
   });
 
   factory CircleStarsModel.fromJson(Map<String, dynamic> j) => CircleStarsModel(
         circleId: toInt(j['circleId']),
         circleName: toStr(j['circleName']),
         studentCount: toInt(j['studentCount']),
-        currentWeek: CircleWeekModel.fromJson(Map<String, dynamic>.from(j['currentWeek'] as Map)),
-        previousWeek: CircleWeekModel.fromJson(Map<String, dynamic>.from(j['previousWeek'] as Map)),
+        currentMonth: CircleMonthModel.fromJson(Map<String, dynamic>.from(j['currentMonth'] as Map)),
+        previousMonth: CircleMonthModel.fromJson(Map<String, dynamic>.from(j['previousMonth'] as Map)),
       );
 }

@@ -38,11 +38,11 @@ void main() {
     expect(leave.toJson(), containsPair('studentId', 7));
   });
 
-  test('WeeklyStandingModel reads rank, top list and previous star', () {
-    final w = WeeklyStandingModel.fromJson({
+  test('MonthlyStandingModel reads rank, top list and previous star', () {
+    final w = MonthlyStandingModel.fromJson({
       'hasCircle': true,
       'circleName': 'حلقة الفجر',
-      'weekLabel': 'من السبت 14/11 إلى الجمعة 20/11',
+      'monthLabel': 'نوفمبر 2026',
       'rank': 2,
       'studentCount': 12,
       'points': 60,
@@ -52,7 +52,7 @@ void main() {
         {'rank': 1, 'studentId': 1, 'fullName': 'بلال', 'points': 70, 'isMe': false},
         {'rank': 2, 'studentId': 2, 'fullName': 'أحمد', 'points': 60, 'isMe': true},
       ],
-      'previousWeek': {
+      'previousMonth': {
         'stars': [
           {'studentId': 2, 'fullName': 'أحمد', 'points': 90, 'isMe': true}
         ],
@@ -68,7 +68,7 @@ void main() {
   });
 
   test('student without a circle has no standing', () {
-    expect(WeeklyStandingModel.fromJson({'hasCircle': false}).hasCircle, isFalse);
+    expect(MonthlyStandingModel.fromJson({'hasCircle': false}).hasCircle, isFalse);
   });
 
   test('TodayModel tolerates a day with nothing recorded', () {
@@ -81,12 +81,12 @@ void main() {
       'pointsToday': 0,
       'totalPoints': 150,
       'nextLesson': null,
-      'week': null,
+      'month': null,
       'message': 'لم تُسجَّل جلسة اليوم بعد.',
     });
     expect(t.attendanceStatus, isNull);
     expect(t.sessions, isEmpty);
-    expect(t.weekRank, isNull);
+    expect(t.monthRank, isNull);
     expect(t.totalPoints, 150);
   });
 

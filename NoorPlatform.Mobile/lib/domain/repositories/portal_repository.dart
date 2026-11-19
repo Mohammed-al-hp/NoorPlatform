@@ -47,7 +47,7 @@ abstract class PortalRepository {
   Future<Either<Failure, ComposeOptionsModel>> getComposeOptions();
   Future<Either<Failure, Unit>> markThreadsRead();
   Future<Either<Failure, TodayModel>> getToday({int? studentId});
-  Future<Either<Failure, WeeklyStandingModel>> getWeeklyStanding({int? studentId});
+  Future<Either<Failure, MonthlyStandingModel>> getMonthlyStanding({int? studentId});
   Future<Either<Failure, List<PaymentModel>>> getParentPayments();
   Future<Either<Failure, List<LibraryItemModel>>> getLibrary({
     String? search,

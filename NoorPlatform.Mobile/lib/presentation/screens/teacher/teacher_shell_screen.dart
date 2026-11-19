@@ -269,7 +269,7 @@ class TeacherDashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: NoorTheme.spacingMd),
               // ── نجوم الحلقات: متصدرو الأسبوع وتكريم نجم الأسبوع الماضي ──
-              const TeacherWeeklyStarsCard(),
+              const TeacherCircleStarsCard(),
 
               SectionCard(
                 title: 'حلقاتي',
