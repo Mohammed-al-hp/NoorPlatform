@@ -106,12 +106,14 @@ public class StudentsController : ControllerBase
         if (!await AuthorizationHelpers.CanAccessStudentAsync(_context, User, id))
             return Forbid();
 
-        var student = await _context.Students
+        // استعلامات منفصلة للمجموعتين حتى لا تتضاعف الصفوف (أيام حضور × جلسات)
+        var student = await _context.Students.AsNoTracking()
             .Include(s => s.User)
             .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
             .Include(s => s.Parent).ThenInclude(p => p!.User)
             .Include(s => s.Attendances)
             .Include(s => s.HifzRecords)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(s => s.Id == id);
 
         if (student == null)

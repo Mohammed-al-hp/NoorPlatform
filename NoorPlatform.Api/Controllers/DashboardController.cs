@@ -224,12 +224,13 @@ public class DashboardController : ControllerBase
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        // ─── إصلاح متوسط: تحديد عدد السجلات المجلوبة في الذاكرة لمنع اختناق الذاكرة مع مرور الوقت ───
+        // استعلامات منفصلة للمجموعتين: جمعهما في استعلام واحد يضاعف الصفوف (جلسات × أيام حضور)
         var student = await _context.Students.AsNoTracking()
             .Include(s => s.User)
             .Include(s => s.Circle!).ThenInclude(c => c.Teacher!).ThenInclude(t => t.User)
             .Include(s => s.HifzRecords)
-.Include(s => s.Attendances)
+            .Include(s => s.Attendances)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(s => s.UserId == userId);
 
         if (student == null)

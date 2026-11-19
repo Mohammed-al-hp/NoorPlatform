@@ -299,7 +299,22 @@ var defaultFilesOptions = new DefaultFilesOptions();
 defaultFilesOptions.DefaultFileNames.Clear();
 defaultFilesOptions.DefaultFileNames.Add("landing.html");
 app.UseDefaultFiles(defaultFilesOptions);
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // التخزين في المتصفح: الملفات ذات الإصدار (?v=) والخطوط وصفحات المصحف لا تتغير فتُحفظ سنة،
+    // وبقية الملفات (الصفحات، sw.js) يُتحقق منها في كل مرة عبر ETag فتصل التحديثات فوراً.
+    OnPrepareResponse = ctx =>
+    {
+        var request = ctx.Context.Request;
+        var path = request.Path.Value ?? string.Empty;
+        var immutable = request.Query.ContainsKey("v")
+            || path.StartsWith("/fonts/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/mushaf/", StringComparison.OrdinalIgnoreCase);
+        ctx.Context.Response.Headers.CacheControl = immutable
+            ? "public, max-age=31536000, immutable"
+            : "no-cache";
+    }
+});
 
 app.MapHealthChecks("/api/health");
 app.MapControllers();
