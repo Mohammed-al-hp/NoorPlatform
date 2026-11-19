@@ -18,6 +18,7 @@ import '../../widgets/monthly_rating_card.dart';
 import 'parent_fees_screen.dart';
 import 'parent_messages_screen.dart';
 import 'parent_more_screen.dart';
+import '../../widgets/engagement_widgets.dart';
 
 class ParentShellScreen extends StatefulWidget {
   const ParentShellScreen({super.key});
@@ -198,7 +199,11 @@ class _ParentBody extends StatelessWidget {
               icon: Icons.child_care_outlined,
             )
           else
-            ...summary.children.map((c) => _ChildCard(child: c)),
+            // بطاقة «اليوم» أولاً: ماذا حدث اليوم ثم ملخص التقدم
+            for (final c in summary.children) ...[
+              TodayCard(studentId: c.id, showName: true),
+              _ChildCard(child: c),
+            ],
         ],
       ),
     );

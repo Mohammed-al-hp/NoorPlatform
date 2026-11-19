@@ -8,6 +8,7 @@ import '../../../core/offline/offline_queue.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../../../domain/repositories/teacher_repository.dart';
 import '../datasources/remote/teacher_remote_datasource.dart';
+import '../models/engagement_models.dart';
 import '../models/teacher_models.dart';
 
 class TeacherRepositoryImpl implements TeacherRepository {
@@ -284,6 +285,23 @@ class TeacherRepositoryImpl implements TeacherRepository {
   @override
   Future<Either<Failure, String>> replyToMessage(int id, String content) =>
       _run(() => remote.replyToMessage(id, content));
+
+  @override
+  Future<Either<Failure, String>> decideLeave(int id, {required bool approve, String? note}) =>
+      _run(() => remote.decideLeave(id, approve: approve, note: note));
+
+  @override
+  Future<Either<Failure, List<CircleStarsModel>>> getWeeklyStars() => _run(remote.getWeeklyStars);
+
+  @override
+  Future<Either<Failure, String>> awardWeeklyStar({
+    required int circleId,
+    required int studentId,
+    required String weekStart,
+    required String reward,
+  }) =>
+      _run(() => remote.awardWeeklyStar(
+          circleId: circleId, studentId: studentId, weekStart: weekStart, reward: reward));
 
   @override
   Future<Either<Failure, List<ParentContactModel>>> getParentRecipients() =>

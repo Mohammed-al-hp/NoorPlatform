@@ -68,6 +68,19 @@ class ApiConfig {
   static const String messagesThreads = '/api/messages/threads';
   static String messageParentReply(int id) => '/api/messages/$id/parent-reply';
   static const String messagesRecipients = '/api/messages/available-recipients';
+  /// محفّظو الأسرة والأبناء الذين يمكن طلب إذن لهم.
+  static const String messagesComposeOptions = '/api/messages/compose-options';
+  static const String messagesThreadsRead = '/api/messages/threads/read';
+  static const String pendingLeavesCount = '/api/messages/pending-leaves/count';
+  static String leaveDecision(int id) => '/api/messages/$id/leave-decision';
+
+  // بطاقة «اليوم» وترتيب الأسبوع ونجم الحلقة
+  static const String todayMine = '/api/today/my';
+  static String todayFor(int studentId) => '/api/today/$studentId';
+  static const String weeklyStandingMine = '/api/weekly-stars/my';
+  static String weeklyStandingFor(int studentId) => '/api/weekly-stars/student/$studentId';
+  static const String weeklyStars = '/api/weekly-stars';
+  static const String weeklyStarAward = '/api/weekly-stars/award';
 
   // Announcements
   static const String announcements = '/api/announcements';

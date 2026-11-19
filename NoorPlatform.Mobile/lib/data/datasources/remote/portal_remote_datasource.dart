@@ -8,6 +8,7 @@ import '../../../core/network/api_response_helper.dart';
 import '../../../core/network/dio_error_mapper.dart';
 import '../../../core/utils/file_open_helper.dart';
 import '../../models/announcement_models.dart';
+import '../../models/engagement_models.dart';
 import '../../models/hifz_models.dart';
 import '../../models/library_models.dart';
 import '../../models/message_models.dart';
@@ -42,6 +43,11 @@ abstract class PortalRemoteDataSource {
   Future<List<MessageRecipientModel>> getMessageRecipients();
   Future<void> sendMessage(SendMessageRequest request);
   Future<void> replyToThread(int threadId, String content);
+  Future<ComposeOptionsModel> getComposeOptions();
+  Future<void> markThreadsRead();
+  /// studentId = null للطالب نفسه (الهوية من التوكن).
+  Future<TodayModel> getToday({int? studentId});
+  Future<WeeklyStandingModel> getWeeklyStanding({int? studentId});
   Future<List<PaymentModel>> getParentPayments();
   Future<List<LibraryItemModel>> getLibrary({String? search, String? category});
   Future<String> downloadLibraryFile(int id, String title);
@@ -253,6 +259,36 @@ class PortalRemoteDataSourceImpl implements PortalRemoteDataSource {
         );
         ApiResponseHelper.ensureSuccess(res, fallback: 'فشل إرسال الرد');
       }, 'فشل إرسال الرد');
+
+  @override
+  Future<ComposeOptionsModel> getComposeOptions() => _guard(() async {
+        final res = await apiClient.get(ApiConfig.messagesComposeOptions);
+        ApiResponseHelper.ensureSuccess(res, fallback: 'فشل تحميل المستلمين');
+        return ComposeOptionsModel.fromJson(Map<String, dynamic>.from(res.data as Map));
+      }, 'فشل تحميل المستلمين');
+
+  @override
+  Future<void> markThreadsRead() => _guard(() async {
+        final res = await apiClient.post(ApiConfig.messagesThreadsRead);
+        ApiResponseHelper.ensureSuccess(res, fallback: 'تعذر تحديث حالة القراءة');
+      }, 'تعذر تحديث حالة القراءة');
+
+  @override
+  Future<TodayModel> getToday({int? studentId}) => _guard(() async {
+        final res = await apiClient.get(
+            studentId == null ? ApiConfig.todayMine : ApiConfig.todayFor(studentId));
+        ApiResponseHelper.ensureSuccess(res, fallback: 'فشل تحميل ملخص اليوم');
+        return TodayModel.fromJson(Map<String, dynamic>.from(res.data as Map));
+      }, 'فشل تحميل ملخص اليوم');
+
+  @override
+  Future<WeeklyStandingModel> getWeeklyStanding({int? studentId}) => _guard(() async {
+        final res = await apiClient.get(studentId == null
+            ? ApiConfig.weeklyStandingMine
+            : ApiConfig.weeklyStandingFor(studentId));
+        ApiResponseHelper.ensureSuccess(res, fallback: 'فشل تحميل ترتيب الأسبوع');
+        return WeeklyStandingModel.fromJson(Map<String, dynamic>.from(res.data as Map));
+      }, 'فشل تحميل ترتيب الأسبوع');
 
   @override
   Future<List<PaymentModel>> getParentPayments() => _guard(() async {

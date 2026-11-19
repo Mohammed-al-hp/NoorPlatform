@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/repositories/portal_repository.dart';
+import '../../../data/models/engagement_models.dart';
 import '../../../data/models/message_models.dart';
 import '../../../data/models/parent_models.dart';
 import '../../../data/models/pedagogical_models.dart';
@@ -16,40 +17,40 @@ class MessagesCubit extends Cubit<MessagesState> {
 
   Future<void> load() async {
     emit(state.copyWith(status: PortalLoadStatus.loading, clearError: true));
-    final sent = await repository.getSentMessages();
-    final recipients = await repository.getMessageRecipients();
+    final (sent, compose) = await (repository.getSentMessages(), repository.getComposeOptions()).wait;
     String? error;
     List<SentMessageModel> messages = const [];
-    List<MessageRecipientModel> recs = const [];
+    ComposeOptionsModel options = const ComposeOptionsModel();
     sent.fold((f) => error = f.message, (v) => messages = v);
-    recipients.fold((f) => error ??= f.message, (v) => recs = v);
+    compose.fold((f) => error ??= f.message, (v) => options = v);
     if (error != null) {
       emit(state.copyWith(status: PortalLoadStatus.error, error: error));
-    } else {
-      emit(state.copyWith(
-        status: PortalLoadStatus.loaded,
-        messages: messages,
-        recipients: recs,
-      ));
+      return;
     }
+    emit(state.copyWith(status: PortalLoadStatus.loaded, messages: messages, options: options));
+    // فتح الصفحة يعني قراءة ما وصل للأسرة
+    if (messages.any((m) => m.hasUnread)) await repository.markThreadsRead();
   }
 
-  Future<void> send(SendMessageRequest request) async {
+  Future<bool> send(SendMessageRequest request) async {
     emit(state.copyWith(submitting: true, clearError: true, clearMsg: true));
     final result = await repository.sendMessage(request);
-    result.fold(
-      (f) => emit(state.copyWith(submitting: false, error: f.message)),
-      (_) async {
-        emit(state.copyWith(
-          submitting: false,
-          successMessage: 'تم إرسال الرسالة بنجاح',
-        ));
-        await load();
-      },
-    );
+    final error = result.fold((f) => f.message, (_) => null);
+    if (error != null) {
+      emit(state.copyWith(submitting: false, error: error));
+      return false;
+    }
+    emit(state.copyWith(
+      submitting: false,
+      successMessage: request.isLeaveRequest
+          ? 'تم إرسال طلب الإذن. سيصلك الرد عند موافقة المحفّظ.'
+          : 'تم إرسال الرسالة بنجاح',
+    ));
+    await load();
+    return true;
   }
 
-  /// رد ولي الأمر داخل محادثة (يُوجَّه تلقائياً للمحفّظ أو الإدارة).
+  /// رد الأسرة داخل محادثة (يُوجَّه تلقائياً للمحفّظ أو الإدارة).
   Future<bool> reply(int threadId, String content) async {
     emit(state.copyWith(submitting: true, clearError: true, clearMsg: true));
     final result = await repository.replyToThread(threadId, content);
@@ -67,7 +68,8 @@ class MessagesCubit extends Cubit<MessagesState> {
 class MessagesState {
   final PortalLoadStatus status;
   final List<SentMessageModel> messages;
-  final List<MessageRecipientModel> recipients;
+  /// محفّظو الأسرة والأبناء الذين يمكن طلب إذن لهم.
+  final ComposeOptionsModel options;
   final String? error;
   final bool submitting;
   final String? successMessage;
@@ -75,7 +77,7 @@ class MessagesState {
   const MessagesState({
     this.status = PortalLoadStatus.initial,
     this.messages = const [],
-    this.recipients = const [],
+    this.options = const ComposeOptionsModel(),
     this.error,
     this.submitting = false,
     this.successMessage,
@@ -84,7 +86,7 @@ class MessagesState {
   MessagesState copyWith({
     PortalLoadStatus? status,
     List<SentMessageModel>? messages,
-    List<MessageRecipientModel>? recipients,
+    ComposeOptionsModel? options,
     String? error,
     bool? submitting,
     String? successMessage,
@@ -94,7 +96,7 @@ class MessagesState {
       MessagesState(
         status: status ?? this.status,
         messages: messages ?? this.messages,
-        recipients: recipients ?? this.recipients,
+        options: options ?? this.options,
         error: clearError ? null : (error ?? this.error),
         submitting: submitting ?? this.submitting,
         successMessage:

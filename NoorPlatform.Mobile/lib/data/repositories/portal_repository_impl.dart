@@ -5,6 +5,7 @@ import '../../../core/errors/failures.dart';
 import '../../../core/network/network_info.dart';
 import '../datasources/remote/portal_remote_datasource.dart';
 import '../models/announcement_models.dart';
+import '../models/engagement_models.dart';
 import '../models/hifz_models.dart';
 import '../models/library_models.dart';
 import '../models/message_models.dart';
@@ -127,6 +128,23 @@ class PortalRepositoryImpl implements PortalRepository {
         await remote.sendMessage(request);
         return unit;
       });
+
+  @override
+  Future<Either<Failure, ComposeOptionsModel>> getComposeOptions() => _run(remote.getComposeOptions);
+
+  @override
+  Future<Either<Failure, Unit>> markThreadsRead() => _run(() async {
+        await remote.markThreadsRead();
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, TodayModel>> getToday({int? studentId}) =>
+      _run(() => remote.getToday(studentId: studentId));
+
+  @override
+  Future<Either<Failure, WeeklyStandingModel>> getWeeklyStanding({int? studentId}) =>
+      _run(() => remote.getWeeklyStanding(studentId: studentId));
 
   @override
   Future<Either<Failure, Unit>> replyToThread(int threadId, String content) =>

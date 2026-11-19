@@ -1,5 +1,6 @@
 import '../../core/network/api_response_helper.dart';
 import 'monthly_hifz_rating_model.dart';
+import 'engagement_models.dart';
 
 export 'monthly_hifz_rating_model.dart';
 
@@ -606,7 +607,11 @@ class InboxMessageModel {
   final String direction;
   /// ولي الأمر الطرف الآخر في المحادثة.
   final String counterpartName;
+  /// Parent | Student — من أرسل الرسالة الأصلية من الأسرة.
+  final String counterpartRole;
   final List<InboxReplyModel> replies;
+  /// موجود فقط إن كانت المحادثة طلب إذن.
+  final LeaveInfo? leave;
 
   const InboxMessageModel({
     required this.id,
@@ -616,8 +621,12 @@ class InboxMessageModel {
     required this.senderName,
     this.direction = 'in',
     this.counterpartName = '',
+    this.counterpartRole = 'Parent',
     this.replies = const [],
+    this.leave,
   });
+
+  bool get isPendingLeave => leave?.status == LeaveStatus.pending;
 
   bool get isOutgoing => direction == 'out';
 
@@ -630,7 +639,9 @@ class InboxMessageModel {
         senderName: toStr(j['senderName']),
         direction: toStr(j['direction'] ?? 'in'),
         counterpartName: toStr(j['counterpartName'] ?? j['senderName']),
+        counterpartRole: toStr(j['counterpartRole'] ?? j['senderRole'] ?? 'Parent'),
         replies: _list(j['replies']).map(InboxReplyModel.fromJson).toList(),
+        leave: LeaveInfo.fromJson(j),
       );
 }
 

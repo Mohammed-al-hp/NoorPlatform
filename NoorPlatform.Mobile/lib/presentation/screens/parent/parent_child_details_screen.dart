@@ -9,6 +9,7 @@ import '../../../data/models/attendance_models.dart';
 import '../../blocs/hifz/hifz_cubit.dart';
 import '../../blocs/portal/portal_cubits.dart';
 import '../../widgets/async_body.dart';
+import '../../widgets/engagement_widgets.dart';
 
 class ParentChildDetailsScreen extends StatefulWidget {
   final int studentId;
@@ -151,6 +152,7 @@ class _ChildAttendanceTabState extends State<_ChildAttendanceTab> {
       child: ListView(
         padding: const EdgeInsets.all(NoorTheme.spacingMd),
         children: [
+          WeeklyStandingCard(studentId: widget.studentId, mine: false),
           if (_data != null) ...[
             Wrap(
               spacing: 8,

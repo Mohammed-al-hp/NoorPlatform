@@ -18,6 +18,7 @@ import 'presentation/screens/parent/parent_shell_screen.dart';
 import 'presentation/screens/parent/parent_child_details_screen.dart';
 import 'presentation/screens/parent/parent_home_note_screen.dart';
 import 'presentation/screens/parent/parent_fees_screen.dart';
+import 'presentation/screens/parent/parent_messages_screen.dart';
 import 'presentation/screens/splash/splash_screen.dart';
 import 'presentation/screens/shared/hifz_screens.dart';
 import 'presentation/screens/shared/portal_screens.dart';
@@ -200,6 +201,10 @@ class AppRouter {
       GoRoute(
         path: '/student/library',
         builder: (_, __) => const LibraryScreen(),
+      ),
+      GoRoute(
+        path: '/student/messages',
+        builder: (_, __) => const ParentMessagesScreen(isStudent: true),
       ),
       GoRoute(
         path: '/teacher/notifications',

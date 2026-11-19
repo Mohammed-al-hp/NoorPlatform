@@ -21,6 +21,7 @@ import '../../widgets/async_body.dart';
 import 'teacher_attendance_screen.dart';
 import 'teacher_hifz_screens.dart';
 import 'teacher_students_screens.dart';
+import '../../widgets/engagement_widgets.dart';
 import 'teacher_ui.dart';
 
 /// واجهة المحفّظ الرئيسية — نفس أقسام الويب: الرئيسية، الطلاب، الحضور، تقدم الحفظ والمراجعة، المزيد.
@@ -267,6 +268,8 @@ class TeacherDashboardScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: NoorTheme.spacingMd),
+              // ── نجوم الحلقات: متصدرو الأسبوع وتكريم نجم الأسبوع الماضي ──
+              const TeacherWeeklyStarsCard(),
 
               SectionCard(
                 title: 'حلقاتي',

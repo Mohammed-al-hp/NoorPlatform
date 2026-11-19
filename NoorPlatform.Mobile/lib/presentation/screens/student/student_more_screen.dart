@@ -95,6 +95,12 @@ class StudentMoreScreen extends StatelessWidget {
                 onTap: () => context.push('/student/notifications'),
               ),
               MoreMenuTile(
+                icon: Icons.chat_bubble_outline_rounded,
+                title: 'الرسائل وطلب الإذن',
+                subtitle: 'راسل محفّظك أو اطلب إذناً بالغياب',
+                onTap: () => context.push('/student/messages'),
+              ),
+              MoreMenuTile(
                 icon: Icons.map_outlined,
                 title: 'خريطة الحفظ',
                 subtitle: '114 سورة',

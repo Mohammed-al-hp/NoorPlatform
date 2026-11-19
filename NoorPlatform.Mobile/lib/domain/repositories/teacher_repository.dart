@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import '../../core/errors/failures.dart';
+import '../../data/models/engagement_models.dart';
 import '../../data/models/teacher_models.dart';
 
 /// عمليات دور المحفّظ — كل نتيجة Either&lt;Failure, T&gt; مثل بقية المستودعات.
@@ -70,6 +71,14 @@ abstract class TeacherRepository {
   Future<Either<Failure, List<InboxMessageModel>>> getInbox();
   Future<Either<Failure, Unit>> markMessageRead(int id);
   Future<Either<Failure, String>> replyToMessage(int id, String content);
+  Future<Either<Failure, String>> decideLeave(int id, {required bool approve, String? note});
+  Future<Either<Failure, List<CircleStarsModel>>> getWeeklyStars();
+  Future<Either<Failure, String>> awardWeeklyStar({
+    required int circleId,
+    required int studentId,
+    required String weekStart,
+    required String reward,
+  });
   Future<Either<Failure, List<ParentContactModel>>> getParentRecipients();
   Future<Either<Failure, String>> sendToParent(int parentUserId, String content);
 

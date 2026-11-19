@@ -1,4 +1,5 @@
 import '../../core/network/api_response_helper.dart';
+import 'engagement_models.dart';
 
 /// محادثة ولي الأمر (GET /api/messages/threads): رسالة بدأها ولي الأمر أو بدأها المحفّظ/الإدارة معه.
 class SentMessageModel {
@@ -13,6 +14,8 @@ class SentMessageModel {
   final String direction;
   final bool hasUnread;
   final List<MessageReplyModel> replies;
+  /// موجود فقط إن كانت المحادثة طلب إذن.
+  final LeaveInfo? leave;
 
   const SentMessageModel({
     required this.id,
@@ -24,6 +27,7 @@ class SentMessageModel {
     this.direction = 'out',
     this.hasUnread = false,
     this.replies = const [],
+    this.leave,
   });
 
   bool get isIncoming => direction == 'in';
@@ -41,6 +45,7 @@ class SentMessageModel {
         replies: ApiResponseHelper.asMapList(json['replies'])
             .map(MessageReplyModel.fromJson)
             .toList(),
+        leave: LeaveInfo.fromJson(json),
       );
 }
 
@@ -90,17 +95,29 @@ class SendMessageRequest {
   final String recipientType; // Admin | Teacher
   final int? recipientTeacherId;
   final String content;
+  /// طلب إذن: يوم الإذن (yyyy-MM-dd) والطالب المقصود (لولي الأمر الذي له أكثر من ابن).
+  final String? leaveDate;
+  final int? studentId;
 
   const SendMessageRequest({
     required this.recipientType,
     required this.content,
     this.recipientTeacherId,
+    this.leaveDate,
+    this.studentId,
   });
+
+  bool get isLeaveRequest => leaveDate != null;
 
   Map<String, dynamic> toJson() => {
         'recipientType': recipientType,
         'content': content,
         if (recipientTeacherId != null)
           'recipientTeacherId': recipientTeacherId,
+        if (isLeaveRequest) ...{
+          'kind': 'LeaveRequest',
+          'leaveDate': leaveDate,
+          if (studentId != null) 'studentId': studentId,
+        },
       };
 }

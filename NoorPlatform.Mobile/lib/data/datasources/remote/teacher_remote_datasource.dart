@@ -6,6 +6,7 @@ import '../../../core/network/api_response_helper.dart';
 import '../../../core/network/dio_error_mapper.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/offline/read_cache.dart';
+import '../../models/engagement_models.dart';
 import '../../models/teacher_models.dart';
 
 /// مصدر بيانات دور المحفّظ — نفس الـ endpoints التي تستخدمها واجهة الويب.
@@ -72,6 +73,15 @@ abstract class TeacherRemoteDataSource {
   Future<List<InboxMessageModel>> getInbox();
   Future<void> markMessageRead(int id);
   Future<String> replyToMessage(int id, String content);
+  /// قبول طلب الإذن (يسجّل الغياب بإذن) أو رفضه مع ملاحظة اختيارية.
+  Future<String> decideLeave(int id, {required bool approve, String? note});
+  Future<List<CircleStarsModel>> getWeeklyStars();
+  Future<String> awardWeeklyStar({
+    required int circleId,
+    required int studentId,
+    required String weekStart,
+    required String reward,
+  });
   Future<List<ParentContactModel>> getParentRecipients();
   Future<String> sendToParent(int parentUserId, String content);
 
@@ -465,6 +475,31 @@ class TeacherRemoteDataSourceImpl implements TeacherRemoteDataSource {
   Future<String> replyToMessage(int id, String content) => _send(
       'POST', ApiConfig.messageReply(id), 'تم إرسال الرد', 'فشل إرسال الرد',
       data: {'content': content});
+
+  @override
+  Future<String> decideLeave(int id, {required bool approve, String? note}) => _send(
+      'POST', ApiConfig.leaveDecision(id),
+      approve ? 'تمت الموافقة وسُجّل الغياب بإذن' : 'تم رفض الطلب',
+      'تعذر حفظ القرار',
+      data: {'approve': approve, if (note != null && note.isNotEmpty) 'note': note});
+
+  @override
+  Future<List<CircleStarsModel>> getWeeklyStars() =>
+      _getList(ApiConfig.weeklyStars, CircleStarsModel.fromJson, 'فشل تحميل نجوم الحلقات');
+
+  @override
+  Future<String> awardWeeklyStar({
+    required int circleId,
+    required int studentId,
+    required String weekStart,
+    required String reward,
+  }) =>
+      _send('POST', ApiConfig.weeklyStarAward, 'تم تسجيل التكريم', 'تعذر تسجيل التكريم', data: {
+        'circleId': circleId,
+        'studentId': studentId,
+        'weekStart': weekStart,
+        'reward': reward,
+      });
 
   @override
   Future<List<ParentContactModel>> getParentRecipients() => _getList(

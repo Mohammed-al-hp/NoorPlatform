@@ -16,6 +16,7 @@ import '../../widgets/monthly_rating_card.dart';
 import '../../widgets/wird_reminder_card.dart';
 import '../../widgets/mastery_widgets.dart';
 import '../../widgets/notification_bell.dart';
+import '../../widgets/engagement_widgets.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
   final bool embedded;
@@ -103,6 +104,8 @@ class _DashboardBody extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(NoorTheme.spacingMd),
         children: [
+          const TodayCard(),
+          const WeeklyStandingCard(),
           const WirdReminderCard(),
           ReviewTodayCard(onOpenMap: () => context.push('/student/quran-map')),
           Container(

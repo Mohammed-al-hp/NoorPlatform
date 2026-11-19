@@ -11,6 +11,7 @@ import '../../../config/theme.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/teacher_models.dart';
+import '../../widgets/engagement_widgets.dart';
 import 'teacher_ui.dart';
 import '../../../data/repositories/teacher_repository_impl.dart';
 
@@ -526,22 +527,29 @@ class _HifzSessionFormScreenState extends State<HifzSessionFormScreen> {
                 label: const Text('عرض في المصحف'),
               ),
             ),
-            TextField(
-              controller: _startText,
-              style: const TextStyle(fontFamily: QuranText.fontFamily, fontSize: 18),
-              decoration: const InputDecoration(labelText: 'نص آية البداية'),
+            // نص الآيات يُملأ تلقائياً من مصحف قالون — يُطوى حتى لا يزحم النافذة
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: const Text('نص آية البداية والنهاية'),
+              subtitle: const Text('يُملأ تلقائياً'),
+              children: [
+                TextField(
+                  controller: _startText,
+                  style: const TextStyle(fontFamily: QuranText.fontFamily, fontSize: 18),
+                  decoration: const InputDecoration(labelText: 'نص آية البداية'),
+                ),
+                TextField(
+                  controller: _endText,
+                  style: const TextStyle(fontFamily: QuranText.fontFamily, fontSize: 18),
+                  decoration: const InputDecoration(labelText: 'نص آية النهاية'),
+                ),
+              ],
             ),
-            TextField(
-              controller: _endText,
-              style: const TextStyle(fontFamily: QuranText.fontFamily, fontSize: 18),
-              decoration: const InputDecoration(labelText: 'نص آية النهاية'),
-            ),
-            DropdownButtonFormField<String>(
-              key: ValueKey('grade-${_kind.name}'),
-              initialValue: gradeForList(_evaluation, revision: _kind != _SessionKind.memorization),
-              decoration: const InputDecoration(labelText: 'التقدير'),
-              items: gradesFor(revision: _kind != _SessionKind.memorization).map(gradeMenuItem).toList(),
-              onChanged: (v) => setState(() => _evaluation = v ?? _evaluation),
+            GradePicker(
+              grades: gradesFor(revision: _kind != _SessionKind.memorization),
+              value: gradeForList(_evaluation, revision: _kind != _SessionKind.memorization),
+              onChanged: (v) => setState(() => _evaluation = v),
             ),
           ],
           if (_kind == _SessionKind.memorization) ...[

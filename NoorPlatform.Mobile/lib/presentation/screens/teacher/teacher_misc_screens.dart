@@ -9,6 +9,7 @@ import '../../../data/models/teacher_models.dart';
 import '../../../di/injection_container.dart';
 import '../../../domain/repositories/portal_repository.dart';
 import '../../widgets/async_body.dart';
+import '../../widgets/engagement_widgets.dart';
 import 'teacher_ui.dart';
 
 /// رسائل المحفّظ: محادثات مع أولياء الأمور (واردة أو بدأها المحفّظ)، مع الرد وبدء رسالة جديدة.
@@ -101,6 +102,41 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
     }
   }
 
+  /// قرار المحفّظ في طلب الإذن. الرفض يسأل عن سبب اختياري يصل للمرسل.
+  Future<bool> _decideLeave(BuildContext sheetContext, InboxMessageModel m, bool approve) async {
+    String? note;
+    if (!approve) {
+      final ctrl = TextEditingController();
+      final confirmed = await showDialog<bool>(
+        context: sheetContext,
+        builder: (dCtx) => AlertDialog(
+          title: const Text('رفض طلب الإذن'),
+          content: TextField(
+            controller: ctrl,
+            maxLength: 500,
+            decoration: const InputDecoration(labelText: 'السبب (اختياري — يصل للمرسل)'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('رفض الطلب')),
+          ],
+        ),
+      );
+      note = ctrl.text.trim();
+      ctrl.dispose();
+      if (confirmed != true) return false;
+    }
+    final res = await teacherRepo.decideLeave(m.id, approve: approve, note: note);
+    if (!sheetContext.mounted) return false;
+    return res.fold((f) {
+      showSnack(sheetContext, f.message, error: true);
+      return false;
+    }, (msg) {
+      showSnack(context, msg);
+      return true;
+    });
+  }
+
   Future<void> _openThread(InboxMessageModel m) async {
     if (!m.isRead) await teacherRepo.markMessageRead(m.id);
     if (!mounted) return;
@@ -125,6 +161,16 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
                 m.isOutgoing ? 'إلى: ${m.counterpartName}' : 'من: ${m.counterpartName}',
                 style: Theme.of(ctx).textTheme.titleMedium,
               ),
+              if (m.leave != null)
+                LeaveBanner(
+                  leave: m.leave!,
+                  onApprove: () async {
+                    if (await _decideLeave(ctx, m, true) && ctx.mounted) Navigator.pop(ctx, false);
+                  },
+                  onReject: () async {
+                    if (await _decideLeave(ctx, m, false) && ctx.mounted) Navigator.pop(ctx, false);
+                  },
+                ),
               const SizedBox(height: 8),
               Flexible(
                 child: ListView(
@@ -151,7 +197,8 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
                 controller: ctrl,
                 maxLines: 3,
                 maxLength: 2000,
-                decoration: const InputDecoration(labelText: 'اكتب ردك لولي الأمر'),
+                decoration: InputDecoration(
+                    labelText: m.counterpartRole == 'Student' ? 'اكتب ردك للطالب' : 'اكتب ردك لولي الأمر'),
               ),
               ElevatedButton.icon(
                 onPressed: () async {
@@ -200,18 +247,30 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
           itemBuilder: (context, i) {
             final m = list[i];
             final last = m.replies.isNotEmpty ? m.replies.last.content : m.content;
+            final leave = m.leave;
+            final who = m.isOutgoing ? 'إلى: ${m.counterpartName}' : m.counterpartName;
             return ListTile(
               leading: Icon(
-                m.isRead
-                    ? (m.isOutgoing ? Icons.outbox_outlined : Icons.drafts_outlined)
-                    : Icons.mark_email_unread,
-                color: m.isRead ? NoorTheme.textSecondary : NoorTheme.primaryGreen,
+                leave != null
+                    ? Icons.event_busy_rounded
+                    : m.isRead
+                        ? (m.isOutgoing ? Icons.outbox_outlined : Icons.drafts_outlined)
+                        : Icons.mark_email_unread,
+                color: m.isPendingLeave
+                    ? NoorTheme.accentGold
+                    : m.isRead ? NoorTheme.textSecondary : NoorTheme.primaryGreen,
               ),
               title: Text(
-                m.isOutgoing ? 'إلى: ${m.counterpartName}' : m.counterpartName,
-                style: TextStyle(fontWeight: m.isRead ? FontWeight.normal : FontWeight.w700),
+                m.counterpartRole == 'Student' && !m.isOutgoing ? '$who (طالب)' : who,
+                style: TextStyle(fontWeight: m.isRead && !m.isPendingLeave ? FontWeight.normal : FontWeight.w700),
               ),
-              subtitle: Text(last, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                leave == null
+                    ? last
+                    : 'طلب إذن${leave.studentName != null ? ' لـ${leave.studentName}' : ''} — ${LeaveBanner.dayLabel(leave.leaveDate)}${m.isPendingLeave ? ' • بانتظار ردك' : ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,

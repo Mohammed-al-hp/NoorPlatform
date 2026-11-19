@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import '../../core/errors/failures.dart';
 import '../../data/models/announcement_models.dart';
+import '../../data/models/engagement_models.dart';
 import '../../data/models/hifz_models.dart';
 import '../../data/models/library_models.dart';
 import '../../data/models/message_models.dart';
@@ -43,6 +44,10 @@ abstract class PortalRepository {
   Future<Either<Failure, List<MessageRecipientModel>>> getMessageRecipients();
   Future<Either<Failure, Unit>> sendMessage(SendMessageRequest request);
   Future<Either<Failure, Unit>> replyToThread(int threadId, String content);
+  Future<Either<Failure, ComposeOptionsModel>> getComposeOptions();
+  Future<Either<Failure, Unit>> markThreadsRead();
+  Future<Either<Failure, TodayModel>> getToday({int? studentId});
+  Future<Either<Failure, WeeklyStandingModel>> getWeeklyStanding({int? studentId});
   Future<Either<Failure, List<PaymentModel>>> getParentPayments();
   Future<Either<Failure, List<LibraryItemModel>>> getLibrary({
     String? search,
