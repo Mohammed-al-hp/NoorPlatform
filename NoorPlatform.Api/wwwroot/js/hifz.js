@@ -63,6 +63,7 @@
             select.innerHTML = items.map(g =>
                 `<option value="${g}">${g}${RANGES[g] ? ' (' + RANGES[g] + ')' : g === WEAK ? ' — جلسة راسبة' : ''}</option>`).join('');
             select.value = keep && items.includes(keep) ? keep : EXCELLENT;
+            if (select.id === 'hifzEvaluation') renderGradeButtons();
         }
 
         function applyPercent() {
@@ -76,6 +77,7 @@
             if (!Number.isFinite(p)) return;
             const g = fromPercent(p, sessionType);
             select.value = g;
+            renderGradeButtons();
             if (hint) {
                 hint.textContent = g === WEAK
                     ? 'جلسة راسبة: لا تُحتسب ولا تمنح نقاطاً، ويُعيدها الطالب لاحقاً'
@@ -87,6 +89,69 @@
         return { MEMO, REV, EXCELLENT, VERY_GOOD, GOOD, ACCEPTABLE, WEAK, list, fromPercent, normalize, fillSelect, applyPercent };
     })();
     global.NoorGrades = Grades;
+
+    /** شكل كل تقدير في أزرار النافذة: لون ورمز يُقرأ بنظرة. */
+    const GRADE_LOOK = {
+        'ممتاز': { cls: 'grade-excellent', mark: '★' },
+        'جيد جداً': { cls: 'grade-very-good', mark: '✓✓' },
+        'جيد': { cls: 'grade-good', mark: '✓' },
+        'مقبول': { cls: 'grade-acceptable', mark: '•' },
+        'ضعيف ويحتاج مراجعة': { cls: 'grade-weak', mark: '↺' }
+    };
+
+    /** يعرض خيارات التقدير أزراراً كبيرة ويبقيها متزامنة مع القائمة المخفية التي يقرأ منها الحفظ. */
+    function renderGradeButtons() {
+        const select = document.getElementById('hifzEvaluation');
+        const wrap = document.getElementById('hifzGradeButtons');
+        if (!select || !wrap) return;
+        const esc = U().escapeHtml;
+        wrap.innerHTML = Array.from(select.options).map(o => {
+            const look = GRADE_LOOK[o.value] || { cls: 'grade-good', mark: '' };
+            const label = o.value === Grades.WEAK ? 'يحتاج إعادة' : o.value;
+            const active = o.value === select.value;
+            return `<button type="button" class="grade-btn ${look.cls}${active ? ' active' : ''}" role="radio"
+                        aria-checked="${active}" data-grade="${esc(o.value)}" title="${esc(o.textContent)}">
+                        <span class="grade-mark" aria-hidden="true">${look.mark}</span>
+                        <span class="grade-label">${esc(label)}</span>
+                    </button>`;
+        }).join('');
+    }
+
+    function onGradeButtonClick(e) {
+        const btn = e.target.closest('[data-grade]');
+        const select = document.getElementById('hifzEvaluation');
+        if (!btn || !select) return;
+        select.value = btn.dataset.grade;
+        const pct = document.getElementById('hifzPercent');
+        if (pct) pct.value = '';
+        const hint = document.getElementById('hifzGradeHint');
+        if (hint) {
+            const weak = select.value === Grades.WEAK;
+            hint.textContent = weak ? 'جلسة تُعاد: لا تمنح نقاطاً، ويُعيد الطالب المقطع لاحقاً' : '';
+            hint.classList.toggle('is-fail', weak);
+        }
+        renderGradeButtons();
+    }
+
+    /** بطاقة الطالب أعلى النافذة عند فتحها من بطاقته — تُخفي اختيار الحلقة والطالب. */
+    function showStudentChip(name, circleName) {
+        const chip = document.getElementById('hifzStudentChip');
+        const picker = document.getElementById('hifzPickStudent');
+        if (!chip || !picker) return;
+        document.getElementById('hifzStudentChipName').textContent = name || '';
+        document.getElementById('hifzStudentChipCircle').textContent = circleName || '';
+        document.getElementById('hifzStudentChipAvatar').textContent = (name || '').trim().charAt(0);
+        chip.hidden = false;
+        picker.hidden = true;
+    }
+
+    function changeStudent() {
+        const chip = document.getElementById('hifzStudentChip');
+        const picker = document.getElementById('hifzPickStudent');
+        if (chip) chip.hidden = true;
+        if (picker) picker.hidden = false;
+        document.getElementById('hifzStudentSelect')?.focus();
+    }
 
     async function loadOralMaxOpenings() {
         try {
@@ -128,6 +193,8 @@
         if (studentSel) {
             studentSel.addEventListener('change', onHifzStudentChange);
         }
+
+        document.getElementById('hifzGradeButtons')?.addEventListener('click', onGradeButtonClick);
 
         document.querySelectorAll('[data-session-type]').forEach(btn => {
             btn.addEventListener('click', function () {
@@ -396,8 +463,8 @@
             if (hintEl) {
                 const crossedSurah = pos.lastSurahName !== pos.surahName;
                 hintEl.textContent = crossedSurah
-                    ? `آخر توقف: نهاية سورة ${pos.lastSurahName} (الآية ${pos.lastVerse}) بتاريخ ${pos.lastSessionDate}. تم اقتراح البدء من سورة ${pos.surahName} — الآية ${pos.nextVerse} (سورة جديدة).`
-                    : `آخر توقف: سورة ${pos.lastSurahName} — الآية ${pos.lastVerse} (بتاريخ ${pos.lastSessionDate}). تم اقتراح البدء من الآية ${pos.nextVerse}.`;
+                    ? `أتمّ سورة ${pos.lastSurahName} ✓ — يبدأ اليوم سورة ${pos.surahName} من الآية ${pos.nextVerse}`
+                    : `يكمل من سورة ${pos.surahName} الآية ${pos.nextVerse} (آخر جلسة ${pos.lastSessionDate})`;
             }
 
         } catch (e) {
@@ -659,6 +726,12 @@
         if (endInput) { endInput.value = ''; delete endInput.dataset.userEdited; }
         const hintEl = document.getElementById('hifzLastPositionHint');
         if (hintEl) hintEl.textContent = '';
+        changeStudent();
+        document.querySelectorAll('#addMemModal details.hifz-fold').forEach(d => { d.open = false; });
+        const gradeHint = document.getElementById('hifzGradeHint');
+        if (gradeHint) { gradeHint.textContent = ''; gradeHint.classList.remove('is-fail'); }
+        const notesEl = document.getElementById('hifzNotes');
+        if (notesEl) notesEl.value = '';
         const matnCheck = document.getElementById('hifzIncludeMatn');
         const matnFields = document.getElementById('hifzMatnFields');
         if (matnCheck) matnCheck.checked = false;
@@ -954,8 +1027,12 @@
         initHifzModal();
         global.openModal('addMemModal');
         populateCircleSelect().then(async () => {
-            const students = window._students || await global.apiFetch('/students');
-            const st = students.find(s => s.id === studentId);
+            let students = window._students || [];
+            let st = students.find(s => s.id === studentId);
+            if (!st) {
+                students = await global.apiFetch('/students');
+                st = students.find(s => s.id === studentId);
+            }
             if (st?.circleId) {
                 const circleSel = document.getElementById('hifzCircleSelect');
                 if (circleSel) {
@@ -964,6 +1041,7 @@
                     const studentSel = document.getElementById('hifzStudentSelect');
                     if (studentSel) {
                         studentSel.value = String(studentId);
+                        if (studentSel.value === String(studentId)) showStudentChip(st.fullName, st.circleName);
                         await onHifzStudentChange();
                     }
                 }
@@ -979,7 +1057,8 @@
         populateMemorizationFilter,
         filterStudentById,
         openHifzModalForStudent,
-        onHifzCircleChange
+        onHifzCircleChange,
+        changeStudent
     };
 
     global.saveSession = saveSession;

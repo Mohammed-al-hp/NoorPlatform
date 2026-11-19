@@ -69,6 +69,11 @@
         if (page === 'myPrayer' && typeof fetchPedagogicalPage === 'function') fetchPedagogicalPage('prayer');
         if (page === 'parentHome' && typeof fetchPedagogicalPage === 'function') fetchPedagogicalPage('parentHome');
         if (page === 'myEvaluations' && typeof fetchPedagogicalPage === 'function') fetchPedagogicalPage('myEvaluations');
+        if (page === 'dashboard') {
+            global.NoorEngagement?.loadStaffStars();
+            global.NoorMessages?.refreshLeaveBadge();
+        }
+        if (page === 'studentView') global.NoorEngagement?.loadStudentToday();
         if (page === 'studentView' && typeof fetchStudentView === 'function') fetchStudentView();
         if (page === 'parentView' && typeof fetchParentView === 'function') fetchParentView();
         if (page === 'payments' && typeof fetchPayments === 'function') fetchPayments();

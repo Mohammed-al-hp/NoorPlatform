@@ -151,11 +151,11 @@
     }
 
     function actionButtonsHtml(studentId, activeStatus) {
-        return `<div style="display:flex;gap:6px;flex-wrap:wrap">
+        return `<div class="att-choice" role="radiogroup" aria-label="حالة الحضور">
             ${STATUS_BUTTONS.map(b => {
             const active = activeStatus === b.key;
-            return `<button type="button" class="btn btn-outline" style="padding:5px 10px;font-size:12px${active ? ';font-weight:700;border-width:2px' : ''}"
-                data-att-id="${studentId}" data-att-status="${b.key}">${icon(b.iconName, { size: 12 })} ${b.short}</button>`;
+            return `<button type="button" class="att-choice-btn att-${b.key}${active ? ' active' : ''}" role="radio" aria-checked="${active}"
+                data-att-id="${studentId}" data-att-status="${b.key}">${icon(b.iconName, { size: 14 })}<span>${b.short}</span></button>`;
         }).join('')}
         </div>`;
     }
@@ -242,7 +242,6 @@
             app().ui.showToast('لا توجد تغييرات للحفظ', 'info');
             return;
         }
-        if (!confirm('سيتم حفظ ' + studentIds.size + ' سجل (من لم تغيّر حالته سيُسجَّل حاضراً). هل تريد المتابعة؟')) return;
         const dateStr = ymd(getState().date);
         const btn = document.getElementById('btnSaveAttendance');
         try {
@@ -265,7 +264,7 @@
             Object.keys(pending).forEach(k => delete pending[k]);
             Object.keys(pendingNotes).forEach(k => delete pendingNotes[k]);
             setPendingDirty(false);
-            app().ui.showToast('تم حفظ سجل الحضور بنجاح', 'success');
+            app().ui.showToast(`تم حفظ حضور ${studentIds.size} طالب`, 'success');
             await fetchAttendanceForDate();
             global.NoorDashboard?.fetchStats?.();
         } catch (e) {
@@ -275,10 +274,22 @@
         }
     }
 
+    /**
+     * «الكل حاضر»: يضع «حاضر» لكل من لم تُحدَّد حالته بعد، ولا يغيّر من سُجّل غائباً أو متأخراً
+     * (مثل غياب بإذن وافق عليه المحفّظ مسبقاً). بعدها يعدّل المحفّظ الاستثناءات فقط ثم يحفظ.
+     */
     function markAllPresentLocal() {
         const records = getState().records || [];
-        records.forEach(r => stageAttendance(r.studentId, 'Present'));
-        app().ui.showToast('تم تحديد الجميع حاضر — اضغط «حفظ الحضور» للتأكيد', 'info');
+        let changed = 0;
+        records.forEach(r => {
+            if (currentStatus(r.studentId, r.status || 'NotRecorded') === 'NotRecorded') {
+                stageAttendance(r.studentId, 'Present');
+                changed++;
+            }
+        });
+        app().ui.showToast(changed
+            ? `تم تحديد ${changed} طالب حاضراً — عدّل الغائبين ثم اضغط «حفظ الحضور»`
+            : 'كل الطلاب محدَّدة حالتهم مسبقاً', 'info');
     }
 
     function updateAttendanceCounts() {

@@ -145,7 +145,7 @@ public class WeeklyStarsController : ControllerBase
             $"🌟 {star.Points.FullName} نجم حلقة {week.CircleName}",
             $"مبارك! حصل {star.Points.FullName} على أعلى نقاط في حلقة {week.CircleName} " +
             $"({ArabicDate.WeekRange(weekStart)}) بمجموع {star.Points.Total} نقطة، وكُرّم بـ: {reward}. بارك الله فيه وزاده حرصاً.",
-            "weeklyStar");
+            "dashboard");
 
         return Ok(new { message = "تم تسجيل تكريم نجم الأسبوع وإبلاغ الطالب وولي أمره", award.Id });
     }

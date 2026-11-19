@@ -131,6 +131,7 @@
             }
             grid.innerHTML = children.map(renderChildCard).join('');
             if (timeline) timeline.innerHTML = renderParentTimeline(children);
+            global.NoorEngagement?.renderParentToday(children);
         } catch {
             grid.innerHTML = '<div class="parent-empty" style="color:#dc2626">' + pIcon('x-circle', 16) + ' تعذر تحميل البيانات. تأكد من تسجيل الدخول كولي أمر.</div>';
         }

@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="/css/enhancements.css?v=2">
     <link rel="stylesheet" href="/css/smart-features.css?v=1">
     <link rel="stylesheet" href="/css/mobile.css?v=1">
+    <link rel="stylesheet" href="/css/ux.css?v=1">
 </head>
 
 <body>
@@ -102,57 +103,55 @@
         <nav class="nav">
             <!-- ═══ الرئيسية ═══ -->
             <div class="nav-section" id="homeNavSection">
-                <div class="nav-section-label">الرئيسية</div>
                 <div class="nav-item active" onclick="navigate('dashboard', this)">
-                    <div class="nav-icon" data-icon="bar-chart" data-icon-size="20"></div>
-                    <span>لوحة التحكم والإحصائيات</span>
+                    <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
+                    <span>الرئيسية</span>
                 </div>
             </div>
 
-            <!-- ═══ الإدارة (المشرف) ═══ -->
+            <!-- ═══ الأشخاص (المشرف) ═══ -->
+            <div class="nav-section" id="adminOnlySection" style="display:none">
+                <div class="nav-section-label">الأشخاص</div>
+                <div class="nav-item" onclick="navigate('students', this)">
+                    <div class="nav-icon" data-icon="graduation-cap" data-icon-size="20"></div>
+                    <span>الطلاب</span>
+                </div>
+                <div class="nav-item" onclick="navigate('teachers', this)">
+                    <div class="nav-icon" data-icon="user-check" data-icon-size="20"></div>
+                    <span>المحفّظون</span>
+                </div>
+                <div class="nav-item" onclick="navigate('parents', this)">
+                    <div class="nav-icon" data-icon="users" data-icon-size="20"></div>
+                    <span>أولياء الأمور</span>
+                </div>
+                <div class="nav-item" onclick="navigate('users', this)">
+                    <div class="nav-icon" data-icon="lock" data-icon-size="20"></div>
+                    <span>الحسابات</span>
+                </div>
+            </div>
+
+            <!-- ═══ إدارة المركز (المشرف) ═══ -->
             <div class="nav-section" id="adminOpsSection" style="display:none">
-                <div class="nav-section-label">الإدارة</div>
+                <div class="nav-section-label">إدارة المركز</div>
                 <div class="nav-item" onclick="navigate('circles', this)">
                     <div class="nav-icon" data-icon="circle-dot" data-icon-size="20"></div>
                     <span>الحلقات</span>
                 </div>
                 <div class="nav-item" onclick="navigate('payments', this)">
                     <div class="nav-icon" data-icon="credit-card" data-icon-size="20"></div>
-                    <span>الفواتير والاشتراكات</span>
+                    <span>الرسوم</span>
                 </div>
                 <div class="nav-item" onclick="navigate('expenses', this)">
                     <div class="nav-icon" data-icon="dollar-sign" data-icon-size="20"></div>
                     <span>المصروفات</span>
                 </div>
+                <div class="nav-item" onclick="navigate('analytics', this)">
+                    <div class="nav-icon" data-icon="trending-up" data-icon-size="20"></div>
+                    <span>التحليلات</span>
+                </div>
                 <div class="nav-item" onclick="navigate('settings', this)">
                     <div class="nav-icon" data-icon="settings" data-icon-size="20"></div>
                     <span>الإعدادات</span>
-                </div>
-            </div>
-
-            <!-- ═══ المستخدمون ═══ -->
-            <div class="nav-section" id="adminOnlySection" style="display:none">
-                <div class="nav-section-label">التحليلات</div>
-                <div class="nav-item" onclick="navigate('analytics', this)">
-                    <div class="nav-icon" data-icon="trending-up" data-icon-size="20"></div>
-                    <span>التحليلات والإنذار المبكر</span>
-                </div>
-                <div class="nav-section-label">المستخدمون</div>
-                <div class="nav-item" onclick="navigate('users', this)">
-                    <div class="nav-icon" data-icon="users" data-icon-size="20"></div>
-                    <span>المشرفون والحسابات</span>
-                </div>
-                <div class="nav-item" onclick="navigate('teachers', this)">
-                    <div class="nav-icon" data-icon="user-check" data-icon-size="20"></div>
-                    <span>المحفّظون</span>
-                </div>
-                <div class="nav-item" onclick="navigate('students', this)">
-                    <div class="nav-icon" data-icon="graduation-cap" data-icon-size="20"></div>
-                    <span>الطلاب</span>
-                </div>
-                <div class="nav-item" onclick="navigate('parents', this)">
-                    <div class="nav-icon" data-icon="users" data-icon-size="20"></div>
-                    <span>أولياء الأمور</span>
                 </div>
             </div>
             <div class="nav-section" id="staffSection" style="display:none">
@@ -168,24 +167,25 @@
                 <div class="nav-section-label">المتابعة</div>
                 <div class="nav-item" onclick="navigate('memorization', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>الحفظ والمراجعة</span>
+                    <span>التسميع</span>
                 </div>
                 <div class="nav-item" onclick="navigate('attendance', this)">
                     <div class="nav-icon" data-icon="check-circle" data-icon-size="20"></div>
-                    <span>الحضور والغياب</span>
+                    <span>الحضور</span>
                 </div>
                 <div class="nav-item" onclick="navigate('evaluation', this)">
                     <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
-                    <span>التقييم التربوي</span>
+                    <span>التقييم</span>
                 </div>
                 <div class="nav-item admin-only-action" onclick="navigate('reports', this)">
                     <div class="nav-icon" data-icon="file-text" data-icon-size="20"></div>
                     <span>التقارير</span>
                 </div>
-                <div class="nav-section-label nav-subsection">التواصل والموارد</div>
+                <div class="nav-section-label nav-subsection">التواصل</div>
                 <div class="nav-item" id="staffMessagesNav" onclick="navigate('messages', this)">
                     <div class="nav-icon" data-icon="message-circle" data-icon-size="20"></div>
                     <span>الرسائل</span>
+                    <span class="nav-badge" id="leaveRequestsBadge" style="display:none" title="طلبات إذن تنتظر ردك">0</span>
                 </div>
                 <div class="nav-item" onclick="navigate('announcements', this)">
                     <div class="nav-icon" data-icon="megaphone" data-icon-size="20"></div>
@@ -194,7 +194,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('library', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>مكتبة الطلاب</span>
+                    <span>المكتبة</span>
                 </div>
             </div>
 
@@ -203,50 +203,18 @@
                 <div class="nav-section-label">الرئيسية</div>
                 <div class="nav-item" onclick="navigate('studentView', this)">
                     <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
-                    <span>بوابة الطالب</span>
+                    <span>يومي</span>
                 </div>
-                <div class="nav-section-label nav-subsection">عباداتي وتقييمي</div>
+                <div class="nav-section-label nav-subsection">عباداتي</div>
                 <div class="nav-item" onclick="navigate('myPrayer', this)">
                     <div class="nav-icon" data-icon="moon" data-icon-size="20"></div>
-                    <span>الصلاة اليومية</span>
+                    <span>صلاتي</span>
                 </div>
                 <div class="nav-item" onclick="navigate('myEvaluations', this)">
                     <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
                     <span>تقييماتي</span>
                 </div>
-                <div class="nav-section-label nav-subsection">التواصل والموارد</div>
-                <div class="nav-item" onclick="navigate('announcements', this)">
-                    <div class="nav-icon" data-icon="megaphone" data-icon-size="20"></div>
-                    <span>الإعلانات</span>
-                </div>
-                <div class="nav-item" onclick="navigate('library', this)">
-                    <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>المكتبة الرقمية</span>
-                </div>
-            </div>
-
-            <!-- ═══ بوابة ولي الأمر ═══ -->
-            <div class="nav-section" id="parentSection" style="display:none">
-                <div class="nav-section-label">الرئيسية</div>
-                <div class="nav-item" onclick="navigate('parentView', this)">
-                    <div class="nav-icon" data-icon="users" data-icon-size="20"></div>
-                    <span>متابعة الأبناء</span>
-                </div>
-                <div class="nav-section-label nav-subsection">المتابعة</div>
-                <div class="nav-item" onclick="navigate('parentHome', this)">
-                    <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
-                    <span>متابعة البيت</span>
-                </div>
-                <div class="nav-item" onclick="navigate('myEvaluations', this)">
-                    <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
-                    <span>تقييم الأبناء</span>
-                </div>
-                <div class="nav-section-label nav-subsection">المالية</div>
-                <div class="nav-item" onclick="navigate('parentFees', this)">
-                    <div class="nav-icon" data-icon="wallet" data-icon-size="20"></div>
-                    <span>الرسوم الدراسية</span>
-                </div>
-                <div class="nav-section-label nav-subsection">التواصل والموارد</div>
+                <div class="nav-section-label nav-subsection">التواصل</div>
                 <div class="nav-item" onclick="navigate('messages', this)">
                     <div class="nav-icon" data-icon="message-circle" data-icon-size="20"></div>
                     <span>الرسائل</span>
@@ -257,7 +225,41 @@
                 </div>
                 <div class="nav-item" onclick="navigate('library', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>المكتبة الرقمية</span>
+                    <span>المكتبة</span>
+                </div>
+            </div>
+
+            <!-- ═══ بوابة ولي الأمر ═══ -->
+            <div class="nav-section" id="parentSection" style="display:none">
+                <div class="nav-section-label">الرئيسية</div>
+                <div class="nav-item" onclick="navigate('parentView', this)">
+                    <div class="nav-icon" data-icon="users" data-icon-size="20"></div>
+                    <span>أبنائي</span>
+                </div>
+                <div class="nav-item" onclick="navigate('parentHome', this)">
+                    <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
+                    <span>متابعة البيت</span>
+                </div>
+                <div class="nav-item" onclick="navigate('myEvaluations', this)">
+                    <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
+                    <span>التقييم</span>
+                </div>
+                <div class="nav-item" onclick="navigate('parentFees', this)">
+                    <div class="nav-icon" data-icon="wallet" data-icon-size="20"></div>
+                    <span>الرسوم</span>
+                </div>
+                <div class="nav-section-label nav-subsection">التواصل</div>
+                <div class="nav-item" onclick="navigate('messages', this)">
+                    <div class="nav-icon" data-icon="message-circle" data-icon-size="20"></div>
+                    <span>الرسائل</span>
+                </div>
+                <div class="nav-item" onclick="navigate('announcements', this)">
+                    <div class="nav-icon" data-icon="megaphone" data-icon-size="20"></div>
+                    <span>الإعلانات</span>
+                </div>
+                <div class="nav-item" onclick="navigate('library', this)">
+                    <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
+                    <span>المكتبة</span>
                 </div>
             </div>
             <div class="search-box">
@@ -297,6 +299,8 @@
 
         <!-- ===== DASHBOARD ===== -->
         <div class="content active" id="page-dashboard">
+            <!-- نجم الحلقة الأسبوعي (المحفّظ والإدارة) -->
+            <section id="weeklyStarsPanel" class="star-panel" hidden></section>
             <!-- Stats -->
             <div class="stat-grid">
                 <div class="stat-card blue">
@@ -701,12 +705,12 @@
         <div class="content" id="page-attendance">
             <div class="page-header">
                 <div>
-                    <h2 id="svxv4d">تسجيل الحضور والغياب</h2>
-                    <p>سجّل حضور الطلاب بسهولة</p>
+                    <h2 id="svxv4d">حضور اليوم</h2>
+                    <p>اضغط «الكل حاضر»، ثم غيّر حالة الغائب أو المتأخر فقط، ثم احفظ.</p>
                 </div>
-                <div style="display:flex; gap:10px;">
-                    <button class="btn btn-primary" id="jlwm2x" onclick="markAllPresent()"><span data-icon="check-circle" data-icon-size="14"></span> تحديد الجميع حضور</button>
-                    <button class="btn btn-primary" id="btnSaveAttendance" onclick="saveAttendance()" style="display:none"><span data-icon="save" data-icon-size="14"></span> حفظ الحضور</button>
+                <div class="att-actions">
+                    <button class="btn btn-primary btn-lg" id="jlwm2x" onclick="markAllPresent()"><span data-icon="check-circle" data-icon-size="16"></span> الكل حاضر</button>
+                    <button class="btn btn-gold btn-lg" id="btnSaveAttendance" onclick="saveAttendance()" style="display:none"><span data-icon="save" data-icon-size="16"></span> حفظ الحضور</button>
                     <button class="btn btn-outline" id="jlwm5q" onclick="searchAttendanceReports()"><span data-icon="search" data-icon-size="14"></span> بحث</button>
                     <button class="btn btn-outline" id="jlwm6k" onclick="printAttendance()"><span data-icon="printer" data-icon-size="14"></span> طباعة</button>
                 </div>
@@ -748,7 +752,7 @@
                     <h2>تقدم الحفظ والمراجعة</h2>
                     <p>متابعة تقدم الطلاب في حفظ القرآن الكريم</p>
                 </div>
-                <div style="display:flex; gap:10px;">
+                <div class="att-actions">
                     <button class="btn btn-primary" onclick="openModal('addMemModal')"><span data-icon="plus" data-icon-size="14"></span> تسجيل تسميع</button>
                 </div>
             </div>
@@ -915,6 +919,7 @@
                     <option value="تجويد">تجويد</option>
                     <option value="منهج">منهج</option>
                     <option value="مراجعة">مراجعة</option>
+                    <option value="كتب ومؤلفات">كتب ومؤلفات</option>
                     <option value="أخرى">أخرى</option>
                 </select>
             </div>
@@ -955,6 +960,12 @@
                     <p id="studentHeroCircle"></p>
                     <div class="hero-badges" id="studentHeroBadges"></div>
                 </div>
+            </div>
+
+            <!-- بطاقة اليوم وترتيب الأسبوع -->
+            <div class="today-layout">
+                <div id="studentTodayCard"></div>
+                <div id="studentWeekCard"></div>
             </div>
 
             <div id="studentMonthlyRating" style="display:none;margin-bottom:20px"></div>
@@ -1154,6 +1165,8 @@
         <div class="content" id="page-parentView">
             <!-- العنوان في الشريط العلوي يكفي («بوابة ولي الأمر») — الصفحة تبدأ بالمحتوى مباشرة -->
             <div id="parentAlerts"></div>
+            <!-- بطاقة «اليوم» لكل ابن -->
+            <div id="parentTodayCards" class="today-grid"></div>
             <div class="parent-layout">
                 <!-- بطاقات الأبناء -->
                 <div id="parentChildrenGrid" class="parent-children">
@@ -1292,7 +1305,15 @@
                     <h2><span data-icon="message-circle" data-icon-size="20"></span> الرسائل</h2>
                     <p id="messagesSubtitle">التواصل مع الإدارة والمحفظين</p>
                 </div>
-                <button class="btn btn-primary" id="btnNewMessage" onclick="openNewMessageModal()"><span data-icon="send" data-icon-size="14"></span> إرسال رسالة</button>
+                <div class="msg-page-actions">
+                    <button class="btn btn-gold" id="btnLeaveRequest" onclick="NoorMessages.openNewMessageModal('LeaveRequest')" style="display:none"><span data-icon="calendar" data-icon-size="14"></span> طلب إذن</button>
+                    <button class="btn btn-primary" id="btnNewMessage" onclick="openNewMessageModal()"><span data-icon="send" data-icon-size="14"></span> إرسال رسالة</button>
+                </div>
+            </div>
+            <div class="msg-filter" id="msgFilter" hidden>
+                <button type="button" class="filter-chip active" data-msg-filter="all" onclick="NoorMessages.setFilter('all', this)">الكل</button>
+                <button type="button" class="filter-chip" data-msg-filter="leave" onclick="NoorMessages.setFilter('leave', this)">طلبات الإذن <span class="chip-count" id="msgLeaveCount"></span></button>
+                <button type="button" class="filter-chip" data-msg-filter="unread" onclick="NoorMessages.setFilter('unread', this)">غير المقروءة</button>
             </div>
             <div class="table-card">
                 <div id="messagesList" style="padding:10px 0">
@@ -1300,23 +1321,74 @@
                 </div>
             </div>
         </div>
+        <!-- تكريم نجم الأسبوع -->
+        <div class="modal-overlay" id="weeklyStarAwardModal">
+            <div class="modal" style="max-width:440px">
+                <div class="modal-header">
+                    <h3><span data-icon="award" data-icon-size="18"></span> تكريم نجم الأسبوع</h3>
+                    <button class="modal-close" onclick="closeModal('weeklyStarAwardModal')"><span data-icon="x" data-icon-size="16"></span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="award-hero">
+                        <div class="award-star" aria-hidden="true">★</div>
+                        <strong id="awardStudentName"></strong>
+                        <span id="awardStudentMeta"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">ما المكافأة التي سلّمتها؟</label>
+                        <div class="award-quick" id="awardQuick">
+                            <button type="button">مصحف</button>
+                            <button type="button">كتاب نافع</button>
+                            <button type="button">شهادة تقدير</button>
+                            <button type="button">هدية رمزية</button>
+                        </div>
+                        <input type="text" id="awardReward" class="form-input" maxlength="200" placeholder="أو اكتبها هنا">
+                    </div>
+                    <p class="award-note">يصل للطالب وولي أمره إشعار تهنئة بالمكافأة.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" onclick="closeModal('weeklyStarAwardModal')">إلغاء</button>
+                    <button class="btn btn-gold" id="btnSaveAward" onclick="NoorEngagement.saveAward()"><span data-icon="award" data-icon-size="14"></span> تسجيل التكريم</button>
+                </div>
+            </div>
+        </div>
         <!-- New Message Modal -->
         <div class="modal-overlay" id="newMessageModal">
             <div class="modal">
                 <div class="modal-header">
-                    <h3><span data-icon="mail" data-icon-size="18"></span> رسالة جديدة</h3>
+                    <h3 id="newMessageTitle"><span data-icon="mail" data-icon-size="18"></span> رسالة جديدة</h3>
                     <button class="modal-close" onclick="closeModal('newMessageModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
+                    <div class="msg-kind-switch" id="msgKindSwitch" hidden>
+                        <button type="button" class="active" data-msg-kind="General" onclick="NoorMessages.setKind('General')"><span data-icon="message-circle" data-icon-size="15"></span> رسالة</button>
+                        <button type="button" data-msg-kind="LeaveRequest" onclick="NoorMessages.setKind('LeaveRequest')"><span data-icon="calendar" data-icon-size="15"></span> طلب إذن</button>
+                    </div>
                     <div class="form-group">
-                        <label class="form-label">المستلم *</label>
+                        <label class="form-label">إلى</label>
                         <select id="msgRecipientSelect" class="form-input">
                             <option value="Admin|">إدارة المركز</option>
                         </select>
                     </div>
+                    <div id="msgLeaveFields" hidden>
+                        <div class="form-row">
+                            <div class="form-group" id="msgStudentGroup">
+                                <label class="form-label">الابن</label>
+                                <select id="msgStudentSelect" class="form-input"></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">يوم الإذن</label>
+                                <input type="date" id="msgLeaveDate" class="form-input">
+                            </div>
+                        </div>
+                        <div class="msg-leave-quick" id="msgLeaveQuick">
+                            <button type="button" data-days="0">اليوم</button>
+                            <button type="button" data-days="1">غداً</button>
+                        </div>
+                    </div>
                     <div class="form-group">
-                        <label class="form-label">نص الرسالة *</label>
-                        <textarea id="msgContent" class="form-input" rows="5" placeholder="اكتب رسالتك هنا..."></textarea>
+                        <label class="form-label" id="msgContentLabel">نص الرسالة</label>
+                        <textarea id="msgContent" class="form-input" rows="4" maxlength="2000" placeholder="اكتب رسالتك هنا..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1913,32 +1985,34 @@
                     <button class="modal-close" onclick="closeModal('addMemModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
-                    <div class="form-group">
-                        <label class="form-label">الحلقة *</label>
-                        <select class="form-input" id="hifzCircleSelect"></select>
+                    <div class="hifz-student-chip" id="hifzStudentChip" hidden>
+                        <div class="hifz-student-chip-avatar" id="hifzStudentChipAvatar"></div>
+                        <div class="hifz-student-chip-text">
+                            <strong id="hifzStudentChipName"></strong>
+                            <span id="hifzStudentChipCircle"></span>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="NoorHifz.changeStudent()">تغيير</button>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">الطالب *</label>
-                        <select class="form-input" id="hifzStudentSelect" disabled>
-                            <option value="">— اختر الحلقة أولاً —</option>
-                        </select>
-                        <span id="hifzLastPositionHint" style="font-size:12px;color:var(--green-dark, #16a34a);display:block;margin-top:4px"></span>
+                    <div id="hifzPickStudent" class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">الحلقة</label>
+                            <select class="form-input" id="hifzCircleSelect"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">الطالب</label>
+                            <select class="form-input" id="hifzStudentSelect" disabled>
+                                <option value="">— اختر الحلقة أولاً —</option>
+                            </select>
+                        </div>
                     </div>
+                    <div id="hifzLastPositionHint" class="hifz-position-hint" aria-live="polite"></div>
                     <div class="form-group">
-                        <label class="form-label">تاريخ الجلسة *</label>
-                        <input type="date" class="form-input" id="hifzSessionDate">
-                        <small style="color:var(--text-muted);font-size:12px">اليوم افتراضياً — غيّره عند تسجيل جلسة سابقة.</small>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">نوع الجلسة</label>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap">
-                            <button type="button" class="btn btn-primary" style="flex:1;min-width:120px;padding:10px"
-                                    data-session-type="Memorization">
-                                <span data-icon="book-open" data-icon-size="14"></span> حفظ جديد
+                        <div class="hifz-type-switch">
+                            <button type="button" class="btn btn-primary" data-session-type="Memorization">
+                                <span data-icon="book-open" data-icon-size="16"></span> حفظ جديد
                             </button>
-                            <button type="button" class="btn btn-outline" style="flex:1;min-width:120px;padding:10px"
-                                    data-session-type="Revision">
-                                <span data-icon="refresh-cw" data-icon-size="14"></span> مراجعة
+                            <button type="button" class="btn btn-outline" data-session-type="Revision">
+                                <span data-icon="refresh-cw" data-icon-size="16"></span> مراجعة
                             </button>
                         </div>
                     </div>
@@ -1975,15 +2049,18 @@
                                 <select class="form-input verse-select" id="hifzToVerse"></select>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">نص آية البداية</label>
-                            <input class="form-input quran-text" id="hifzStartText" type="text" placeholder="اقرأ من قوله تعالى...">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">نص آية النهاية</label>
-                            <input class="form-input quran-text" id="hifzEndText" type="text" placeholder="...إلى قوله">
-                            <span style="font-size:11px;color:var(--text-muted)">النص من مصحف قالون (مجمع الملك فهد) ويعمل دون إنترنت — يمكن تعديله يدويًا</span>
-                        </div>
+                        <details class="hifz-fold">
+                            <summary>نص آية البداية والنهاية <small>يُملأ تلقائياً</small></summary>
+                            <div class="form-group">
+                                <label class="form-label">نص آية البداية</label>
+                                <input class="form-input quran-text" id="hifzStartText" type="text" placeholder="اقرأ من قوله تعالى...">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">نص آية النهاية</label>
+                                <input class="form-input quran-text" id="hifzEndText" type="text" placeholder="...إلى قوله">
+                                <span style="font-size:11px;color:var(--text-muted)">النص من مصحف قالون (مجمع الملك فهد) ويعمل دون إنترنت — يمكن تعديله يدويًا</span>
+                            </div>
+                        </details>
                         <div class="form-group" id="hifzMatnGroup">
                             <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
                                 <input type="checkbox" id="hifzIncludeMatn" onchange="document.getElementById('hifzMatnFields').style.display=this.checked?'block':'none'">
@@ -2065,22 +2142,29 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="form-label">كيف كان التسميع؟</label>
+                        <div class="grade-buttons" id="hifzGradeButtons" role="radiogroup" aria-label="التقدير"></div>
+                        <select class="form-input" id="hifzEvaluation" hidden aria-hidden="true" tabindex="-1"></select>
+                        <small id="hifzGradeHint" class="hifz-grade-hint"></small>
+                    </div>
+                    <details class="hifz-fold hifz-more">
+                        <summary>خيارات إضافية <small>التاريخ، النسبة، ملاحظة</small></summary>
                         <div class="form-row">
-                            <div class="form-group" style="margin-bottom:0">
-                                <label class="form-label">التقدير *</label>
-                                <select class="form-input" id="hifzEvaluation"></select>
+                            <div class="form-group">
+                                <label class="form-label">تاريخ الجلسة</label>
+                                <input type="date" class="form-input" id="hifzSessionDate">
+                                <small style="color:var(--text-muted);font-size:12px">اليوم افتراضياً — غيّره عند تسجيل جلسة سابقة.</small>
                             </div>
-                            <div class="form-group" style="margin-bottom:0">
+                            <div class="form-group">
                                 <label class="form-label">النسبة %</label>
                                 <input class="form-input" id="hifzPercent" type="number" min="0" max="100" step="1" placeholder="تحدد التقدير تلقائياً" oninput="NoorGrades.applyPercent()">
                             </div>
                         </div>
-                        <small id="hifzGradeHint" class="hifz-grade-hint"></small>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">ملاحظة</label>
-                        <textarea class="form-input" id="hifzNotes" rows="2" placeholder="ملاحظات للطالب أو ولي الأمر..."></textarea>
-                    </div>
+                        <div class="form-group">
+                            <label class="form-label">ملاحظة</label>
+                            <textarea class="form-input" id="hifzNotes" rows="2" placeholder="تصل للطالب وولي أمره مع الجلسة..."></textarea>
+                        </div>
+                    </details>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-outline" onclick="closeModal('addMemModal')">إلغاء</button>
@@ -2774,6 +2858,7 @@
                             <option value="تجويد">تجويد</option>
                             <option value="منهج">منهج</option>
                             <option value="مراجعة">مراجعة</option>
+                            <option value="كتب ومؤلفات">كتب ومؤلفات</option>
                             <option value="أخرى">أخرى</option>
                         </select>
                     </div>
@@ -3057,30 +3142,31 @@
                 window.closeSidebar = window.NoorApp.ui.closeSidebar;
             }
         </script>
-        <script src="/js/modals.js?v=4"></script>
-        <script src="/js/auth.js?v=9"></script>
+        <script src="/js/modals.js?v=5"></script>
+        <script src="/js/auth.js?v=10"></script>
         <script src="/js/dashboard.js?v=7"></script>
-        <script src="/js/students.js?v=5"></script>
-        <script src="/js/attendance.js?v=5"></script>
+        <script src="/js/students.js?v=6"></script>
+        <script src="/js/attendance.js?v=6"></script>
         <script src="/js/quran-text.js?v=2"></script>
         <script src="/js/mushaf-viewer.js?v=1"></script>
-        <script src="/js/hifz.js?v=6"></script>
+        <script src="/js/hifz.js?v=7"></script>
         <script src="/js/parents.js?v=2"></script>
         <script src="/js/users.js?v=5"></script>
-        <script src="/js/messages.js?v=2"></script>
+        <script src="/js/messages.js?v=3"></script>
 
         <!-- All inline scripts have been extracted into modular JS files -->
         <script src="/js/pedagogical.js?v=4"></script>
         <script src="/js/teachers.js?v=4"></script>
         <script src="/js/reports.js?v=3"></script>
-        <script src="/js/app-ui-extensions.js?v=6"></script>
+        <script src="/js/app-ui-extensions.js?v=7"></script>
         <script src="/js/payments.js?v=3"></script>
         <script src="/js/monthly-rating.js?v=1"></script>
-        <script src="/js/page-controller.js?v=7"></script>
+        <script src="/js/page-controller.js?v=8"></script>
         <script src="/js/account-menu.js?v=3"></script>
         <script src="/js/list-tools.js?v=1"></script>
         <script src="/js/reminders.js?v=1"></script>
         <script src="/js/smart-features.js?v=1"></script>
+        <script src="/js/engagement.js?v=1"></script>
         <script>
             // مساعد الجدول المرن للحلقات
             function setCircleScheduleType(type, modalId) {

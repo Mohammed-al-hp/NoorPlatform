@@ -77,6 +77,7 @@
               </div>
               <div class="student-card-actions">
                 ${st().archive ? `<button class="btn btn-primary" onclick="NoorStudents.restoreStudent(${s.id},${safeName})" style="flex:1">${icon('refresh-cw', { size: 14 })} استعادة</button>` : `
+                  <button class="btn btn-primary btn-recite" onclick="NoorHifz.openHifzModalForStudent(${s.id})">${icon('book-open', { size: 15 })} تسميع</button>
                   <button class="btn btn-view" onclick="viewStudentDetails(${s.id})">${icon('eye', { size: 14 })} عرض</button>
                   ${isAdmin ? `<button class="btn btn-edit" onclick="editStudent(${s.id})">${icon('edit', { size: 14 })} تعديل</button>` : ''}
                   <button class="btn-pdf" onclick="exportStudentPDF(${s.id})">${icon('file-text', { size: 14 })} PDF</button>
