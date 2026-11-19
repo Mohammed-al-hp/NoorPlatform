@@ -17,11 +17,13 @@ public class DashboardController : ControllerBase
 {
     private readonly NoorDbContext _context;
     private readonly MonthlyHifzRatingService _monthlyRating;
+    private readonly CircleStarService _stars;
 
-    public DashboardController(NoorDbContext context, MonthlyHifzRatingService monthlyRating)
+    public DashboardController(NoorDbContext context, MonthlyHifzRatingService monthlyRating, CircleStarService stars)
     {
         _context = context;
         _monthlyRating = monthlyRating;
+        _stars = stars;
     }
 
     // GET /api/dashboard/stats
@@ -259,22 +261,22 @@ public class DashboardController : ControllerBase
             .FirstOrDefaultAsync();
 
         // أفضل 3 طلاب في نفس الحلقة حسب النقاط
+        // أفضل 3 في الحلقة بنقاط الشهر الحالي — المنافسة شهرية حتى لا تحسمها نقاط القدامى المتراكمة
         object circleTop3 = Array.Empty<object>();
         if (student.CircleId != null)
         {
-            circleTop3 = await _context.Students.AsNoTracking()
-                .Where(s => s.CircleId == student.CircleId && !s.IsDeleted)
-                .OrderByDescending(s => s.Points)
+            var month = await _stars.GetCircleMonthAsync(student.CircleId.Value, StarMonth.Current);
+            circleTop3 = (month?.Ranks ?? Array.Empty<RankedStudent>())
+                .Where(r => r.Points.Total > 0)
                 .Take(3)
-                .Select(s => new
+                .Select(r => new
                 {
-                    studentId = s.Id,
-                    fullName = s.User.FullName,
-                    points = s.Points,
-                    badges = s.Badges,
-                    isCurrentUser = s.Id == student.Id
+                    studentId = r.Points.StudentId,
+                    fullName = r.Points.FullName,
+                    points = r.Points.Total,
+                    isCurrentUser = r.Points.StudentId == student.Id
                 })
-                .ToListAsync();
+                .ToList();
         }
 
         var (rYear, rMonth) = MonthlyHifzRatingService.ResolveMonth(null, null);
@@ -472,62 +474,84 @@ public class DashboardController : ControllerBase
     }
 
     // GET /api/dashboard/leaderboard?scope=mine|center
-    // الإدارة: المركز كاملاً. المحفّظ: طلاب حلقاته افتراضياً، ويمكنه التبديل لعرض أول عشرة في المركز (معلومة عامة تحفيزية).
+    // متصدرو الشهر الحالي بنقاط الشهر (لا بالرصيد الكلي)، فيبدأ الجميع كل شهر من الصفر ولا يُظلم الطالب الجديد.
+    // الإدارة: المركز كاملاً. المحفّظ: طلاب حلقاته افتراضياً، ويمكنه عرض أول عشرة في المركز (معلومة عامة تحفيزية).
     [HttpGet("leaderboard")]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> GetLeaderboard([FromQuery] string? scope = null)
     {
-        var leaderboardQuery = _context.Students.AsNoTracking().AsQueryable();
-
         var isTeacher = User.IsInRole("Teacher") && !User.IsInRole("Admin");
         var centerWide = !isTeacher || string.Equals(scope, "center", StringComparison.OrdinalIgnoreCase);
         // طلاب المحفّظ (حلقاته الرسمية والإضافية) لتمييزهم في عرض المركز
         var myStudentIds = isTeacher
             ? await StudentQueryHelper.ScopeForUser(_context, User).Select(s => s.Id).ToListAsync()
             : new List<int>();
-        if (!centerWide)
-            leaderboardQuery = leaderboardQuery.Where(s => myStudentIds.Contains(s.Id));
 
-        var leaderboardRaw = await leaderboardQuery
-            .OrderByDescending(s => s.Points)
-            .Take(10)
-                    .Select(s => new
+        var candidates = await (centerWide
+                ? _context.Students.AsNoTracking()
+                : _context.Students.AsNoTracking().Where(s => myStudentIds.Contains(s.Id)))
+            .Select(s => new { s.Id, s.User.FullName })
+            .ToListAsync();
+
+        var monthStart = StarMonth.Current;
+        var sums = await _stars.SumPointsAsync(candidates.Select(c => c.Id).ToList(), monthStart, StarMonth.EndOf(monthStart));
+        var ranked = CircleRanking.Rank(candidates.Select(c =>
             {
-                studentId = s.Id,
-                fullName = s.User.FullName,
+                var p = sums.GetValueOrDefault(c.Id);
+                return new PeriodPoints(c.Id, c.FullName, p.Hifz, p.Matn, p.Attendance);
+            }))
+            .Where(r => r.Points.Total > 0)
+            .Take(10)
+            .ToList();
+        var topIds = ranked.Select(r => r.Points.StudentId).ToList();
+
+        var details = await _context.Students.AsNoTracking()
+            .Where(s => topIds.Contains(s.Id))
+            .Select(s => new
+            {
+                s.Id,
                 circleName = s.Circle != null ? s.Circle.Name : "بدون حلقة",
-                points = s.Points,
+                totalPoints = s.Points,
                 badges = s.Badges,
                 attendanceRate = s.Attendances.Any()
                     ? Math.Round((s.Attendances.Count(a => a.Status == AttendanceStatus.Present)
-    + AttendanceScore.LateWeight * s.Attendances.Count(a => a.Status == AttendanceStatus.Late)
-    + AttendanceScore.ExcusedWeight * s.Attendances.Count(a => a.Status == AttendanceStatus.ExcusedAbsence))
-    / (double)s.Attendances.Count * 100, 1)
+                        + AttendanceScore.LateWeight * s.Attendances.Count(a => a.Status == AttendanceStatus.Late)
+                        + AttendanceScore.ExcusedWeight * s.Attendances.Count(a => a.Status == AttendanceStatus.ExcusedAbsence))
+                        / (double)s.Attendances.Count * 100, 1)
                     : 0.0,
                 HifzRecordsList = s.HifzRecords
                     .Where(r => r.Type == RecordType.Memorization)
                     .Select(r => new { r.SurahName, r.ToSurahName, r.Verses, r.Evaluation })
+                    .ToList()
             })
-            .ToListAsync();
+            .ToDictionaryAsync(s => s.Id);
 
-        var leaderboard = leaderboardRaw.Select((s, index) => new
+        var leaderboard = ranked.Where(r => details.ContainsKey(r.Points.StudentId)).Select(r =>
         {
-            rank = index + 1,
-            s.studentId,
-            s.fullName,
-            s.circleName,
-            s.points,
-            s.badges,
-            s.attendanceRate,
-            isMine = myStudentIds.Contains(s.studentId),
-            hifzProgress = (int)Math.Round(HifzProgressCalculator.Calculate(s.HifzRecordsList.Select(r => new HifzRecord
+            var d = details[r.Points.StudentId];
+            return new
             {
-                Type = RecordType.Memorization,
-                SurahName = r.SurahName,
-                ToSurahName = r.ToSurahName,
-                Verses = r.Verses,
-                Evaluation = r.Evaluation
-            })))
+                rank = r.Rank,
+                studentId = r.Points.StudentId,
+                fullName = r.Points.FullName,
+                d.circleName,
+                // نقاط الشهر هي أساس الترتيب، والرصيد الكلي يُعرض كإنجاز تراكمي
+                points = r.Points.Total,
+                monthPoints = r.Points.Total,
+                d.totalPoints,
+                monthLabel = ArabicDate.Month(monthStart),
+                d.badges,
+                d.attendanceRate,
+                isMine = myStudentIds.Contains(r.Points.StudentId),
+                hifzProgress = (int)Math.Round(HifzProgressCalculator.Calculate(d.HifzRecordsList.Select(h => new HifzRecord
+                {
+                    Type = RecordType.Memorization,
+                    SurahName = h.SurahName,
+                    ToSurahName = h.ToSurahName,
+                    Verses = h.Verses,
+                    Evaluation = h.Evaluation
+                })))
+            };
         });
 
         return Ok(leaderboard);

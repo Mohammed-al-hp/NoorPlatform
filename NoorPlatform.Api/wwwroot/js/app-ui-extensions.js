@@ -199,7 +199,7 @@
         if (boardEl) {
             const top3 = data.circleTop3 || [];
             if (!top3.length) {
-                boardEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">لست منضماً لحلقة بعد، أو لا يوجد طلاب للمقارنة.</div>';
+                boardEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">لم يجمع أحد في حلقتك نقاطاً هذا الشهر بعد — كن أنت الأول!</div>';
             } else {
                 const medalIcon = window.Icon ? window.Icon('medal-gold', {size:20}) : '';
                 const medals = [medalIcon, medalIcon, medalIcon];

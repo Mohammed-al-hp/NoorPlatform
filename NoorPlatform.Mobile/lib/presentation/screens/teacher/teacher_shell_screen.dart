@@ -412,7 +412,7 @@ class TeacherDashboardScreen extends StatelessWidget {
               ),
 
               SectionCard(
-                title: 'لوحة الشرف',
+                title: 'لوحة الشرف — نقاط هذا الشهر',
                 icon: Icons.emoji_events_rounded,
                 child: d.leaderboard.isEmpty
                     ? const Text('لا توجد بيانات')

@@ -256,12 +256,12 @@
         }
         const sub = document.getElementById('leaderboardSubtitle');
         if (sub) sub.textContent = isTeacher && scope === 'mine'
-            ? 'أفضل عشرة من طلاب حلقاتك بمجموع النقاط'
-            : 'أفضل عشرة طلاب في المركز بمجموع النقاط';
+            ? 'أفضل عشرة من طلاب حلقاتك بنقاط هذا الشهر'
+            : 'أفضل عشرة طلاب في المركز بنقاط هذا الشهر';
         try {
             const data = await apiFetch('/dashboard/leaderboard?scope=' + scope);
             if (!data?.length) {
-                wrap.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">لا يوجد طلاب لعرضهم</div>';
+                wrap.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">لم يجمع أحد نقاطاً هذا الشهر بعد — أول تسميع يصنع المتصدر</div>';
                 return;
             }
             wrap.innerHTML = data.map(s => {
@@ -272,7 +272,7 @@
                 return `<div style="display:flex;align-items:center;gap:15px;padding:12px;background:${mine ? 'var(--green-light)' : 'var(--card)'};border:1px solid var(--border);border-radius:12px">
                     <div style="width:40px;text-align:center">${rankDisplay}</div>
                     <div style="flex:1"><div style="font-weight:700">${esc(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted)">${esc(s.circleName)} • حضور: ${s.attendanceRate}%${mine ? ' • من طلابك' : ''}</div></div>
-                    <div style="font-weight:800;color:var(--green)">${s.points} نقطة</div>
+                    <div style="text-align:center"><div style="font-weight:800;color:var(--green)">${s.points} نقطة</div><div style="font-size:11px;color:var(--text-muted)">هذا الشهر • الرصيد ${s.totalPoints ?? s.points}</div></div>
                 </div>`;
             }).join('');
         } catch (e) {

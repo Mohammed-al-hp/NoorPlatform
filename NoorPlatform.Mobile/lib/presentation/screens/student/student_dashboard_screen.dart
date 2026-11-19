@@ -211,7 +211,7 @@ class _DashboardBody extends StatelessWidget {
             ),
           if (s.circleTop3.isNotEmpty)
             SectionCard(
-              title: 'أعلى 3 في الحلقة',
+              title: 'أعلى 3 في الحلقة هذا الشهر',
               child: Column(
                 children: s.circleTop3.asMap().entries.map((e) {
                   final icons = [

@@ -115,6 +115,25 @@ public class EngagementTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task Leaderboard_RanksByThisMonthsPoints_NotLifetimeTotal()
+    {
+        var teacher = await TeacherAsync();
+        var studentId = await StudentIdAsync();
+        (await teacher.PostAsJsonAsync("/api/hifz", new { studentId, surahName = "عبس", verses = "1-10", type = "Memorization", evaluation = "ممتاز" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var board = await (await AdminAsync()).GetFromJsonAsync<JsonElement>("/api/dashboard/leaderboard");
+        var row = board.EnumerateArray().First(r => r.GetProperty("studentId").GetInt32() == studentId);
+        var monthPoints = row.GetProperty("monthPoints").GetInt32();
+        var lifetime = await Db(db => db.Students.Where(s => s.Id == studentId).Select(s => s.Points).FirstAsync());
+
+        monthPoints.Should().BeGreaterThanOrEqualTo(50);
+        row.GetProperty("points").GetInt32().Should().Be(monthPoints, "الترتيب بنقاط الشهر");
+        row.GetProperty("totalPoints").GetInt32().Should().Be(lifetime);
+        lifetime.Should().BeGreaterThan(monthPoints, "الطالب المزروع لديه رصيد قديم من قبل هذا الشهر");
+    }
+
+    [Fact]
     public async Task MonthlyStar_AwardRejected_ForStudentWhoIsNotTop()
     {
         var teacher = await TeacherAsync();
