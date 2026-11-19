@@ -1,5 +1,7 @@
 ﻿/**
- * منصة نور — تفعيل تقويم عربي حديث (ميلادي، أرقام إنجليزية) على كل حقول التاريخ
+ * منصة نور — تقويم موحّد لكل حقول التاريخ والشهر والوقت (نفس تقويم صفحة الحضور):
+ * ميلادي، واجهة عربية، وأرقام إنجليزية دائماً مهما كانت لغة المتصفح.
+ * يفعَّل تلقائياً على الحقول الموجودة وعلى أي حقل يُضاف لاحقاً (النوافذ والصفحات الديناميكية).
  */
 (function (global) {
     'use strict';
@@ -17,37 +19,92 @@
         weekAbbreviation: 'أسبوع',
         scrollTitle: 'مرر للتغيير',
         toggleTitle: 'اضغط للتبديل',
-        firstDayOfWeek: 0,
+        amPM: ['ص', 'م'],
+        firstDayOfWeek: 6, // السبت: بداية الأسبوع في ليبيا
         ordinal: () => ''
     };
 
-    function initDatePickers(root) {
-        const scope = root || document;
-        const inputs = scope.querySelectorAll('input[type="date"]');
+    const SELECTOR = 'input[type="date"], input[type="month"], input[type="time"]';
 
-        inputs.forEach(input => {
-            // تجنب التفعيل المزدوج لنفس الحقل
-            if (input.dataset.flatpickrInit === '1') return;
-            input.dataset.flatpickrInit = '1';
+    function optionsFor(input) {
+        const common = {
+            locale: arabicLocale,
+            allowInput: true,
+            disableMobile: true, // تقويم المنصة نفسه على الجوال بدل تقويم النظام (الذي قد يعرض أرقاماً هندية)
+            minDate: input.min || null,
+            maxDate: input.max || null
+        };
+        switch (input.type) {
+            case 'month':
+                return global.monthSelectPlugin
+                    ? { ...common, altInput: true, plugins: [new global.monthSelectPlugin({ shorthand: false, dateFormat: 'Y-m', altFormat: 'F Y' })] }
+                    : null; // الإضافة لم تُحمَّل: يبقى الحقل الأصلي
+            case 'time':
+                return { ...common, enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, minDate: null, maxDate: null };
+            default:
+                return { ...common, dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y' };
+        }
+    }
 
-            global.flatpickr(input, {
-                locale: arabicLocale,
-                dateFormat: 'Y-m-d',   // القيمة الفعلية المُرسلة للسيرفر (تبقى كما هي)
-                altInput: true,
-                altFormat: 'd/m/Y',    // الشكل المعروض للمستخدم — أرقام إنجليزية دائمًا
-                allowInput: true,
-                disableMobile: true    // فرض تقويم flatpickr حتى على الجوال بدل التقويم الأصلي للنظام
-            });
+    const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+    /**
+     * كثير من الشاشات تكتب القيمة مباشرة (input.value = '2026-11-19') عند فتح نافذة تعديل.
+     * مع حقل العرض البديل لا تظهر هذه القيمة للمستخدم، فنجعل التقويم يتبع أي كتابة على القيمة.
+     */
+    function followValueWrites(input) {
+        Object.defineProperty(input, 'value', {
+            configurable: true,
+            get() { return nativeValue.get.call(this); },
+            set(v) {
+                nativeValue.set.call(this, v);
+                const fp = this._flatpickr;
+                if (!fp) return;
+                const current = fp.selectedDates[0] ? fp.formatDate(fp.selectedDates[0], fp.config.dateFormat) : '';
+                if ((v || '') === current) return; // الكتابة صادرة من التقويم نفسه
+                if (v) fp.setDate(v, false); else fp.clear(false);
+            }
         });
     }
 
-    // تشغيل أولي عند تحميل الصفحة
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => initDatePickers(document));
-    } else {
-        initDatePickers(document);
+    function initInput(input) {
+        if (input.dataset.flatpickrInit === '1' || !global.flatpickr) return;
+        const opts = optionsFor(input);
+        if (!opts) return;
+        input.dataset.flatpickrInit = '1';
+        global.flatpickr(input, opts);
+        followValueWrites(input);
     }
 
-    // إتاحة استدعائها يدويًا لاحقًا (مثلًا بعد إضافة عناصر ديناميكية جديدة)
-    global.NoorDatePickers = { init: initDatePickers };
+    function initDatePickers(root) {
+        const scope = root || document;
+        if (scope.matches?.(SELECTOR)) initInput(scope);
+        scope.querySelectorAll?.(SELECTOR).forEach(initInput);
+    }
+
+    /** تحديث أقل/أكبر تاريخ مسموح لحقل مفعَّل أو غير مفعَّل. */
+    function setRange(input, min, max) {
+        if (!input) return;
+        if (min !== undefined) input.min = min || '';
+        if (max !== undefined) input.max = max || '';
+        if (input._flatpickr) {
+            if (min !== undefined) input._flatpickr.set('minDate', min || null);
+            if (max !== undefined) input._flatpickr.set('maxDate', max || null);
+        }
+    }
+
+    function start() {
+        initDatePickers(document);
+        // الحقول التي تُرسم لاحقاً (صفحة التقييم التربوي، النوافذ...) تأخذ التقويم نفسه تلقائياً
+        new MutationObserver(mutations => {
+            for (const m of mutations) {
+                m.addedNodes.forEach(node => { if (node.nodeType === 1) initDatePickers(node); });
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+
+    global.NoorDatePickers = { init: initDatePickers, setRange };
 })(window);

@@ -546,7 +546,7 @@
         const hijriEl = document.getElementById('topbarDateHijri');
         if (hijriEl) {
             try {
-                const hijriFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+                const hijriFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
                     day: 'numeric', month: 'long', year: 'numeric'
                 });
                 const hijri = hijriFormatter.format(now);

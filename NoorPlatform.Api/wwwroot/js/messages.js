@@ -311,7 +311,7 @@
                     // الطالب يطلب لنفسه، وولي الأمر لابن واحد لا يحتاج للاختيار
                     if (studentGroup) studentGroup.hidden = students.length <= 1;
                     const dateEl = document.getElementById('msgLeaveDate');
-                    if (dateEl && opts) { dateEl.min = opts.leaveMinDate; dateEl.max = opts.leaveMaxDate; }
+                    if (dateEl && opts) global.NoorDatePickers?.setRange(dateEl, opts.leaveMinDate, opts.leaveMaxDate);
                 } catch (e) { /* يبقى خيار الإدارة متاحًا على الأقل */ }
             } else {
                 sel.innerHTML = '<option value="">— اختر ولي الأمر —</option>';

@@ -205,22 +205,22 @@
             </div>
             <div class="steps-grid">
                 <div class="step-card fade-up">
-                    <div class="step-number">١</div>
+                    <div class="step-number">1</div>
                     <h3 class="step-title">سجّل المركز</h3>
                     <p class="step-desc">أنشئ حساب المركز وأدخل البيانات الأساسية للبدء بالعمل.</p>
                 </div>
                 <div class="step-card fade-up" style="transition-delay:0.1s">
-                    <div class="step-number">٢</div>
+                    <div class="step-number">2</div>
                     <h3 class="step-title">أضف المحفظين</h3>
                     <p class="step-desc">سجّل بيانات المحفظين وحدد صلاحياتهم لإدارة حلقاتهم.</p>
                 </div>
                 <div class="step-card fade-up" style="transition-delay:0.2s">
-                    <div class="step-number">٣</div>
+                    <div class="step-number">3</div>
                     <h3 class="step-title">سجّل الطلاب</h3>
                     <p class="step-desc">أضف الطلاب ووزّعهم على الحلقات مع ربط أولياء الأمور.</p>
                 </div>
                 <div class="step-card fade-up" style="transition-delay:0.3s">
-                    <div class="step-number">٤</div>
+                    <div class="step-number">4</div>
                     <h3 class="step-title">تابع التقدم</h3>
                     <p class="step-desc">راقب الحضور والحفظ والنتائج عبر لوحة تحكم شاملة.</p>
                 </div>
@@ -358,9 +358,9 @@
                         var progress = Math.min((currentTime - startTime) / duration, 1);
                         var eased = 1 - Math.pow(1 - progress, 3);
                         var current = Math.floor(eased * target);
-                        el.textContent = current.toLocaleString('ar-SA');
+                        el.textContent = current.toLocaleString('en-US');
                         if (progress < 1) requestAnimationFrame(animate);
-                        else el.textContent = target.toLocaleString('ar-SA') + '+';
+                        else el.textContent = target.toLocaleString('en-US') + '+';
                     }
                     requestAnimationFrame(animate);
                     counterObserver.unobserve(el);

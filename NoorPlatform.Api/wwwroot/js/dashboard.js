@@ -514,7 +514,7 @@
             
             if (data.serverTime && el('sysServerTime')) {
                 const d = new Date(data.serverTime);
-                el('sysServerTime').textContent = d.toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit' });
+                el('sysServerTime').textContent = d.toLocaleTimeString('ar-LY-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
             }
         } catch (e) {
             console.warn('System info unavailable');
@@ -592,7 +592,7 @@
             await apiFetch('/settings', 'PUT', payload);
             app().ui.showToast('تم حفظ الإعدادات بنجاح', 'success');
             setSettingsStatus('success', 'تم حفظ الإعدادات بنجاح — ' +
-                new Date().toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit' }));
+                new Date().toLocaleTimeString('ar-LY-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
 
             // تحديث اسم المركز في اللوجو الجانبي إن أمكن
             if (global.NoorSetCenterName) global.NoorSetCenterName(payload.centerName);

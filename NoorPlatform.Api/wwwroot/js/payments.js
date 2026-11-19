@@ -32,7 +32,7 @@
         const overdue = (items || []).filter(p => p.status === 'Overdue');
         const sumOf = arr => arr.reduce((s, p) => s + (p.amount || 0), 0);
 
-        const fmt = n => Number(n || 0).toLocaleString('ar-LY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmt = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
         const paidAmount = summary ? summary.paidAmount : sumOf(paid);

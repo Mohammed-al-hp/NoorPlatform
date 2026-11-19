@@ -20,9 +20,9 @@
                             count += b.count;
                         });
                     }
-                    document.getElementById('expTotal').innerText = (summary.grandTotal || 0).toLocaleString() + ' د.ل';
-                    document.getElementById('expSalaries').innerText = salaries.toLocaleString() + ' د.ل';
-                    document.getElementById('expTrusts').innerText = trusts.toLocaleString() + ' د.ل';
+                    document.getElementById('expTotal').innerText = (summary.grandTotal || 0).toLocaleString('en-US') + ' د.ل';
+                    document.getElementById('expSalaries').innerText = salaries.toLocaleString('en-US') + ' د.ل';
+                    document.getElementById('expTrusts').innerText = trusts.toLocaleString('en-US') + ' د.ل';
                     document.getElementById('expCount').innerText = count;
                 }
 
@@ -71,7 +71,7 @@
                 <tr>
                     <td><strong>${escapeHtml(exp.title)}</strong></td>
                     <td><span class="status-badge ${badgeClass}">${escapeHtml(catText)}</span></td>
-                    <td style="font-weight:700; color:var(--text);">${exp.amount.toLocaleString()} د.ل</td>
+                    <td style="font-weight:700; color:var(--text);">${exp.amount.toLocaleString('en-US')} د.ل</td>
                     <td><span style="font-size:12px;color:var(--text-muted);">${formatDateEnGb(exp.date)}</span></td>
                     <td>${exp.description ? escapeHtml(exp.description) : '<span style="color:var(--text-muted)">--</span>'}</td>
                     <td>

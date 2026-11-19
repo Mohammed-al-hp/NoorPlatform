@@ -58,7 +58,7 @@
         const rating = t.averageRating > 0 ? t.averageRating.toFixed(1) : '—';
         const starIcon = window.Icon ? window.Icon('star', {size:12}) : '';
         const stars = t.averageRating > 0 ? starIcon.repeat(Math.round(t.averageRating)) : '';
-        const birthStr = t.birthDate ? new Date(t.birthDate).toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+        const birthStr = t.birthDate ? new Date(t.birthDate).toLocaleDateString('ar-LY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
 
         return `
         <div class="student-card" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:14px">
@@ -101,7 +101,7 @@
     async function viewTeacher(id) {
         try {
             const t = await apiFetch(`/teachers/${id}`);
-            const birthStr = t.birthDate ? new Date(t.birthDate).toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+            const birthStr = t.birthDate ? new Date(t.birthDate).toLocaleDateString('ar-LY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
             const circlesHtml = (t.circles || []).map(c => `<li>${esc(c.name)} (${c.studentCount} طالب)</li>`).join('') || '<li>لا توجد حلقات</li>';
 
             global.setModalBody('teacherProfileBody', `

@@ -497,7 +497,7 @@ class _LogTile extends StatelessWidget {
               const Spacer(),
               if (log.prayedCount != null)
                 _Tag(
-                    'صلّى ${Formatters.number(log.prayedCount!)}/٥ · جماعة ${Formatters.number(log.mosquePrayerCount)}'),
+                    'صلّى ${Formatters.number(log.prayedCount!)}/5 · جماعة ${Formatters.number(log.mosquePrayerCount)}'),
             ],
           ),
           const SizedBox(height: 6),
