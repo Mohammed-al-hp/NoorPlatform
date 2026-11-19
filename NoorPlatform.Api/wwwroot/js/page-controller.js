@@ -508,8 +508,13 @@
             window._libraryItems = data;
             renderLibraryItems();
         } catch (err) {
-            console.error(err);
-            showToast('حدث خطأ في تحميل المكتبة', 'error');
+            console.error('[library]', err);
+            // أخطاء الخادم/الجلسة لها رسالة واضحة (انتهاء الجلسة، صلاحيات، انقطاع...) — اعرضها بدل رسالة عامة
+            if (err && err.status !== undefined && typeof global.NoorApp?.api?.handleApiError === 'function') {
+                global.NoorApp.api.handleApiError(err);
+            } else {
+                showToast('حدث خطأ في عرض المكتبة', 'error');
+            }
         }
     }
 
