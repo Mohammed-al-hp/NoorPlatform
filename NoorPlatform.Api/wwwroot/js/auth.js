@@ -117,7 +117,7 @@
         const dashCirclesLabel = document.querySelector('#dashCircles + .stat-label');
         if (dashCirclesLabel) dashCirclesLabel.textContent = isTeacher ? 'حلقاتي' : 'الحلقات الفعالة';
         const dashNavLabel = document.querySelector('#homeNavSection .nav-item span');
-        if (dashNavLabel) dashNavLabel.textContent = 'الرئيسية';
+        if (dashNavLabel) dashNavLabel.textContent = isTeacher ? 'بوابة المحفّظ' : 'لوحة التحكم والإحصائيات';
         // تسجيل الطلاب وتعديل بياناتهم للمشرفين فقط
         document.querySelectorAll('[onclick*="openModal(\'addStudentModal\')"], #btnAddStudent, #btnAddStudentHeader').forEach(b => {
             b.style.display = isAdmin ? '' : 'none';

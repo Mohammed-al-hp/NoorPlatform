@@ -103,9 +103,10 @@
         <nav class="nav">
             <!-- ═══ الرئيسية ═══ -->
             <div class="nav-section" id="homeNavSection">
+                <div class="nav-section-label">الرئيسية</div>
                 <div class="nav-item active" onclick="navigate('dashboard', this)">
-                    <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
-                    <span>الرئيسية</span>
+                    <div class="nav-icon" data-icon="bar-chart" data-icon-size="20"></div>
+                    <span>لوحة التحكم والإحصائيات</span>
                 </div>
             </div>
 
@@ -126,7 +127,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('users', this)">
                     <div class="nav-icon" data-icon="lock" data-icon-size="20"></div>
-                    <span>الحسابات</span>
+                    <span>المشرفون والحسابات</span>
                 </div>
             </div>
 
@@ -139,7 +140,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('payments', this)">
                     <div class="nav-icon" data-icon="credit-card" data-icon-size="20"></div>
-                    <span>الرسوم</span>
+                    <span>الفواتير والاشتراكات</span>
                 </div>
                 <div class="nav-item" onclick="navigate('expenses', this)">
                     <div class="nav-icon" data-icon="dollar-sign" data-icon-size="20"></div>
@@ -147,7 +148,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('analytics', this)">
                     <div class="nav-icon" data-icon="trending-up" data-icon-size="20"></div>
-                    <span>التحليلات</span>
+                    <span>التحليلات والإنذار المبكر</span>
                 </div>
                 <div class="nav-item" onclick="navigate('settings', this)">
                     <div class="nav-icon" data-icon="settings" data-icon-size="20"></div>
@@ -167,21 +168,21 @@
                 <div class="nav-section-label">المتابعة</div>
                 <div class="nav-item" onclick="navigate('memorization', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>التسميع</span>
+                    <span>الحفظ والمراجعة</span>
                 </div>
                 <div class="nav-item" onclick="navigate('attendance', this)">
                     <div class="nav-icon" data-icon="check-circle" data-icon-size="20"></div>
-                    <span>الحضور</span>
+                    <span>الحضور والغياب</span>
                 </div>
                 <div class="nav-item" onclick="navigate('evaluation', this)">
                     <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
-                    <span>التقييم</span>
+                    <span>التقييم التربوي</span>
                 </div>
                 <div class="nav-item admin-only-action" onclick="navigate('reports', this)">
                     <div class="nav-icon" data-icon="file-text" data-icon-size="20"></div>
                     <span>التقارير</span>
                 </div>
-                <div class="nav-section-label nav-subsection">التواصل</div>
+                <div class="nav-section-label nav-subsection">التواصل والموارد</div>
                 <div class="nav-item" id="staffMessagesNav" onclick="navigate('messages', this)">
                     <div class="nav-icon" data-icon="message-circle" data-icon-size="20"></div>
                     <span>الرسائل</span>
@@ -194,7 +195,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('library', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>المكتبة</span>
+                    <span>مكتبة الطلاب</span>
                 </div>
             </div>
 
@@ -203,18 +204,18 @@
                 <div class="nav-section-label">الرئيسية</div>
                 <div class="nav-item" onclick="navigate('studentView', this)">
                     <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
-                    <span>يومي</span>
+                    <span>بوابة الطالب</span>
                 </div>
-                <div class="nav-section-label nav-subsection">عباداتي</div>
+                <div class="nav-section-label nav-subsection">عباداتي وتقييمي</div>
                 <div class="nav-item" onclick="navigate('myPrayer', this)">
                     <div class="nav-icon" data-icon="moon" data-icon-size="20"></div>
-                    <span>صلاتي</span>
+                    <span>الصلاة اليومية</span>
                 </div>
                 <div class="nav-item" onclick="navigate('myEvaluations', this)">
                     <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
                     <span>تقييماتي</span>
                 </div>
-                <div class="nav-section-label nav-subsection">التواصل</div>
+                <div class="nav-section-label nav-subsection">التواصل والموارد</div>
                 <div class="nav-item" onclick="navigate('messages', this)">
                     <div class="nav-icon" data-icon="message-circle" data-icon-size="20"></div>
                     <span>الرسائل</span>
@@ -225,7 +226,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('library', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>المكتبة</span>
+                    <span>المكتبة الرقمية</span>
                 </div>
             </div>
 
@@ -234,21 +235,23 @@
                 <div class="nav-section-label">الرئيسية</div>
                 <div class="nav-item" onclick="navigate('parentView', this)">
                     <div class="nav-icon" data-icon="users" data-icon-size="20"></div>
-                    <span>أبنائي</span>
+                    <span>متابعة الأبناء</span>
                 </div>
+                <div class="nav-section-label nav-subsection">المتابعة</div>
                 <div class="nav-item" onclick="navigate('parentHome', this)">
                     <div class="nav-icon" data-icon="home" data-icon-size="20"></div>
                     <span>متابعة البيت</span>
                 </div>
                 <div class="nav-item" onclick="navigate('myEvaluations', this)">
                     <div class="nav-icon" data-icon="clipboard-list" data-icon-size="20"></div>
-                    <span>التقييم</span>
+                    <span>تقييم الأبناء</span>
                 </div>
+                <div class="nav-section-label nav-subsection">المالية</div>
                 <div class="nav-item" onclick="navigate('parentFees', this)">
                     <div class="nav-icon" data-icon="wallet" data-icon-size="20"></div>
-                    <span>الرسوم</span>
+                    <span>الرسوم الدراسية</span>
                 </div>
-                <div class="nav-section-label nav-subsection">التواصل</div>
+                <div class="nav-section-label nav-subsection">التواصل والموارد</div>
                 <div class="nav-item" onclick="navigate('messages', this)">
                     <div class="nav-icon" data-icon="message-circle" data-icon-size="20"></div>
                     <span>الرسائل</span>
@@ -259,7 +262,7 @@
                 </div>
                 <div class="nav-item" onclick="navigate('library', this)">
                     <div class="nav-icon" data-icon="book-open" data-icon-size="20"></div>
-                    <span>المكتبة</span>
+                    <span>المكتبة الرقمية</span>
                 </div>
             </div>
             <div class="search-box">
@@ -705,7 +708,7 @@
         <div class="content" id="page-attendance">
             <div class="page-header">
                 <div>
-                    <h2 id="svxv4d">حضور اليوم</h2>
+                    <h2 id="svxv4d">تسجيل الحضور والغياب</h2>
                     <p>اضغط «الكل حاضر»، ثم غيّر حالة الغائب أو المتأخر فقط، ثم احفظ.</p>
                 </div>
                 <div class="att-actions">
