@@ -2,45 +2,84 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using NoorPlatform.Api.Security;
+using NoorPlatform.Api.Services;
 using NoorPlatform.Core.Entities;
+using NoorPlatform.Core.Services;
 using NoorPlatform.Infrastructure.Data;
 
 namespace NoorPlatform.Api.Controllers;
 
+/// <summary>
+/// المراسلة بين الأسرة (ولي الأمر أو الطالب) والمحفّظ أو الإدارة، في محادثات من مستوى واحد:
+/// رسالة أصلية وردود عليها. طلب الإذن رسالة أصلية من نوع خاص لها تاريخ وحالة،
+/// وموافقة المحفّظ عليها تسجّل غياب الطالب «بإذن» في ذلك اليوم.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
 public class MessagesController : ControllerBase
 {
-    private readonly NoorDbContext _context;
-    private readonly NoorPlatform.Api.Services.InAppNotificationService _notifications;
+    private const int MaxContentLength = 2000;
+    private const int LeaveMaxDaysAhead = 60;
+    private const int LeaveMaxDaysBack = 7;
 
-    public MessagesController(NoorDbContext context, NoorPlatform.Api.Services.InAppNotificationService notifications)
+    private readonly NoorDbContext _context;
+    private readonly InAppNotificationService _notifications;
+
+    public MessagesController(NoorDbContext context, InAppNotificationService notifications)
     {
         _context = context;
         _notifications = notifications;
     }
 
-    // POST /api/messages — إرسال رسالة (ولي الأمر فقط حاليًا)
+    private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    // ═══════════════════════════ الأسرة: ولي الأمر والطالب ═══════════════════════════
+
+    // GET /api/messages/compose-options — المحفّظون المتاحون للمراسلة، والطلاب الذين يمكن طلب إذن لهم
+    [HttpGet("compose-options")]
+    [Authorize(Roles = "Parent,Student")]
+    public async Task<IActionResult> GetComposeOptions()
+    {
+        var family = await GetFamilyAsync();
+        if (family == null)
+            return NotFound(new { message = "لم يُعثر على بيانات الحساب" });
+
+        return Ok(new
+        {
+            teachers = await TeachersOfAsync(family),
+            students = family.Students.Select(s => new { s.Id, s.FullName }),
+            leaveMinDate = LibyaTime.Today.AddDays(-LeaveMaxDaysBack).ToString("yyyy-MM-dd"),
+            leaveMaxDate = LibyaTime.Today.AddDays(LeaveMaxDaysAhead).ToString("yyyy-MM-dd")
+        });
+    }
+
+    // GET /api/messages/available-recipients — قائمة المحفّظين فقط (للعملاء الأقدم)
+    [HttpGet("available-recipients")]
+    [Authorize(Roles = "Parent,Student")]
+    public async Task<IActionResult> GetAvailableRecipients()
+    {
+        var family = await GetFamilyAsync();
+        return family == null ? Ok(Array.Empty<object>()) : Ok(await TeachersOfAsync(family));
+    }
+
+    // POST /api/messages — رسالة جديدة أو طلب إذن من ولي الأمر أو الطالب
     [HttpPost]
-    [Authorize(Roles = "Parent")]
+    [Authorize(Roles = "Parent,Student")]
     public async Task<IActionResult> Send([FromBody] SendMessageRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Content))
-            return BadRequest(new { message = "نص الرسالة مطلوب" });
-        if (request.Content.Trim().Length > MaxContentLength)
-            return BadRequest(new { message = "الرسالة طويلة جداً (الحد 2000 حرف)" });
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (content.Length == 0)
+            return BadRequest(new { message = request.IsLeaveRequest ? "اكتب سبب طلب الإذن" : "نص الرسالة مطلوب" });
+        if (content.Length > MaxContentLength)
+            return BadRequest(new { message = $"الرسالة طويلة جداً (الحد {MaxContentLength} حرف)" });
 
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var family = await GetFamilyAsync();
+        if (family == null)
+            return NotFound(new { message = "لم يُعثر على بيانات الحساب" });
 
-        var parent = await _context.Parents
-            .Include(p => p.Children).ThenInclude(c => c.Circle)
-            .FirstOrDefaultAsync(p => p.UserId == userId);
-
-        if (parent == null)
-            return NotFound(new { message = "لم يُعثر على بيانات ولي الأمر" });
-
-        // ولي الأمر يراسل المحفّظ أو الإدارة فقط (النوع Parent مخصص للردود)
+        // الأسرة تراسل المحفّظ أو الإدارة فقط (النوع Parent مخصص لما يصل إليها)
         if (!Enum.TryParse<MessageRecipientType>(request.RecipientType, true, out var recipientType)
             || recipientType is not (MessageRecipientType.Teacher or MessageRecipientType.Admin))
             return BadRequest(new { message = "نوع المستلم غير صالح" });
@@ -50,59 +89,62 @@ public class MessagesController : ControllerBase
         {
             if (!request.RecipientTeacherId.HasValue)
                 return BadRequest(new { message = "يجب تحديد المحفّظ المستلم" });
-
-            // ─── تحقق أمني: المحفّظ المستهدف يجب أن يكون محفّظ أحد أبناء ولي الأمر فعليًا ───
-            var isValidTeacher = parent.Children.Any(c =>
-                c.Circle != null && c.Circle.TeacherId == request.RecipientTeacherId.Value);
-
-            if (!isValidTeacher)
-                return Forbid();
-
+            if (!family.TeacherIds.Contains(request.RecipientTeacherId.Value))
+                return StatusCode(403, new { message = "يمكنك مراسلة محفّظ حلقتك فقط" });
             recipientTeacher = await _context.Teachers.FindAsync(request.RecipientTeacherId.Value);
-        }
-
-        // ParentMessageId: متابعة محادثة تخص ولي الأمر نفسه فقط (رسالته أو رد موجّه إليه)
-        if (request.ParentMessageId.HasValue)
-        {
-            var ownsThread = await _context.Messages.AnyAsync(m => m.Id == request.ParentMessageId.Value &&
-                (m.SenderUserId == userId || m.RecipientUserId == userId));
-            if (!ownsThread)
-                return BadRequest(new { message = "الرسالة الأصلية غير موجودة" });
+            if (recipientTeacher == null)
+                return BadRequest(new { message = "المحفّظ غير موجود" });
         }
 
         var message = new Message
         {
-            SenderUserId = userId,
+            SenderUserId = family.UserId,
             RecipientType = recipientType,
             RecipientTeacherId = recipientTeacher?.Id,
-            Content = request.Content.Trim(),
-            ParentMessageId = request.ParentMessageId
+            Content = content
         };
+
+        if (request.IsLeaveRequest)
+        {
+            var error = await ApplyLeaveRequestAsync(message, request, family);
+            if (error != null) return error;
+        }
+        else if (request.ParentMessageId.HasValue)
+        {
+            // متابعة محادثة قائمة: الرد يُربط دائماً بالرسالة الأصلية حتى يظهر في المحادثة
+            var root = await FindRootAsync(request.ParentMessageId.Value);
+            if (root == null || (root.SenderUserId != family.UserId && root.RecipientUserId != family.UserId))
+                return BadRequest(new { message = "الرسالة الأصلية غير موجودة" });
+            message.ParentMessageId = root.Id;
+        }
 
         _context.Messages.Add(message);
         await _context.SaveChangesAsync();
 
-        // إشعار المستلم: المحفّظ المحدد أو جميع المشرفين
-        var recipients = recipientTeacher != null
-            ? new List<int> { recipientTeacher.UserId }
-            : await _context.Users.AsNoTracking()
-                .Where(u => u.Role == UserRole.Admin && u.IsActive).Select(u => u.Id).ToListAsync();
-        var senderName = await _context.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync() ?? "ولي أمر";
-        await _notifications.NotifyUsersAsync(recipients, NoorPlatform.Api.Services.NotificationKinds.Message,
-            $"رسالة جديدة من {senderName}", message.Content, "messages");
+        var senderName = await UserNameAsync(family.UserId) ?? "ولي أمر";
+        var title = message.Kind == MessageKind.LeaveRequest
+            ? $"طلب إذن من {senderName}"
+            : $"رسالة جديدة من {senderName}";
+        await _notifications.NotifyUsersAsync(await StaffRecipientsAsync(recipientTeacher?.Id),
+            NotificationKinds.Message, title, LeaveSummary(message, family) ?? message.Content, "messages");
 
-        return Ok(new { message = "تم إرسال الرسالة بنجاح", messageId = message.Id });
+        return Ok(new
+        {
+            message = message.Kind == MessageKind.LeaveRequest
+                ? "تم إرسال طلب الإذن. سيصلك الرد عند موافقة المحفّظ."
+                : "تم إرسال الرسالة بنجاح",
+            messageId = message.Id
+        });
     }
 
-    // GET /api/messages/sent — رسائل ولي الأمر المُرسَلة
+    // GET /api/messages/sent — رسائل الأسرة المُرسَلة مع ردودها (للعملاء الأقدم)
     [HttpGet("sent")]
-    [Authorize(Roles = "Parent")]
+    [Authorize(Roles = "Parent,Student")]
     public async Task<IActionResult> GetSentMessages()
     {
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
+        var userId = CurrentUserId;
         var messages = await _context.Messages
-            .Where(m => m.SenderUserId == userId)
+            .Where(m => m.SenderUserId == userId && m.ParentMessageId == null)
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => new
             {
@@ -114,7 +156,9 @@ public class MessagesController : ControllerBase
                 RecipientName = m.RecipientType == MessageRecipientType.Admin
                     ? "إدارة المركز"
                     : (m.RecipientTeacher != null ? m.RecipientTeacher.User.FullName : "—"),
-                // ردود المحفّظ/الإدارة على هذه الرسالة
+                Kind = m.Kind.ToString(),
+                LeaveDate = m.LeaveDate,
+                LeaveStatus = m.LeaveStatus.HasValue ? m.LeaveStatus.Value.ToString() : null,
                 Replies = _context.Messages
                     .Where(r => r.ParentMessageId == m.Id && r.RecipientUserId == userId)
                     .OrderBy(r => r.CreatedAt)
@@ -126,12 +170,112 @@ public class MessagesController : ControllerBase
         return Ok(messages);
     }
 
-    // GET /api/messages/inbox — محادثات المحفّظ/الإدارة: الواردة من أولياء الأمور + التي بدأها هو مع ولي أمر
+    // GET /api/messages/threads — كل محادثات الأسرة: ما أرسلته وما بدأه المحفّظ/الإدارة معها، مع الردود
+    [HttpGet("threads")]
+    [Authorize(Roles = "Parent,Student")]
+    public async Task<IActionResult> GetFamilyThreads()
+    {
+        var userId = CurrentUserId;
+        var threads = await _context.Messages
+            .Where(m => m.ParentMessageId == null && (m.SenderUserId == userId || m.RecipientUserId == userId))
+            .OrderByDescending(m => _context.Messages.Where(r => r.ParentMessageId == m.Id).Max(r => (DateTime?)r.CreatedAt) ?? m.CreatedAt)
+            .Select(m => new
+            {
+                m.Id,
+                m.Content,
+                m.CreatedAt,
+                Direction = m.SenderUserId == userId ? "out" : "in",
+                CounterpartName = m.SenderUserId == userId
+                    ? (m.RecipientType == MessageRecipientType.Admin
+                        ? "إدارة المركز"
+                        : (m.RecipientTeacher != null ? m.RecipientTeacher.User.FullName : "—"))
+                    : m.SenderUser.FullName,
+                HasUnread = (m.RecipientUserId == userId && !m.IsRead) ||
+                    _context.Messages.Any(r => r.ParentMessageId == m.Id && r.RecipientUserId == userId && !r.IsRead),
+                Kind = m.Kind.ToString(),
+                LeaveDate = m.LeaveDate,
+                LeaveStatus = m.LeaveStatus.HasValue ? m.LeaveStatus.Value.ToString() : null,
+                StudentName = m.Student != null ? m.Student.User.FullName : null,
+                Replies = _context.Messages
+                    .Where(r => r.ParentMessageId == m.Id)
+                    .OrderBy(r => r.CreatedAt)
+                    .Select(r => new { r.Id, r.Content, r.CreatedAt, SenderName = r.SenderUser.FullName, IsMine = r.SenderUserId == userId })
+                    .ToList()
+            })
+            .ToListAsync();
+
+        return Ok(threads);
+    }
+
+    // POST /api/messages/threads/read — تعليم ما وصل للأسرة كمقروء (عند فتح صفحة الرسائل)
+    [HttpPost("threads/read")]
+    [Authorize(Roles = "Parent,Student")]
+    public async Task<IActionResult> MarkFamilyThreadsRead()
+    {
+        var userId = CurrentUserId;
+        var unread = await _context.Messages.Where(m => m.RecipientUserId == userId && !m.IsRead).ToListAsync();
+        foreach (var m in unread) m.IsRead = true;
+        if (unread.Count > 0)
+            await _context.SaveChangesAsync();
+        return Ok(new { updated = unread.Count });
+    }
+
+    // POST /api/messages/{id}/parent-reply — رد الأسرة داخل محادثة (يُوجَّه تلقائياً للطرف الآخر)
+    [HttpPost("{id}/parent-reply")]
+    [Authorize(Roles = "Parent,Student")]
+    public async Task<IActionResult> FamilyReply(int id, [FromBody] ReplyMessageRequest request)
+    {
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (content.Length == 0)
+            return BadRequest(new { message = "نص الرد مطلوب" });
+        if (content.Length > MaxContentLength)
+            return BadRequest(new { message = $"الرد طويل جداً (الحد {MaxContentLength} حرف)" });
+
+        var userId = CurrentUserId;
+        var root = await FindRootAsync(id);
+        if (root == null || (root.SenderUserId != userId && root.RecipientUserId != userId))
+            return NotFound(new { message = "الرسالة غير موجودة" });
+
+        // الطرف الآخر: مستلم رسالة الأسرة الأصلية، أو مُرسِل الرسالة التي بدأها المحفّظ/الإدارة
+        MessageRecipientType recipientType;
+        int? recipientTeacherId;
+        if (root.SenderUserId == userId)
+        {
+            recipientType = root.RecipientType;
+            recipientTeacherId = root.RecipientTeacherId;
+        }
+        else
+        {
+            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == root.SenderUserId);
+            recipientType = teacher != null ? MessageRecipientType.Teacher : MessageRecipientType.Admin;
+            recipientTeacherId = teacher?.Id;
+        }
+
+        var reply = new Message
+        {
+            SenderUserId = userId,
+            RecipientType = recipientType,
+            RecipientTeacherId = recipientTeacherId,
+            ParentMessageId = root.Id,
+            Content = content
+        };
+        _context.Messages.Add(reply);
+        await _context.SaveChangesAsync();
+
+        var senderName = await UserNameAsync(userId) ?? "ولي أمر";
+        await _notifications.NotifyUsersAsync(await StaffRecipientsAsync(recipientTeacherId),
+            NotificationKinds.Message, $"رد جديد من {senderName}", reply.Content, "messages");
+        return Ok(new { message = "تم إرسال الرد" });
+    }
+
+    // ═══════════════════════════ المحفّظ والإدارة ═══════════════════════════
+
+    // GET /api/messages/inbox — محادثات المحفّظ/الإدارة: الواردة من الأسر + التي بدأها هو مع ولي أمر
     [HttpGet("inbox")]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> GetInbox()
     {
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var userId = CurrentUserId;
         var isAdmin = User.IsInRole("Admin");
         int? teacherId = null;
         if (!isAdmin)
@@ -164,10 +308,19 @@ public class MessagesController : ControllerBase
                         (isAdmin ? r.RecipientType == MessageRecipientType.Admin
                                  : r.RecipientType == MessageRecipientType.Teacher && r.RecipientTeacherId == teacherId))),
                 SenderName = m.SenderUser.FullName,
+                SenderRole = m.SenderUser.Role.ToString(),
                 Direction = m.RecipientType == MessageRecipientType.Parent ? "out" : "in",
                 CounterpartName = m.RecipientType == MessageRecipientType.Parent
                     ? (m.RecipientUser != null ? m.RecipientUser.FullName : "ولي الأمر")
                     : m.SenderUser.FullName,
+                CounterpartRole = m.RecipientType == MessageRecipientType.Parent
+                    ? (m.RecipientUser != null ? m.RecipientUser.Role.ToString() : "Parent")
+                    : m.SenderUser.Role.ToString(),
+                Kind = m.Kind.ToString(),
+                m.StudentId,
+                StudentName = m.Student != null ? m.Student.User.FullName : null,
+                LeaveDate = m.LeaveDate,
+                LeaveStatus = m.LeaveStatus.HasValue ? m.LeaveStatus.Value.ToString() : null,
                 Replies = _context.Messages
                     .Where(r => r.ParentMessageId == m.Id)
                     .OrderBy(r => r.CreatedAt)
@@ -177,13 +330,85 @@ public class MessagesController : ControllerBase
                         r.Content,
                         r.CreatedAt,
                         SenderName = r.SenderUser.FullName,
-                        FromParent = r.SenderUser.Role == UserRole.Parent
+                        FromParent = r.SenderUser.Role == UserRole.Parent || r.SenderUser.Role == UserRole.Student
                     })
                     .ToList()
             })
             .ToListAsync();
 
         return Ok(messages);
+    }
+
+    // GET /api/messages/pending-leaves/count — عدد طلبات الإذن المنتظرة (شارة القائمة)
+    [HttpGet("pending-leaves/count")]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> CountPendingLeaves()
+    {
+        var addressedToMe = await StaffAddressFilterAsync();
+        var count = await _context.Messages
+            .Where(m => m.ParentMessageId == null && m.Kind == MessageKind.LeaveRequest && m.LeaveStatus == LeaveRequestStatus.Pending)
+            .Where(addressedToMe)
+            .CountAsync();
+        return Ok(new { count });
+    }
+
+    // POST /api/messages/{id}/leave-decision — قبول أو رفض طلب إذن
+    [HttpPost("{id}/leave-decision")]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> DecideLeave(int id, [FromBody] LeaveDecisionRequest request)
+    {
+        var root = await FindRootAsync(id);
+        if (root == null || root.Kind != MessageKind.LeaveRequest || root.StudentId == null || root.LeaveDate == null)
+            return NotFound(new { message = "طلب الإذن غير موجود" });
+        if (!await IsStaffParticipantAsync(root))
+            return Forbid();
+        if (root.LeaveStatus != LeaveRequestStatus.Pending)
+            return Conflict(new { message = "تم الرد على هذا الطلب مسبقاً" });
+
+        var note = request.Note?.Trim();
+        if (note is { Length: > 500 })
+            return BadRequest(new { message = "الملاحظة طويلة جداً (الحد 500 حرف)" });
+
+        var student = await _context.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.Id == root.StudentId);
+        if (student == null)
+            return NotFound(new { message = "الطالب غير موجود" });
+        if (!await AuthorizationHelpers.CanAccessStudentAsync(_context, User, student.Id))
+            return Forbid();
+
+        var date = root.LeaveDate.Value.Date;
+        var attendanceNote = string.Empty;
+        root.LeaveStatus = request.Approve ? LeaveRequestStatus.Approved : LeaveRequestStatus.Rejected;
+        root.LeaveDecidedAt = DateTime.UtcNow;
+        root.IsRead = true;
+
+        if (request.Approve)
+            attendanceNote = await RecordExcusedAbsenceAsync(student, date, root.Content);
+
+        var dateText = ArabicDate.Format(date);
+        var replyText = request.Approve
+            ? $"✅ تمت الموافقة على إذن {student.User.FullName} ليوم {dateText}.{attendanceNote}"
+            : $"❌ لم تتم الموافقة على إذن {student.User.FullName} ليوم {dateText}.";
+        if (!string.IsNullOrEmpty(note))
+            replyText += $"\n{note}";
+
+        _context.Messages.Add(new Message
+        {
+            SenderUserId = CurrentUserId,
+            RecipientType = MessageRecipientType.Parent,
+            RecipientUserId = root.SenderUserId,
+            ParentMessageId = root.Id,
+            Content = replyText
+        });
+        await _context.SaveChangesAsync();
+
+        await _notifications.NotifyUsersAsync(new[] { root.SenderUserId }, NotificationKinds.MessageReply,
+            request.Approve ? "تمت الموافقة على طلب الإذن" : "تم رفض طلب الإذن", replyText, "messages", student.Id);
+
+        return Ok(new
+        {
+            message = request.Approve ? "تمت الموافقة وسُجّل الغياب بإذن" : "تم رفض الطلب وإبلاغ المرسل",
+            status = root.LeaveStatus.ToString()
+        });
     }
 
     // PATCH /api/messages/{id}/read — تعليم المحادثة كمقروءة
@@ -197,25 +422,21 @@ public class MessagesController : ControllerBase
         if (!await IsStaffParticipantAsync(root))
             return Forbid();
 
-        var addressedToMe = await StaffAddressFilterAsync();
-        var unread = await _context.Messages
-            .Where(m => (m.Id == root.Id || m.ParentMessageId == root.Id) && !m.IsRead)
-            .Where(addressedToMe)
-            .ToListAsync();
-        foreach (var m in unread) m.IsRead = true;
+        await MarkConversationReadAsync(root.Id);
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم التعليم كمقروءة" });
     }
 
-    // POST /api/messages/{id}/reply — رد المحفّظ/الإدارة داخل محادثة مع ولي أمر
+    // POST /api/messages/{id}/reply — رد المحفّظ/الإدارة داخل محادثة مع الأسرة
     [HttpPost("{id}/reply")]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> Reply(int id, [FromBody] ReplyMessageRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Content))
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (content.Length == 0)
             return BadRequest(new { message = "نص الرد مطلوب" });
-        if (request.Content.Trim().Length > MaxContentLength)
-            return BadRequest(new { message = "الرد طويل جداً (الحد 2000 حرف)" });
+        if (content.Length > MaxContentLength)
+            return BadRequest(new { message = $"الرد طويل جداً (الحد {MaxContentLength} حرف)" });
 
         var root = await FindRootAsync(id);
         if (root == null)
@@ -223,33 +444,25 @@ public class MessagesController : ControllerBase
         if (!await IsStaffParticipantAsync(root))
             return Forbid();
 
-        var parentUserId = root.RecipientType == MessageRecipientType.Parent ? root.RecipientUserId : root.SenderUserId;
-        if (parentUserId == null)
-            return BadRequest(new { message = "تعذر تحديد ولي الأمر في هذه المحادثة" });
+        var familyUserId = root.RecipientType == MessageRecipientType.Parent ? root.RecipientUserId : root.SenderUserId;
+        if (familyUserId == null)
+            return BadRequest(new { message = "تعذر تحديد الطرف الآخر في هذه المحادثة" });
 
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         _context.Messages.Add(new Message
         {
-            SenderUserId = userId,
+            SenderUserId = CurrentUserId,
             RecipientType = MessageRecipientType.Parent,
-            RecipientUserId = parentUserId,
+            RecipientUserId = familyUserId,
             ParentMessageId = root.Id,
-            Content = request.Content.Trim()
+            Content = content
         });
 
         // الرد يعني قراءة ما وصل في المحادثة
-        var addressedToMe = await StaffAddressFilterAsync();
-        var unread = await _context.Messages
-            .Where(m => (m.Id == root.Id || m.ParentMessageId == root.Id) && !m.IsRead)
-            .Where(addressedToMe)
-            .ToListAsync();
-        foreach (var m in unread) m.IsRead = true;
-
+        await MarkConversationReadAsync(root.Id);
         await _context.SaveChangesAsync();
-        await _notifications.NotifyUsersAsync(new[] { parentUserId.Value },
-            NoorPlatform.Api.Services.NotificationKinds.MessageReply,
-            "رد جديد على رسالتك", request.Content.Trim(), "messages");
-        return Ok(new { message = "تم إرسال الرد إلى ولي الأمر" });
+        await _notifications.NotifyUsersAsync(new[] { familyUserId.Value }, NotificationKinds.MessageReply,
+            "رد جديد على رسالتك", content, "messages");
+        return Ok(new { message = "تم إرسال الرد" });
     }
 
     // POST /api/messages/to-parent — المحفّظ/الإدارة يبدأ رسالة جديدة لولي أمر
@@ -257,29 +470,29 @@ public class MessagesController : ControllerBase
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> SendToParent([FromBody] SendToParentRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Content))
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (content.Length == 0)
             return BadRequest(new { message = "نص الرسالة مطلوب" });
-        if (request.Content.Trim().Length > MaxContentLength)
-            return BadRequest(new { message = "الرسالة طويلة جداً (الحد 2000 حرف)" });
+        if (content.Length > MaxContentLength)
+            return BadRequest(new { message = $"الرسالة طويلة جداً (الحد {MaxContentLength} حرف)" });
 
         var allowed = await ParentRecipientsQuery().AnyAsync(p => p.UserId == request.ParentUserId);
         if (!allowed)
             return BadRequest(new { message = "ولي الأمر غير موجود أو ليس من أولياء أمور طلابك" });
 
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var userId = CurrentUserId;
         var message = new Message
         {
             SenderUserId = userId,
             RecipientType = MessageRecipientType.Parent,
             RecipientUserId = request.ParentUserId,
-            Content = request.Content.Trim()
+            Content = content
         };
         _context.Messages.Add(message);
         await _context.SaveChangesAsync();
 
-        var senderName = await _context.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync() ?? "المركز";
-        await _notifications.NotifyUsersAsync(new[] { request.ParentUserId },
-            NoorPlatform.Api.Services.NotificationKinds.Message,
+        var senderName = await UserNameAsync(userId) ?? "المركز";
+        await _notifications.NotifyUsersAsync(new[] { request.ParentUserId }, NotificationKinds.Message,
             $"رسالة جديدة من {senderName}", message.Content, "messages");
         return Ok(new { message = "تم إرسال الرسالة إلى ولي الأمر", messageId = message.Id });
     }
@@ -301,97 +514,138 @@ public class MessagesController : ControllerBase
         return Ok(parents);
     }
 
-    // GET /api/messages/threads — محادثات ولي الأمر: ما أرسله وما بدأه المحفّظ/الإدارة معه، مع كل الردود
-    [HttpGet("threads")]
-    [Authorize(Roles = "Parent")]
-    public async Task<IActionResult> GetParentThreads()
-    {
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var threads = await _context.Messages
-            .Where(m => m.ParentMessageId == null && (m.SenderUserId == userId || m.RecipientUserId == userId))
-            .OrderByDescending(m => _context.Messages.Where(r => r.ParentMessageId == m.Id).Max(r => (DateTime?)r.CreatedAt) ?? m.CreatedAt)
-            .Select(m => new
-            {
-                m.Id,
-                m.Content,
-                m.CreatedAt,
-                Direction = m.SenderUserId == userId ? "out" : "in",
-                CounterpartName = m.SenderUserId == userId
-                    ? (m.RecipientType == MessageRecipientType.Admin
-                        ? "إدارة المركز"
-                        : (m.RecipientTeacher != null ? m.RecipientTeacher.User.FullName : "—"))
-                    : m.SenderUser.FullName,
-                HasUnread = (m.RecipientUserId == userId && !m.IsRead) ||
-                    _context.Messages.Any(r => r.ParentMessageId == m.Id && r.RecipientUserId == userId && !r.IsRead),
-                Replies = _context.Messages
-                    .Where(r => r.ParentMessageId == m.Id)
-                    .OrderBy(r => r.CreatedAt)
-                    .Select(r => new { r.Id, r.Content, r.CreatedAt, SenderName = r.SenderUser.FullName, IsMine = r.SenderUserId == userId })
-                    .ToList()
-            })
-            .ToListAsync();
+    // ═══════════════════════════ مساعدات ═══════════════════════════
 
-        // فتح المحادثات يعني قراءة ما وصل لولي الأمر
-        var unread = await _context.Messages.Where(m => m.RecipientUserId == userId && !m.IsRead).ToListAsync();
-        if (unread.Count > 0)
-        {
-            foreach (var m in unread) m.IsRead = true;
-            await _context.SaveChangesAsync();
-        }
-        return Ok(threads);
+    private sealed record FamilyStudent(int Id, string FullName, int? CircleTeacherId, List<int> ExtraTeacherIds);
+
+    /// <summary>الأسرة المرسِلة: ولي الأمر مع أبنائه، أو الطالب نفسه، ومحفّظو حلقاتهم.</summary>
+    private sealed record FamilyContext(int UserId, List<FamilyStudent> Students)
+    {
+        public HashSet<int> TeacherIds { get; } = Students
+            .SelectMany(s => s.ExtraTeacherIds.Append(s.CircleTeacherId ?? 0))
+            .Where(id => id > 0)
+            .ToHashSet();
     }
 
-    // POST /api/messages/{id}/parent-reply — رد ولي الأمر داخل محادثة (يُوجَّه تلقائياً للطرف الآخر)
-    [HttpPost("{id}/parent-reply")]
-    [Authorize(Roles = "Parent")]
-    public async Task<IActionResult> ParentReply(int id, [FromBody] ReplyMessageRequest request)
+    private async Task<FamilyContext?> GetFamilyAsync()
     {
-        if (string.IsNullOrWhiteSpace(request.Content))
-            return BadRequest(new { message = "نص الرد مطلوب" });
-        if (request.Content.Trim().Length > MaxContentLength)
-            return BadRequest(new { message = "الرد طويل جداً (الحد 2000 حرف)" });
-
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var root = await FindRootAsync(id);
-        if (root == null || (root.SenderUserId != userId && root.RecipientUserId != userId))
-            return NotFound(new { message = "الرسالة غير موجودة" });
-
-        // الطرف الآخر: مستلم رسالة ولي الأمر الأصلية، أو مُرسِل الرسالة التي بدأها المحفّظ/الإدارة
-        MessageRecipientType recipientType;
-        int? recipientTeacherId;
-        if (root.SenderUserId == userId)
+        var userId = CurrentUserId;
+        IQueryable<Student> students;
+        if (User.IsInRole("Parent"))
         {
-            recipientType = root.RecipientType;
-            recipientTeacherId = root.RecipientTeacherId;
+            if (!await _context.Parents.AnyAsync(p => p.UserId == userId))
+                return null;
+            students = _context.Students.Where(s => s.Parent != null && s.Parent.UserId == userId);
         }
         else
         {
-            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == root.SenderUserId);
-            recipientType = teacher != null ? MessageRecipientType.Teacher : MessageRecipientType.Admin;
-            recipientTeacherId = teacher?.Id;
+            students = _context.Students.Where(s => s.UserId == userId);
         }
 
-        var reply = new Message
-        {
-            SenderUserId = userId,
-            RecipientType = recipientType,
-            RecipientTeacherId = recipientTeacherId,
-            ParentMessageId = root.Id,
-            Content = request.Content.Trim()
-        };
-        _context.Messages.Add(reply);
-        await _context.SaveChangesAsync();
+        var raw = await students.AsNoTracking()
+            .OrderBy(s => s.User.FullName)
+            .Select(s => new
+            {
+                s.Id,
+                s.User.FullName,
+                CircleTeacherId = s.Circle != null ? s.Circle.TeacherId : null,
+                ExtraTeacherIds = s.ExtraEnrollments.Where(e => e.Circle.TeacherId != null).Select(e => e.Circle.TeacherId!.Value).ToList()
+            })
+            .ToListAsync();
+        var rows = raw.Select(s => new FamilyStudent(s.Id, s.FullName, s.CircleTeacherId, s.ExtraTeacherIds)).ToList();
 
-        var recipients = recipientTeacherId.HasValue
-            ? await _context.Teachers.Where(t => t.Id == recipientTeacherId.Value).Select(t => t.UserId).ToListAsync()
-            : await _context.Users.AsNoTracking().Where(u => u.Role == UserRole.Admin && u.IsActive).Select(u => u.Id).ToListAsync();
-        var senderName = await _context.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync() ?? "ولي أمر";
-        await _notifications.NotifyUsersAsync(recipients, NoorPlatform.Api.Services.NotificationKinds.Message,
-            $"رد جديد من {senderName}", reply.Content, "messages");
-        return Ok(new { message = "تم إرسال الرد" });
+        if (rows.Count == 0 && User.IsInRole("Student"))
+            return null;
+        return new FamilyContext(userId, rows);
     }
 
-    private const int MaxContentLength = 2000;
+    private async Task<List<TeacherOption>> TeachersOfAsync(FamilyContext family)
+    {
+        var ids = family.TeacherIds.ToList();
+        return await _context.Teachers.AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .OrderBy(t => t.User.FullName)
+            .Select(t => new TeacherOption(t.Id, t.User.FullName))
+            .ToListAsync();
+    }
+
+    private sealed record TeacherOption(int Id, string FullName);
+
+    /// <summary>يتحقق من طلب الإذن ويملأ حقوله. يعيد نتيجة خطأ أو null عند النجاح.</summary>
+    private async Task<IActionResult?> ApplyLeaveRequestAsync(Message message, SendMessageRequest request, FamilyContext family)
+    {
+        var studentId = request.StudentId ?? (family.Students.Count == 1 ? family.Students[0].Id : (int?)null);
+        if (studentId == null)
+            return BadRequest(new { message = "اختر الابن الذي تطلب له الإذن" });
+        if (family.Students.All(s => s.Id != studentId))
+            return StatusCode(403, new { message = "لا يمكنك طلب إذن لهذا الطالب" });
+
+        if (request.LeaveDate == null)
+            return BadRequest(new { message = "حدد يوم الإذن" });
+        var date = request.LeaveDate.Value.Date;
+        var today = LibyaTime.Today;
+        if (date < today.AddDays(-LeaveMaxDaysBack) || date > today.AddDays(LeaveMaxDaysAhead))
+            return BadRequest(new { message = $"يوم الإذن يجب أن يكون خلال {LeaveMaxDaysBack} أيام مضت أو {LeaveMaxDaysAhead} يوماً قادمة" });
+
+        var duplicate = await _context.Messages.AnyAsync(m =>
+            m.Kind == MessageKind.LeaveRequest && m.StudentId == studentId && m.LeaveDate == date &&
+            m.LeaveStatus != LeaveRequestStatus.Rejected);
+        if (duplicate)
+            return Conflict(new { message = "يوجد طلب إذن لهذا اليوم مسبقاً" });
+
+        message.Kind = MessageKind.LeaveRequest;
+        message.StudentId = studentId;
+        message.LeaveDate = date;
+        message.LeaveStatus = LeaveRequestStatus.Pending;
+        return null;
+    }
+
+    private static string? LeaveSummary(Message message, FamilyContext family)
+    {
+        if (message.Kind != MessageKind.LeaveRequest || message.LeaveDate == null) return null;
+        var name = family.Students.FirstOrDefault(s => s.Id == message.StudentId)?.FullName ?? "الطالب";
+        return $"إذن لـ{name} يوم {ArabicDate.Format(message.LeaveDate.Value)}: {message.Content}";
+    }
+
+    /// <summary>
+    /// يسجّل «غائب بإذن» في الحضور الرئيسي لذلك اليوم. لا يغيّر سجلاً يثبت أن الطالب حضر فعلاً.
+    /// يعيد جملة توضيحية تُلحق برد الموافقة عند الحاجة.
+    /// </summary>
+    private async Task<string> RecordExcusedAbsenceAsync(Student student, DateTime date, string reason)
+    {
+        var next = date.AddDays(1);
+        var record = await _context.Attendances
+            .Where(a => a.StudentId == student.Id && a.Date >= date && a.Date < next &&
+                        (a.CircleId == null || !a.Circle!.IsExtra))
+            .FirstOrDefaultAsync();
+
+        if (record is { Status: AttendanceStatus.Present or AttendanceStatus.Late })
+            return " (سُجّل حضوره في ذلك اليوم، فبقي سجل الحضور كما هو)";
+
+        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var points = PointsLedger.ForAttendance(AttendanceStatus.ExcusedAbsence, settings);
+        var note = reason.Length > 200 ? "إذن: " + reason[..197] + "…" : "إذن: " + reason;
+
+        if (record == null)
+        {
+            _context.Attendances.Add(new Attendance
+            {
+                StudentId = student.Id,
+                Date = date,
+                CircleId = student.CircleId,
+                Status = AttendanceStatus.ExcusedAbsence,
+                Note = note,
+                PointsAwarded = PointsLedger.Apply(student, 0, points)
+            });
+        }
+        else
+        {
+            record.Status = AttendanceStatus.ExcusedAbsence;
+            record.Note = note;
+            record.PointsAwarded = PointsLedger.Apply(student, record.PointsAwarded, points);
+        }
+        return string.Empty;
+    }
 
     /// <summary>أول رسالة في المحادثة (الردود تُربط دائماً بالرسالة الأصلية).</summary>
     private async Task<Message?> FindRootAsync(int id)
@@ -405,7 +659,7 @@ public class MessagesController : ControllerBase
     /// <summary>المحفّظ/المشرف طرف في المحادثة: موجهة إليه، أو بدأها هو (أو أي مشرف لصندوق الإدارة).</summary>
     private async Task<bool> IsStaffParticipantAsync(Message root)
     {
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var userId = CurrentUserId;
         if (User.IsInRole("Admin"))
         {
             if (root.RecipientType == MessageRecipientType.Admin) return true;
@@ -423,36 +677,36 @@ public class MessagesController : ControllerBase
     {
         if (User.IsInRole("Admin"))
             return m => m.RecipientType == MessageRecipientType.Admin;
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var userId = CurrentUserId;
         var teacherId = await _context.Teachers.Where(t => t.UserId == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
         return m => m.RecipientType == MessageRecipientType.Teacher && m.RecipientTeacherId == teacherId;
     }
+
+    private async Task MarkConversationReadAsync(int rootId)
+    {
+        var addressedToMe = await StaffAddressFilterAsync();
+        var unread = await _context.Messages
+            .Where(m => (m.Id == rootId || m.ParentMessageId == rootId) && !m.IsRead)
+            .Where(addressedToMe)
+            .ToListAsync();
+        foreach (var m in unread) m.IsRead = true;
+    }
+
+    /// <summary>من يُبلَّغ برسالة الأسرة: المحفّظ المحدد أو جميع المشرفين النشطين.</summary>
+    private async Task<List<int>> StaffRecipientsAsync(int? teacherId) => teacherId.HasValue
+        ? await _context.Teachers.Where(t => t.Id == teacherId.Value).Select(t => t.UserId).ToListAsync()
+        : await _context.Users.AsNoTracking().Where(u => u.Role == UserRole.Admin && u.IsActive).Select(u => u.Id).ToListAsync();
+
+    private Task<string?> UserNameAsync(int userId) =>
+        _context.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync();
 
     /// <summary>أولياء الأمور المسموح مراسلتهم: كلهم للإدارة، وأولياء طلاب حلقاته (الرسمية والإضافية) للمحفّظ.</summary>
     private IQueryable<Parent> ParentRecipientsQuery()
     {
         if (User.IsInRole("Admin"))
             return _context.Parents.Where(p => p.User.IsActive);
-        var students = NoorPlatform.Api.Security.StudentQueryHelper.ScopeForUser(_context, User);
+        var students = StudentQueryHelper.ScopeForUser(_context, User);
         return _context.Parents.Where(p => p.User.IsActive && students.Any(s => s.ParentId == p.Id));
-    }
-
-    // GET /api/messages/available-recipients — قائمة محفّظي أبناء ولي الأمر (لملء القائمة المنسدلة بالواجهة)
-    [HttpGet("available-recipients")]
-    [Authorize(Roles = "Parent")]
-    public async Task<IActionResult> GetAvailableRecipients()
-    {
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
-        var teachers = await _context.Parents
-            .Where(p => p.UserId == userId)
-            .SelectMany(p => p.Children)
-            .Where(c => c.Circle != null && c.Circle.Teacher != null)
-            .Select(c => new { c.Circle!.Teacher!.Id, c.Circle.Teacher.User.FullName })
-            .Distinct()
-            .ToListAsync();
-
-        return Ok(teachers);
     }
 }
 
@@ -460,16 +714,30 @@ public class SendMessageRequest
 {
     public string RecipientType { get; set; } = string.Empty; // "Teacher" | "Admin"
     public int? RecipientTeacherId { get; set; }
-    public string Content { get; set; } = string.Empty;
+    public string? Content { get; set; }
     public int? ParentMessageId { get; set; }
+
+    /// <summary>"General" (الافتراضي) أو "LeaveRequest".</summary>
+    public string? Kind { get; set; }
+    public int? StudentId { get; set; }
+    public DateTime? LeaveDate { get; set; }
+
+    public bool IsLeaveRequest => string.Equals(Kind, nameof(MessageKind.LeaveRequest), StringComparison.OrdinalIgnoreCase);
 }
+
 public class ReplyMessageRequest
 {
-    public string Content { get; set; } = string.Empty;
+    public string? Content { get; set; }
 }
 
 public class SendToParentRequest
 {
     public int ParentUserId { get; set; }
-    public string Content { get; set; } = string.Empty;
+    public string? Content { get; set; }
+}
+
+public class LeaveDecisionRequest
+{
+    public bool Approve { get; set; }
+    public string? Note { get; set; }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NoorPlatform.Api.Security;
+using NoorPlatform.Api.Services;
 using NoorPlatform.Core.Entities;
 using NoorPlatform.Core.Services;
 using NoorPlatform.Infrastructure.Data;
@@ -15,10 +16,12 @@ namespace NoorPlatform.Api.Controllers;
 public class PedagogicalController : ControllerBase
 {
     private readonly NoorDbContext _context;
+    private readonly InAppNotificationService _notifications;
 
-    public PedagogicalController(NoorDbContext context)
+    public PedagogicalController(NoorDbContext context, InAppNotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     // ════════════════════════════════════════════════════════
@@ -96,7 +99,7 @@ public class PedagogicalController : ControllerBase
             });
         }
 
-        var student = await _context.Students.FirstAsync(s => s.Id == request.StudentId);
+        var student = await _context.Students.Include(s => s.User).FirstAsync(s => s.Id == request.StudentId);
         var record = new MatnRecord
         {
             StudentId = request.StudentId,
@@ -112,6 +115,9 @@ public class PedagogicalController : ControllerBase
         record.PointsAwarded = PointsLedger.Apply(student, 0, PointsLedger.ForMatn(type, record.Evaluation, settings));
         _context.MatnRecords.Add(record);
         await _context.SaveChangesAsync();
+
+        var (title, body) = SessionNotificationText.ForMatn(student.User.FullName, record);
+        await _notifications.NotifyStudentAndGuardianAsync(student.Id, NotificationKinds.Hifz, title, body, "memorization");
 
         return Ok(new { message = "تم تسجيل المتن بنجاح", id = record.Id, pointsAwarded = record.PointsAwarded });
     }

@@ -38,6 +38,7 @@ public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public DbSet<ParentHomeFeedback> ParentHomeFeedbacks => Set<ParentHomeFeedback>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<MonthlyParentReport> MonthlyParentReports => Set<MonthlyParentReport>();
+    public DbSet<WeeklyStarAward> WeeklyStarAwards => Set<WeeklyStarAward>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -197,6 +198,29 @@ public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
         modelBuilder.Entity<Message>()
             .HasIndex(m => m.CreatedAt)
             .HasDatabaseName("IX_Message_CreatedAt");
+
+        // طلب الإذن: يبقى الطلب في السجل حتى لو أُرشف الطالب لاحقاً
+        modelBuilder.Entity<Message>()
+            .HasOne(m => m.Student)
+            .WithMany()
+            .HasForeignKey(m => m.StudentId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<Message>().Property(m => m.Kind).HasConversion<string>().HasMaxLength(20).HasDefaultValue(MessageKind.General);
+        modelBuilder.Entity<Message>().Property(m => m.LeaveStatus).HasConversion<string>().HasMaxLength(20);
+
+        // نجم الحلقة: مكافأة واحدة لكل حلقة في كل أسبوع
+        modelBuilder.Entity<WeeklyStarAward>(e =>
+        {
+            e.Property(a => a.Reward).HasMaxLength(200);
+            e.HasIndex(a => new { a.CircleId, a.WeekStart }).IsUnique().HasDatabaseName("UX_WeeklyStarAward_Circle_Week");
+            e.HasIndex(a => a.StudentId).HasDatabaseName("IX_WeeklyStarAward_Student");
+            // تكريم الطالب المؤرشف يختفي معه، كبقية سجلاته
+            e.HasQueryFilter(a => !a.Student.IsDeleted);
+            e.HasOne(a => a.Circle).WithMany().HasForeignKey(a => a.CircleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(a => a.Student).WithMany().HasForeignKey(a => a.StudentId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(a => a.AwardedByUser).WithMany().HasForeignKey(a => a.AwardedByUserId).OnDelete(DeleteBehavior.NoAction);
+        });
 
         // ─────────────────────────────────────────────
         // Indexes — لتسريع الاستعلامات الشائعة

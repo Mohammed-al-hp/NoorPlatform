@@ -4,7 +4,20 @@ public enum MessageRecipientType
 {
     Teacher,    // موجهة لمحفّظ محدد
     Admin,      // موجهة للإدارة
-    Parent      // رد من المحفّظ/الإدارة إلى ولي الأمر
+    Parent      // موجهة للأسرة: ولي الأمر أو الطالب (RecipientUserId)
+}
+
+public enum MessageKind
+{
+    General,
+    LeaveRequest
+}
+
+public enum LeaveRequestStatus
+{
+    Pending,
+    Approved,
+    Rejected
 }
 
 public class Message
@@ -20,7 +33,7 @@ public class Message
     public int? RecipientTeacherId { get; set; }
     public Teacher? RecipientTeacher { get; set; }
 
-    // فقط لو RecipientType == Parent (رد على رسالة ولي الأمر)
+    // فقط لو RecipientType == Parent (رسالة أو رد موجّه لولي الأمر أو الطالب)
     public int? RecipientUserId { get; set; }
     public User? RecipientUser { get; set; }
 
@@ -31,4 +44,12 @@ public class Message
     // للردود (Thread بسيط)
     public int? ParentMessageId { get; set; }
     public Message? ParentMessage { get; set; }
+
+    // طلب الإذن: رسالة أصلية يرسلها ولي الأمر أو الطالب عن طالب محدد ليوم محدد
+    public MessageKind Kind { get; set; } = MessageKind.General;
+    public int? StudentId { get; set; }
+    public Student? Student { get; set; }
+    public DateTime? LeaveDate { get; set; }
+    public LeaveRequestStatus? LeaveStatus { get; set; }
+    public DateTime? LeaveDecidedAt { get; set; }
 }

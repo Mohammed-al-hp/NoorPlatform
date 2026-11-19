@@ -212,10 +212,8 @@ public class HifzController : ControllerBase
             ? lastRecord.SurahName
             : lastRecord.ToSurahName;
 
-        // استخراج آخر رقم آية من نص Verses (مثال: "17-30" → 30، أو "20" → 20)
-        var lastVerseNumber = ExtractLastVerseNumber(lastRecord.Verses);
-        // الحفظ الجديد يتحرك نحو أول المصحف (الفاتحة)، والمراجعة التسلسلية نحو آخره (الناس)
-        var (suggestedSurah, nextVerse) = GetSuggestedStart(effectiveSurah, lastVerseNumber, moveForward: isSequentialRevision);
+        var lastVerseNumber = NextLesson.LastVerse(lastRecord.Verses);
+        var (suggestedSurah, nextVerse) = NextLesson.Suggest(effectiveSurah, lastVerseNumber, moveForward: isSequentialRevision);
 
         return Ok(new
         {
@@ -226,46 +224,6 @@ public class HifzController : ControllerBase
             nextVerse,                         // الآية المقترحة لبدء الجلسة القادمة
             lastSessionDate = lastRecord.Date.ToString("yyyy-MM-dd")
         });
-    }
-    // بيانات عدد آيات كل سورة (114 سورة) — لحساب الانتقال التلقائي بين السور
-    // عدد آيات كل سورة بالعدّ المدني الأول (رواية قالون) — من الفهرس الموحّد
-    private static readonly (string Name, int VerseCount)[] SurahsData =
-        QuranIndex.Surahs.Select(s => (s.Name, s.VerseCount)).ToArray();
-
-    /// <summary>
-    /// يحسب موضع البداية المقترح للجلسة القادمة: لو آخر آية مسجلة هي آخر آية بالسورة،
-    /// ينتقل تلقائيًا لأول آية بالسورة التالية. غير ذلك يرجّع نفس السورة والآية + 1.
-    /// </summary>
-    private static (string SurahName, int NextVerse) GetSuggestedStart(string currentSurah, int lastVerse, bool moveForward = true)
-    {
-        var idx = Array.FindIndex(SurahsData, s => s.Name == currentSurah);
-        if (idx < 0)
-            return (currentSurah, lastVerse + 1); // سورة غير معروفة بالجدول — نُبقي السلوك القديم
-
-        var totalVerses = SurahsData[idx].VerseCount;
-
-        if (lastVerse >= totalVerses)
-        {
-            var nextIdx = moveForward ? idx + 1 : idx - 1;
-
-            if (nextIdx >= 0 && nextIdx < SurahsData.Length)
-                return (SurahsData[nextIdx].Name, 1); // أول آية بالسورة التالية بنفس اتجاه الوضع
-
-            // لا يوجد بعدها شيء في هذا الاتجاه (الناس للأمام، أو الفاتحة للخلف)
-            return (currentSurah, lastVerse);
-        }
-
-        return (currentSurah, lastVerse + 1);
-    }
-    private static int ExtractLastVerseNumber(string verses)
-    {
-        if (string.IsNullOrWhiteSpace(verses)) return 0;
-        var parts = verses.Trim().Split('-');
-        if (parts.Length == 2 && int.TryParse(parts[1].Trim(), out var to))
-            return to;
-        if (int.TryParse(verses.Trim(), out var single))
-            return single;
-        return 0;
     }
 
     /// <summary>
@@ -439,12 +397,8 @@ public class HifzController : ControllerBase
 
         if (student != null)
         {
-            var kind = recordType == RecordType.Revision ? "مراجعة" : "تسميع";
-            var range = string.IsNullOrEmpty(record.Verses) ? "" : $" ({record.Verses})";
-            await _notifications.NotifyStudentAndGuardianAsync(student.Id, NotificationKinds.Hifz,
-                $"جلسة {kind} جديدة",
-                $"{student.User.FullName}: {kind} سورة {record.SurahName}{range} — التقييم: {record.Evaluation}",
-                "memorization");
+            var (title, body) = SessionNotificationText.ForHifz(student.User.FullName, record);
+            await _notifications.NotifyStudentAndGuardianAsync(student.Id, NotificationKinds.Hifz, title, body, "memorization");
         }
 
         return Ok(new
