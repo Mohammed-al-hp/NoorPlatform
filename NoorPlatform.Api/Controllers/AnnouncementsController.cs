@@ -52,7 +52,7 @@ public class AnnouncementsController : ControllerBase
             {
                 query = query.Where(a =>
                     (a.Target == AnnouncementTarget.All || a.Target == AnnouncementTarget.Parents) &&
-                    (a.TeacherId == null || _context.Students.Any(s => s.Parent != null && s.Parent.UserId == userId &&
+                    (a.TeacherId == null || _context.Students.Any(s => s.Parent != null && s.Parent.Id == userId &&
                         ((s.Circle != null && s.Circle.TeacherId == a.TeacherId) ||
                          s.ExtraEnrollments.Any(e => e.Circle.TeacherId == a.TeacherId)))));
             }

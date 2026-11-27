@@ -42,7 +42,7 @@ public class StudentsController : ControllerBase
             s.ParentPhone,
             s.GuardianName,
             s.ParentId,
-            parentName = s.Parent != null && s.Parent.User != null ? s.Parent.User.FullName : s.GuardianName,
+            parentName = s.Parent != null && s.Parent != null ? s.Parent.FullName : s.GuardianName,
             s.CircleId,
             circleName = s.Circle != null ? s.Circle.Name : "بدون حلقة",
             teacherName = s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.User != null ? s.Circle.Teacher.User.FullName : "—",
@@ -110,7 +110,7 @@ public class StudentsController : ControllerBase
         var student = await _context.Students.AsNoTracking()
             .Include(s => s.User)
             .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
-            .Include(s => s.Parent).ThenInclude(p => p!.User)
+            .Include(s => s.Parent)
             .Include(s => s.Attendances)
             .Include(s => s.HifzRecords)
             .AsSplitQuery()
@@ -130,7 +130,7 @@ public class StudentsController : ControllerBase
             circleId = student.CircleId,
             parentName = !string.IsNullOrWhiteSpace(student.GuardianName)
                 ? student.GuardianName
-                : student.Parent?.User?.FullName ?? "—",
+                : student.Parent?.FullName ?? "—",
             parentPhone = student.ParentPhone,
             guardianRelationship = student.GuardianRelationship?.ToString(),
             dateOfBirth = student.DateOfBirth?.ToString("yyyy-MM-dd"),
@@ -170,7 +170,7 @@ public class StudentsController : ControllerBase
                 return BadRequest(new { message = "الاسم الثلاثي وتاريخ الميلاد وتاريخ التسجيل مطلوبة" });
 
             var parentId = request.ParentId!.Value;
-            var parentExists = await _context.Parents.AnyAsync(p => p.Id == parentId && !p.IsDeleted);
+            var parentExists = await _context.Parents.AnyAsync(p => p.Id == parentId && !p.IsArchived);
             if (!parentExists)
                 return BadRequest(new { message = "ولي الأمر المحدد غير موجود" });
         }
@@ -208,7 +208,7 @@ public class StudentsController : ControllerBase
         if (!request.IgnoreArchivedMatch)
         {
             var parentPhoneForMatch = linkingExistingParent
-                ? await _context.Parents.Where(p => p.Id == request.ParentId!.Value).Select(p => p.Phone).FirstOrDefaultAsync()
+                ? await _context.Parents.Where(p => p.Id == request.ParentId!.Value).Select(p => p.PhoneNumber).FirstOrDefaultAsync()
                 : request.ParentPhone;
             var archived = await _restoration.FindArchivedMatchAsync(request.Phone, request.FullName, parentPhoneForMatch);
             if (archived != null)
@@ -228,11 +228,11 @@ public class StudentsController : ControllerBase
         if (err != null)
             return BadRequest(new { message = err });
 
-        Parent? parent = null;
+        User? parent = null;
         string? parentTempPassword = null;
         if (linkingExistingParent)
         {
-            parent = await _context.Parents.Include(p => p.User).FirstOrDefaultAsync(p => p.Id == request.ParentId!.Value);
+            parent = await _context.Parents.FirstOrDefaultAsync(p => p.Id == request.ParentId!.Value);
         }
         else if (!string.IsNullOrWhiteSpace(request.ParentPhone))
         {
@@ -259,8 +259,8 @@ public class StudentsController : ControllerBase
             
             Level = StudentLevels.Beginner, // يُحسب تلقائياً من الأجزاء المحفوظة عند تسجيل جلسات التسميع
             CircleId = request.CircleId,
-            ParentPhone = linkingExistingParent ? (parent?.Phone ?? string.Empty) : AccountProvisioningService.NormalizePhone(request.ParentPhone),
-            GuardianName = linkingExistingParent ? (parent?.User?.FullName ?? string.Empty) : request.GuardianName.Trim(),
+            ParentPhone = linkingExistingParent ? (parent?.PhoneNumber ?? string.Empty) : AccountProvisioningService.NormalizePhone(request.ParentPhone),
+            GuardianName = linkingExistingParent ? (parent?.FullName ?? string.Empty) : request.GuardianName.Trim(),
             GuardianRelationship = relationship,
             DateOfBirth = request.DateOfBirth,
             RegistrationDate = request.RegistrationDate ?? LibyaTime.Today,
@@ -300,9 +300,9 @@ public class StudentsController : ControllerBase
             studentId = student.Id,
             userId = user.Id,
             parentCredentials = (parentTempPassword == null || parent == null) ? null : new AccountCredentialsDto(
-    parent.User.FullName,
-    parent.User.UserName!,
-    AccountProvisioningService.ToDisplayPhone(parent.User.UserName!),
+    parent.FullName,
+    parent.UserName!,
+    AccountProvisioningService.ToDisplayPhone(parent.UserName!),
     parentTempPassword,
     UserRole.Parent.ToString(),
     true),
@@ -354,11 +354,11 @@ public class StudentsController : ControllerBase
 
         await using var tx = await _context.Database.BeginTransactionAsync();
 
-        Parent? parent;
+        User? parent;
         string? parentTempPassword = null;
         if (linkingExistingParent)
         {
-            parent = await _context.Parents.Include(p => p.User).FirstOrDefaultAsync(p => p.Id == request.ParentId!.Value);
+            parent = await _context.Parents.FirstOrDefaultAsync(p => p.Id == request.ParentId!.Value);
         }
         else
         {
@@ -388,8 +388,8 @@ public class StudentsController : ControllerBase
         if (parent != null)
         {
             student.Parent = parent;
-            student.ParentPhone = parent.Phone;
-            student.GuardianName = linkingExistingParent ? parent.User.FullName : request.GuardianName.Trim();
+            student.ParentPhone = parent.PhoneNumber;
+            student.GuardianName = linkingExistingParent ? parent.FullName : request.GuardianName.Trim();
         }
 
         var (tempPassword, rErr) = await _restoration.ReactivateAsync(student, User.FindFirstValue(ClaimTypes.NameIdentifier));
@@ -416,9 +416,9 @@ public class StudentsController : ControllerBase
             studentId = student.Id,
             userId = student.UserId,
             parentCredentials = (parentTempPassword == null || parent == null) ? null : new AccountCredentialsDto(
-                parent.User.FullName,
-                parent.User.UserName!,
-                AccountProvisioningService.ToDisplayPhone(parent.User.UserName!),
+                parent.FullName,
+                parent.UserName!,
+                AccountProvisioningService.ToDisplayPhone(parent.UserName!),
                 parentTempPassword,
                 UserRole.Parent.ToString(),
                 true),

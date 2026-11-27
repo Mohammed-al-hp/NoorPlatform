@@ -65,7 +65,7 @@ public class MonthlyParentReportService
                 s.Id,
                 s.User.FullName,
                 s.ParentPhone,
-                ParentAccountPhone = s.Parent != null ? s.Parent.Phone : null,
+                ParentAccountPhone = s.Parent != null ? s.Parent.PhoneNumber : null,
                 CircleName = s.Circle != null ? s.Circle.Name : null,
                 TeacherName = s.Circle != null && s.Circle.Teacher != null ? s.Circle.Teacher.User.FullName : null,
                 s.Points

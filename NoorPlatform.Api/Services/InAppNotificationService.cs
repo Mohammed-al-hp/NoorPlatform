@@ -57,7 +57,7 @@ public class InAppNotificationService
     {
         var ids = await _db.Students.AsNoTracking()
             .Where(s => s.Id == studentId)
-            .Select(s => new { s.UserId, ParentUserId = s.Parent != null ? (int?)s.Parent.UserId : null })
+            .Select(s => new { s.UserId, ParentUserId = s.Parent != null ? (int?)s.Parent.Id : null })
             .FirstOrDefaultAsync();
         if (ids == null) return;
         var targets = new List<int>();
@@ -73,7 +73,7 @@ public class InAppNotificationService
         if (list.Count == 0) return;
         var rows = await _db.Students.AsNoTracking()
             .Where(s => list.Contains(s.Id) && s.Parent != null)
-            .Select(s => new { s.Id, s.Parent!.UserId, s.User.FullName })
+            .Select(s => new { s.Id, UserId = s.Parent!.Id, s.User.FullName })
             .ToListAsync();
         await SafeAsync(async () =>
         {
@@ -105,7 +105,7 @@ public class InAppNotificationService
             var studentUsers = a.Target is AnnouncementTarget.All or AnnouncementTarget.Students
                 ? await students.Select(s => s.UserId).ToListAsync() : new List<int>();
             var parentUsers = a.Target is AnnouncementTarget.All or AnnouncementTarget.Parents
-                ? await students.Where(s => s.Parent != null).Select(s => s.Parent!.UserId).ToListAsync() : new List<int>();
+                ? await students.Where(s => s.Parent != null).Select(s => s.Parent!.Id).ToListAsync() : new List<int>();
             ids = studentUsers.Concat(parentUsers).ToList();
         }
         else

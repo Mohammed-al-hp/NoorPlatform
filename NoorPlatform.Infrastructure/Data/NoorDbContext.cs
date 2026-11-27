@@ -18,7 +18,10 @@ public class NoorDbContext : IdentityUserContext<User, int>
 
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Teacher> Teachers => Set<Teacher>();
-    public DbSet<Parent> Parents => Set<Parent>();
+    /// <summary>أولياء الأمور غير المؤرشفين: حسابات بدور Parent (لا جدول مستقل لهم).</summary>
+    public IQueryable<User> Parents => Users.Where(u => u.Role == UserRole.Parent && !u.IsArchived);
+    /// <summary>كل أولياء الأمور بمن فيهم المؤرشفون.</summary>
+    public IQueryable<User> AllParents => Users.Where(u => u.Role == UserRole.Parent);
     public DbSet<Circle> Circles => Set<Circle>();
     public DbSet<Attendance> Attendances => Set<Attendance>();
     public DbSet<HifzRecord> HifzRecords => Set<HifzRecord>();
@@ -59,7 +62,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
 
         modelBuilder.Entity<Student>().HasQueryFilter(s => !s.IsDeleted);
         modelBuilder.Entity<Teacher>().HasQueryFilter(t => !t.IsDeleted);
-        modelBuilder.Entity<Parent>().HasQueryFilter(p => !p.IsDeleted);
         // ⚡ Performance Indexes
         modelBuilder.Entity<Student>()
             .HasIndex(s => s.ParentId)
@@ -124,12 +126,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasOne(t => t.User)
             .WithMany()
             .HasForeignKey(t => t.UserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<Parent>()
-            .HasOne(p => p.User)
-            .WithMany()
-            .HasForeignKey(p => p.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Circle>()

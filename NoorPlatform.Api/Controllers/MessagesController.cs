@@ -476,7 +476,7 @@ public class MessagesController : ControllerBase
         if (content.Length > MaxContentLength)
             return BadRequest(new { message = $"الرسالة طويلة جداً (الحد {MaxContentLength} حرف)" });
 
-        var allowed = await ParentRecipientsQuery().AnyAsync(p => p.UserId == request.ParentUserId);
+        var allowed = await ParentRecipientsQuery().AnyAsync(p => p.Id == request.ParentUserId);
         if (!allowed)
             return BadRequest(new { message = "ولي الأمر غير موجود أو ليس من أولياء أمور طلابك" });
 
@@ -503,11 +503,11 @@ public class MessagesController : ControllerBase
     public async Task<IActionResult> GetParentRecipients()
     {
         var parents = await ParentRecipientsQuery()
-            .OrderBy(p => p.User.FullName)
+            .OrderBy(p => p.FullName)
             .Select(p => new
             {
-                userId = p.UserId,
-                fullName = p.User.FullName,
+                userId = p.Id,
+                fullName = p.FullName,
                 children = p.Children.Select(c => c.User.FullName).ToList()
             })
             .ToListAsync();
@@ -533,9 +533,9 @@ public class MessagesController : ControllerBase
         IQueryable<Student> students;
         if (User.IsInRole("Parent"))
         {
-            if (!await _context.Parents.AnyAsync(p => p.UserId == userId))
+            if (!await _context.Parents.AnyAsync(p => p.Id == userId))
                 return null;
-            students = _context.Students.Where(s => s.Parent != null && s.Parent.UserId == userId);
+            students = _context.Students.Where(s => s.Parent != null && s.Parent.Id == userId);
         }
         else
         {
@@ -701,12 +701,12 @@ public class MessagesController : ControllerBase
         _context.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync();
 
     /// <summary>أولياء الأمور المسموح مراسلتهم: كلهم للإدارة، وأولياء طلاب حلقاته (الرسمية والإضافية) للمحفّظ.</summary>
-    private IQueryable<Parent> ParentRecipientsQuery()
+    private IQueryable<User> ParentRecipientsQuery()
     {
         if (User.IsInRole("Admin"))
-            return _context.Parents.Where(p => p.User.IsActive);
+            return _context.Parents.Where(p => p.IsActive);
         var students = StudentQueryHelper.ScopeForUser(_context, User);
-        return _context.Parents.Where(p => p.User.IsActive && students.Any(s => s.ParentId == p.Id));
+        return _context.Parents.Where(p => p.IsActive && students.Any(s => s.ParentId == p.Id));
     }
 }
 

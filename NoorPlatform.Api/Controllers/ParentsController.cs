@@ -36,7 +36,6 @@ public class ParentsController : ControllerBase
         pageSize = Math.Clamp(pageSize, 5, 100);
 
         var query = _context.Parents
-            .Include(p => p.User)
             .Include(p => p.Children).ThenInclude(c => c.User)
             .AsQueryable();
 
@@ -44,23 +43,23 @@ public class ParentsController : ControllerBase
         {
             var term = search.Trim();
             query = query.Where(p =>
-                p.User.FullName.Contains(term) ||
-                p.Phone.Contains(term) ||
-                p.User.UserName!.Contains(term));
+                p.FullName.Contains(term) ||
+                p.PhoneNumber.Contains(term) ||
+                p.UserName!.Contains(term));
         }
 
         var total = await query.CountAsync();
         var items = await query
-            .OrderBy(p => p.User.FullName)
+            .OrderBy(p => p.FullName)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(p => new
             {
                 p.Id,
-                p.UserId,
-                fullName = p.User.FullName,
-                phone = AccountProvisioningService.ToDisplayPhone(p.Phone),
-                accountPhone = AccountProvisioningService.ToDisplayPhone(p.User.UserName ?? p.Phone),
+                UserId = p.Id,
+                fullName = p.FullName,
+                phone = AccountProvisioningService.ToDisplayPhone(p.PhoneNumber),
+                accountPhone = AccountProvisioningService.ToDisplayPhone(p.UserName ?? p.PhoneNumber),
                 childrenCount = p.Children.Count(c => !c.IsDeleted),
                 children = p.Children.Where(c => !c.IsDeleted).Select(c => new
                 {
@@ -68,8 +67,8 @@ public class ParentsController : ControllerBase
                     fullName = c.User.FullName,
                     c.CircleId
                 }).ToList(),
-                p.User.IsActive,
-                p.User.MustChangePassword
+                p.IsActive,
+                p.MustChangePassword
             })
             .ToListAsync();
 
@@ -82,14 +81,14 @@ public class ParentsController : ControllerBase
     {
         var items = await _context.Parents
             .AsNoTracking()
-            .Where(p => !p.IsDeleted)
-            .OrderBy(p => p.User.FullName)
+            .Where(p => !p.IsArchived)
+            .OrderBy(p => p.FullName)
             .Select(p => new
             {
                 p.Id,
-                fullName = p.User.FullName,
-                phone = AccountProvisioningService.ToDisplayPhone(p.Phone),
-                accountPhone = AccountProvisioningService.ToDisplayPhone(p.User.UserName ?? p.Phone)
+                fullName = p.FullName,
+                phone = AccountProvisioningService.ToDisplayPhone(p.PhoneNumber),
+                accountPhone = AccountProvisioningService.ToDisplayPhone(p.UserName ?? p.PhoneNumber)
             })
             .ToListAsync();
         return Ok(items);
@@ -99,7 +98,6 @@ public class ParentsController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var parent = await _context.Parents
-            .Include(p => p.User)
             .Include(p => p.Children).ThenInclude(c => c.User)
             .Include(p => p.Children).ThenInclude(c => c.Circle)
             .FirstOrDefaultAsync(p => p.Id == id);
@@ -110,12 +108,12 @@ public class ParentsController : ControllerBase
         return Ok(new
         {
             parent.Id,
-            parent.UserId,
-            fullName = parent.User.FullName,
-            phone = AccountProvisioningService.ToDisplayPhone(parent.Phone),
-            accountPhone = AccountProvisioningService.ToDisplayPhone(parent.User.UserName ?? parent.Phone),
-            parent.User.IsActive,
-            parent.User.MustChangePassword,
+            UserId = parent.Id,
+            fullName = parent.FullName,
+            phone = AccountProvisioningService.ToDisplayPhone(parent.PhoneNumber),
+            accountPhone = AccountProvisioningService.ToDisplayPhone(parent.UserName ?? parent.PhoneNumber),
+            parent.IsActive,
+            parent.MustChangePassword,
             children = parent.Children.Where(c => !c.IsDeleted).Select(c => new
             {
                 c.Id,
@@ -140,7 +138,7 @@ public class ParentsController : ControllerBase
             return BadRequest(new { message = "تعذر إنشاء ولي الأمر" });
 
         if (!string.IsNullOrWhiteSpace(request.FullName))
-            parent.User.FullName = request.FullName.Trim();
+            parent.FullName = request.FullName.Trim();
 
         if (request.ChildStudentIds?.Count > 0)
         {
@@ -159,7 +157,7 @@ public class ParentsController : ControllerBase
             foreach (var s in students)
             {
                 s.Parent = parent;
-                s.ParentPhone = parent.Phone;
+                s.ParentPhone = parent.PhoneNumber;
             }
         }
 
@@ -172,8 +170,8 @@ public class ParentsController : ControllerBase
             parent.Id,
             credentials = tempPassword != null ? new AccountCredentialsDto(
                 request.FullName,
-                parent.User.UserName!,
-                AccountProvisioningService.ToDisplayPhone(parent.User.UserName!),
+                parent.UserName!,
+                AccountProvisioningService.ToDisplayPhone(parent.UserName!),
                 tempPassword,
                 UserRole.Parent.ToString(),
                 true) : null
@@ -184,7 +182,6 @@ public class ParentsController : ControllerBase
     public async Task<IActionResult> Update(int id, [FromBody] UpdateParentRequest request)
     {
         var parent = await _context.Parents
-            .Include(p => p.User)
             .Include(p => p.Children)
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -192,12 +189,12 @@ public class ParentsController : ControllerBase
             return NotFound(new { message = "ولي الأمر غير موجود" });
 
         if (!string.IsNullOrWhiteSpace(request.FullName))
-            parent.User.FullName = request.FullName.Trim();
+            parent.FullName = request.FullName.Trim();
 
         if (!string.IsNullOrWhiteSpace(request.Phone))
         {
             var normalized = AccountProvisioningService.NormalizePhone(request.Phone);
-            parent.Phone = normalized;
+            parent.PhoneNumber = normalized;
             foreach (var child in parent.Children)
                 child.ParentPhone = normalized;
         }
@@ -223,7 +220,7 @@ public class ParentsController : ControllerBase
             foreach (var s in linked)
             {
                 s.ParentId = parent.Id;
-                s.ParentPhone = parent.Phone;
+                s.ParentPhone = parent.PhoneNumber;
             }
         }
 
@@ -236,7 +233,6 @@ public class ParentsController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         var parent = await _context.Parents
-            .Include(p => p.User)
             .Include(p => p.Children)
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -249,9 +245,9 @@ public class ParentsController : ControllerBase
             child.ParentId = null;
 
         // ─── إصلاح: توحيد آلية الأرشفة (IsDeleted) + تعطيل الحساب وإبطال الجلسات ───
-        parent.IsDeleted = true;
-        parent.User.IsActive = false;
-        await _userManager.UpdateSecurityStampAsync(parent.User);
+        parent.IsArchived = true;
+        parent.IsActive = false;
+        await _userManager.UpdateSecurityStampAsync(parent);
 
         await _context.SaveChangesAsync();
 

@@ -9,7 +9,7 @@ public class Payment : FinancialTransaction
     public Student Student { get; set; } = null!;
 
     public int ParentId { get; set; }
-    public Parent Parent { get; set; } = null!;
+    public User Parent { get; set; } = null!; // حساب ولي الأمر
 
     public DateTime DueDate { get; set; }
     public DateTime? PaidDate { get; set; }

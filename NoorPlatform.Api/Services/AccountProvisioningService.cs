@@ -96,30 +96,29 @@ public class AccountProvisioningService
     /// البحث عن ولي أمر بالرقم أو إنشاء حساب جديد.
     /// تنبيه: لا يتم استدعاء SaveChangesAsync هنا - المُستدعي مسؤول عن الحفظ لتجنب Partial Commits.
     /// </summary>
-    public async Task<(Parent? Parent, string? TempPassword, string? Error)> EnsureParentAsync(string parentName, string parentPhone)
+    public async Task<(User? Parent, string? TempPassword, string? Error)> EnsureParentAsync(string parentName, string parentPhone)
     {
         var normalized = NormalizePhone(parentPhone);
         if (string.IsNullOrEmpty(normalized))
             return (null, null, null);
 
         // يشمل أولياء الأمور المؤرشفين: ولي الأمر العائد يُعاد تفعيله بدل إنشاء حساب مكرر
-        var existing = await _context.Parents
-            .IgnoreQueryFilters()
-            .Include(p => p.User)
-            .OrderBy(p => p.IsDeleted)
-            .FirstOrDefaultAsync(p => p.Phone == normalized || p.User.UserName == normalized);
+        var existing = await _context.Users
+            .Where(u => u.Role == UserRole.Parent)
+            .OrderBy(u => u.IsArchived)
+            .FirstOrDefaultAsync(u => u.PhoneNumber == normalized || u.UserName == normalized);
 
         if (existing != null)
         {
-            if (existing.IsDeleted || !existing.User.IsActive)
+            if (existing.IsArchived || !existing.IsActive)
             {
-                existing.IsDeleted = false;
-                existing.User.IsActive = true;
+                existing.IsArchived = false;
+                existing.IsActive = true;
                 _context.AuditLogs.Add(new AuditLog
                 {
                     UserId = "System",
                     Action = AuditAction.Update,
-                    EntityName = nameof(Parent),
+                    EntityName = "Parent",
                     EntityId = existing.Id.ToString(),
                     NewValues = "{\"Event\":\"ArchivedParentRestoredOnReRegistration\"}"
                 });
@@ -140,17 +139,8 @@ public class AccountProvisioningService
         if (err != null)
             return (null, null, err);
 
-        var parent = new Parent
-        {
-            UserId = parentUser.Id,
-            Phone = normalized,
-            User = parentUser
-        };
-        _context.Parents.Add(parent);
-
-        // إصلاح: إزالة SaveChangesAsync من هنا - المُستدعي يحفظ في Transaction واحدة
-        // لتجنب مشكلة Double Save / Partial Commits
-        return (parent, tempPassword, null);
+        // ولي الأمر هو حسابه نفسه (دور Parent)؛ لا صف إضافي في جدول آخر
+        return (parentUser, tempPassword, null);
     }
 }
 

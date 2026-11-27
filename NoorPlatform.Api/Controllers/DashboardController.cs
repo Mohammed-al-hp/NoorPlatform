@@ -345,7 +345,7 @@ public class DashboardController : ControllerBase
             .Include(p => p.Children).ThenInclude(c => c.Attendances)
             .Include(p => p.Children).ThenInclude(c => c.Circle).ThenInclude(ci => ci!.Teacher).ThenInclude(t => t!.User)
             .AsSplitQuery()
-            .FirstOrDefaultAsync(p => p.UserId == userId);
+            .FirstOrDefaultAsync(p => p.Id == userId);
 
         if (parent == null)
             return NotFound(new { message = "لم يُعثر على بيانات ولي الأمر" });

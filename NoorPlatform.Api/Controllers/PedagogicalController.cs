@@ -386,7 +386,7 @@ public class PedagogicalController : ControllerBase
         else
         {
             var parent = await _context.Parents.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.UserId == userId.Value);
+                .FirstOrDefaultAsync(p => p.Id == userId.Value);
             if (parent == null)
                 return NotFound(new { message = "لم يُعثر على بيانات ولي الأمر" });
 
@@ -1262,7 +1262,7 @@ public class PedagogicalController : ControllerBase
         else
         {
             var parent = await _context.Parents.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.UserId == userId.Value);
+                .FirstOrDefaultAsync(p => p.Id == userId.Value);
             if (parent == null)
                 return NotFound(new { message = "لم يُعثر على بيانات ولي الأمر" });
 

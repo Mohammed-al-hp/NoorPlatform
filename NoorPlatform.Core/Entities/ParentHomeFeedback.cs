@@ -14,7 +14,7 @@ public class ParentHomeFeedback : StudentEvaluation
 {
     public Student Student { get; set; } = null!;
     public int ParentId { get; set; }
-    public Parent Parent { get; set; } = null!;
+    public User Parent { get; set; } = null!; // حساب ولي الأمر
 
     /// <summary>بداية الأسبوع (عادة السبت أو الاثنين حسب إعداد المركز).</summary>
     public DateTime WeekStartDate { get; set; }

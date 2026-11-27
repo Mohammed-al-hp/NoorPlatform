@@ -139,7 +139,7 @@ public class UsersController : ControllerBase
             var hasProfile =
                 await _context.Students.IgnoreQueryFilters().AnyAsync(s => s.UserId == user.Id) ||
                 await _context.Teachers.IgnoreQueryFilters().AnyAsync(t => t.UserId == user.Id) ||
-                await _context.Parents.IgnoreQueryFilters().AnyAsync(p => p.UserId == user.Id);
+                await _context.AllParents.AnyAsync(p => p.Id == user.Id);
             if (hasProfile)
                 return BadRequest(new { message = "لا يمكن تغيير دور حساب مرتبط بملف طالب أو محفّظ أو ولي أمر. أنشئ حساباً جديداً بالدور المطلوب من الصفحة المختصة." });
 
@@ -189,12 +189,12 @@ public class UsersController : ControllerBase
         }
         else if (user.Role == UserRole.Parent)
         {
-            var parent = await _context.Parents.IgnoreQueryFilters()
+            var parent = await _context.AllParents
                 .Include(p => p.Children)
-                .FirstOrDefaultAsync(p => p.UserId == user.Id);
+                .FirstOrDefaultAsync(p => p.Id == user.Id);
             if (parent == null) return;
-            var previousParentPhone = parent.Phone;
-            parent.Phone = newPhone;
+            var previousParentPhone = parent.PhoneNumber;
+            parent.PhoneNumber = newPhone;
             foreach (var child in parent.Children.Where(c =>
                          string.IsNullOrWhiteSpace(c.ParentPhone) || c.ParentPhone == previousParentPhone || c.ParentPhone == oldPhone))
                 child.ParentPhone = newPhone;

@@ -107,15 +107,12 @@ public static class DbInitializer
         context.Teachers.Add(teacher);
         await context.SaveChangesAsync();
 
-        var parent = new Parent { UserId = parentUser.Id, Phone = "2189505551234" };
-        context.Parents.Add(parent);
-        await context.SaveChangesAsync();
 
         var circle = new Circle { Name = "حلقة الفجر", TeacherId = teacher.Id, Time = "يومياً بعد الفجر", Location = "قاعة A", Icon = "🌅" };
         context.Circles.Add(circle);
         await context.SaveChangesAsync();
 
-        var student = new Student { UserId = studentUser.Id, ParentId = parent.Id, CircleId = circle.Id, Level = "متقدم", Points = 150, Badges = "متميز,مبادر" };
+        var student = new Student { UserId = studentUser.Id, ParentId = parentUser.Id, CircleId = circle.Id, Level = "متقدم", Points = 150, Badges = "متميز,مبادر" };
         context.Students.Add(student);
         await context.SaveChangesAsync();
 
@@ -194,11 +191,6 @@ public static class DbInitializer
                 user.NormalizedUserName = target.ToUpperInvariant();
                 user.PhoneNumber = LibyanUserName.IsMatch(target) ? target : null;
                 taken.Add(target);
-                if (user.Role == UserRole.Parent && LibyanUserName.IsMatch(target))
-                {
-                    var parent = await context.Parents.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.UserId == user.Id);
-                    if (parent != null) parent.Phone = target;
-                }
                 context.AuditLogs.Add(new AuditLog
                 {
                     UserId = "System",

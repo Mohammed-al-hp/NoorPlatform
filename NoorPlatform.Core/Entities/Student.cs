@@ -7,7 +7,8 @@ public class Student
     public User User { get; set; } = null!;
     
     public int? ParentId { get; set; }
-    public Parent? Parent { get; set; }
+    /// <summary>حساب ولي الأمر (مستخدم بدور Parent).</summary>
+    public User? Parent { get; set; }
     
     public string Level { get; set; } = "مبتدئ"; 
     public int? CircleId { get; set; }

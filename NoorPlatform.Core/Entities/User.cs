@@ -45,6 +45,15 @@ public class User : IdentityUser<int>
     /// <summary>صلاحيات المشرف العادي (تُتجاهل للمدير العام).</summary>
     public AdminPermission AdminPermissions { get; set; } = AdminPermission.Default;
 
+    /// <summary>
+    /// أرشفة حساب المحفّظ أو ولي الأمر: يختفي من القوائم مع بقاء سجلاته، ويمكن استعادته.
+    /// (كانت عمود IsDeleted في جدولي Teachers وParents قبل دمجهما في جدول المستخدمين.)
+    /// </summary>
+    public bool IsArchived { get; set; }
+
+    /// <summary>أبناء ولي الأمر (للمستخدمين بدور Parent).</summary>
+    public List<Student> Children { get; set; } = new();
+
     public bool HasAdminPermission(AdminPermission permission) =>
         Role == UserRole.Admin && (IsSuperAdmin || (AdminPermissions & permission) == permission);
 }

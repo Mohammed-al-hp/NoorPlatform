@@ -48,7 +48,7 @@ public class NotificationsController : ControllerBase
     {
         var student = await _context.Students
             .Include(s => s.User)
-            .Include(s => s.Parent).ThenInclude(p => p!.User)
+            .Include(s => s.Parent)
             .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
             .FirstOrDefaultAsync(s => s.Id == request.StudentId);
 
@@ -204,7 +204,7 @@ public class NotificationsController : ControllerBase
     /// </summary>
     private static string? GuardianPhone(Student student) =>
         !string.IsNullOrWhiteSpace(student.ParentPhone) ? student.ParentPhone
-        : !string.IsNullOrWhiteSpace(student.Parent?.Phone) ? student.Parent!.Phone
+        : !string.IsNullOrWhiteSpace(student.Parent?.PhoneNumber) ? student.Parent!.PhoneNumber
         : null;
 
     private async Task<bool> SendWhatsAppMessage(string phone, string message)

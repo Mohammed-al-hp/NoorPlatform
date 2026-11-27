@@ -85,7 +85,7 @@ public class PaymentsController : ControllerBase
     public async Task<IActionResult> GetParentPayments()
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var parent = await _context.Parents.FirstOrDefaultAsync(p => p.UserId == userId);
+        var parent = await _context.Parents.FirstOrDefaultAsync(p => p.Id == userId);
         if (parent == null) return NotFound(new { message = "لم يُعثر على بيانات ولي الأمر" });
 
         var payments = await _context.Payments

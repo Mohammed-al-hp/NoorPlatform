@@ -49,7 +49,7 @@ public class StudentRestorationService
 
         return await archived
             .Where(s => s.User.FullName == name &&
-                        (s.ParentPhone == parent || (s.Parent != null && s.Parent.Phone == parent)))
+                        (s.ParentPhone == parent || (s.Parent != null && s.Parent.PhoneNumber == parent)))
             .OrderByDescending(s => s.Id)
             .FirstOrDefaultAsync();
     }

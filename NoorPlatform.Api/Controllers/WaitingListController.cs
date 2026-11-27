@@ -239,7 +239,7 @@ public class WaitingListController : ControllerBase
         if (err != null)
             return BadRequest(new { message = err });
 
-        Parent? parent = null;
+        User? parent = null;
         string? parentTempPassword = null;
         if (!string.IsNullOrWhiteSpace(entry.ParentPhone))
         {
@@ -284,9 +284,9 @@ public class WaitingListController : ControllerBase
             message = "تم تحويل الطالب وإنشاء الحساب بنجاح",
             studentId = student.Id,
             parentCredentials = (parentTempPassword == null || parent == null) ? null : new AccountCredentialsDto(
-    parent.User.FullName,
-    parent.User.UserName!,
-    AccountProvisioningService.ToDisplayPhone(parent.User.UserName!),
+    parent.FullName,
+    parent.UserName!,
+    AccountProvisioningService.ToDisplayPhone(parent.UserName!),
     parentTempPassword,
     UserRole.Parent.ToString(),
     true),
@@ -318,7 +318,7 @@ public class WaitingListController : ControllerBase
 
         await using var tx = await _context.Database.BeginTransactionAsync();
 
-        Parent? parent = null;
+        User? parent = null;
         string? parentTempPassword = null;
         if (!string.IsNullOrWhiteSpace(entry.ParentPhone))
         {
@@ -343,7 +343,7 @@ public class WaitingListController : ControllerBase
         if (parent != null)
         {
             student.Parent = parent;
-            student.ParentPhone = parent.Phone;
+            student.ParentPhone = parent.PhoneNumber;
             if (!string.IsNullOrWhiteSpace(entry.ParentName)) student.GuardianName = entry.ParentName.Trim();
         }
 
@@ -374,9 +374,9 @@ public class WaitingListController : ControllerBase
             restored = true,
             studentId = student.Id,
             parentCredentials = (parentTempPassword == null || parent == null) ? null : new AccountCredentialsDto(
-                parent.User.FullName,
-                parent.User.UserName!,
-                AccountProvisioningService.ToDisplayPhone(parent.User.UserName!),
+                parent.FullName,
+                parent.UserName!,
+                AccountProvisioningService.ToDisplayPhone(parent.UserName!),
                 parentTempPassword,
                 UserRole.Parent.ToString(),
                 true),

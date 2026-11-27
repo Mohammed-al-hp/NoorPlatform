@@ -29,7 +29,7 @@ public static class AuthorizationHelpers
         if (user.IsInRole("Parent"))
         {
             return await context.Students.AnyAsync(s =>
-                s.Id == studentId && s.Parent != null && s.Parent.UserId == userId);
+                s.Id == studentId && s.Parent != null && s.Parent.Id == userId);
         }
 
         // ─── تأكيد الحماية: المحفظ يرى فقط طلاب حلقته ───

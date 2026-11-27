@@ -199,7 +199,7 @@ namespace NoorPlatform.Api.Controllers
 
             if (User.IsInRole("Parent"))
                 return query.Where(l => l.CircleId == null || _context.Students.Any(s =>
-                    s.Parent != null && s.Parent.UserId == userId &&
+                    s.Parent != null && s.Parent.Id == userId &&
                     (s.CircleId == l.CircleId || s.ExtraEnrollments.Any(e => e.CircleId == l.CircleId))));
 
             return query.Where(_ => false);
