@@ -328,3 +328,66 @@ body.dark-mode .honesty-banner { background: var(--accent-gold-soft); color: var
     .pp-toolbar { padding: 10px 12px; }
     #page-memorization .pp-student-select { min-width: 0; max-width: none; width: 100%; }
 }
+
+/* ── 13) صفحة الحفظ: استغلال المساحة ── */
+#page-memorization .memorize-layout.pp-layout { grid-template-columns: minmax(0, 1fr) 400px; }
+@media (max-width: 1200px) { #page-memorization .memorize-layout.pp-layout { grid-template-columns: 1fr; } }
+
+/* قبل اختيار طالب: نظرة على تقدم الطلاب */
+.mem-overview-head {
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 12px; color: var(--text-muted); margin-bottom: 10px;
+}
+.mem-overview-head strong { color: var(--green); }
+.mem-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.mem-ov-card {
+    display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 14px; text-align: start; cursor: pointer;
+    background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text);
+    font: inherit; transition: border-color .15s, transform .15s;
+}
+.mem-ov-card:hover, .mem-ov-card:focus-visible { border-color: var(--green); transform: translateY(-1px); outline: none; }
+.mem-ov-avatar {
+    width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--green-light); color: var(--green); font-weight: 900; font-size: 16px;
+}
+.mem-ov-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mem-ov-main strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mem-ov-main small { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mem-ov-bar { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.mem-ov-bar i { display: block; height: 100%; border-radius: inherit; background: var(--gradient-gold, var(--gold)); }
+.mem-ov-pct { font-weight: 900; font-size: 14px; color: var(--green); font-variant-numeric: tabular-nums; }
+
+/* آخر جلسات التسميع: صف مضغوط لكل جلسة */
+#recentSessions { max-height: 560px; overflow-y: auto; padding-top: 6px; padding-bottom: 6px; }
+.rs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rs-item {
+    display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: "kind main grade" "kind main actions";
+    align-items: center; column-gap: 10px; row-gap: 4px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.rs-item:last-child { border-bottom: 0; }
+.rs-kind { grid-area: kind; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+.rs-kind.is-mem { background: var(--green-light); color: var(--green); }
+.rs-kind.is-rev { background: var(--gold-light); color: var(--gold); }
+.rs-main { grid-area: main; display: flex; flex-direction: column; min-width: 0; }
+.rs-main strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-main span { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-grade { grid-area: grade; justify-self: end; font-size: 11px; padding: 3px 10px; }
+.rs-actions { grid-area: actions; display: flex; gap: 4px; justify-self: end; }
+.rs-btn {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; cursor: pointer;
+    background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+}
+.rs-btn:hover { border-color: var(--green); color: var(--green); }
+.rs-btn.is-praise { color: var(--green); }
+.rs-btn.is-danger:hover { border-color: #ef4444; color: #ef4444; }
+
+/* التقييم الشهري: الفلاتر في صف واحد وشريط القرب من الهدف */
+.mr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.mr-title { flex: 1 1 320px; min-width: 0; }
+.mr-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mr-filters .filter-select { width: auto; min-width: 150px; }
+.mr-target { display: flex; flex-direction: column; gap: 4px; min-width: 90px; }
+.mr-bar { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; max-width: 120px; }
+.mr-bar i { display: block; height: 100%; border-radius: inherit; }

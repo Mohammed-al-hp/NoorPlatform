@@ -938,6 +938,43 @@
         }
     }
 
+    /**
+     * قبل اختيار طالب: نظرة على تقدم كل الطلاب (الأعلى حفظاً أولاً) بدل مساحة فارغة.
+     * الضغط على بطاقة يختار الطالب ويعرض خريطة سوره.
+     */
+    function renderStudentsOverview() {
+        const students = (window._students || []).slice()
+            .sort((a, b) => (b.progress ?? b.hifzProgress ?? 0) - (a.progress ?? a.hifzProgress ?? 0));
+        if (!students.length) return '<div class="mem-empty">لا يوجد طلاب بعد</div>';
+        const esc = U().escapeHtml;
+        const avg = Math.round(students.reduce((s, x) => s + (x.progress ?? x.hifzProgress ?? 0), 0) / students.length);
+        return `
+            <div class="mem-overview-head">
+                <span>${students.length} طالب · متوسط المحفوظ <strong>${avg}%</strong></span>
+                <span>اختر طالباً لعرض خريطة سوره</span>
+            </div>
+            <div class="mem-overview">${students.map(s => {
+                const p = Math.max(0, Math.min(100, Math.round(s.progress ?? s.hifzProgress ?? 0)));
+                return `
+                <button type="button" class="mem-ov-card" onclick="NoorHifz.selectStudent(${Number(s.id)})">
+                    <span class="mem-ov-avatar">${esc(String(s.fullName || '').trim().charAt(0))}</span>
+                    <span class="mem-ov-main">
+                        <strong title="${esc(s.fullName)}">${esc(s.fullName)}</strong>
+                        <small>${esc(s.level || '')}${s.circleName ? ' · ' + esc(s.circleName) : ''}</small>
+                        <span class="mem-ov-bar"><i style="width:${p}%"></i></span>
+                    </span>
+                    <span class="mem-ov-pct">${p}%</span>
+                </button>`;
+            }).join('')}</div>`;
+    }
+
+    function selectStudent(id) {
+        const sel = document.getElementById('memStudentFilter');
+        if (sel) sel.value = String(id);
+        filterStudentById(id);
+        document.getElementById('memProgressTitle')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function filterStudentById(studentId) {
         const id = parseInt(studentId, 10);
         const list = document.getElementById('surahList');
@@ -953,7 +990,7 @@
             if (pct) pct.textContent = '0%';
             if (fill) fill.style.width = '0%';
             if (badge) badge.textContent = '—';
-            if (list) list.innerHTML = '<div class="mem-empty">اختر طالباً من القائمة لعرض السور المحفوظة والمتبقية</div>';
+            if (list) list.innerHTML = renderStudentsOverview();
             if (plan) plan.innerHTML = '<p>تظهر هنا خطة مبسطة بعد اختيار الطالب حسب نسبة حفظه الحالية.</p>';
             return;
         }
@@ -1056,6 +1093,7 @@
         saveSession,
         populateMemorizationFilter,
         filterStudentById,
+        selectStudent,
         openHifzModalForStudent,
         onHifzCircleChange,
         changeStudent

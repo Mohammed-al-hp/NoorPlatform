@@ -59,6 +59,16 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    /** الناجحة / الهدف مع شريط صغير يوضح القرب من الهدف بنظرة. */
+    function targetCell(done, target) {
+        if (!target) return `${done} / —`;
+        const pct = Math.min(100, Math.round(done / target * 100));
+        return `<div class="mr-target">
+                    <span>${done} / ${target}</span>
+                    <span class="mr-bar"><i style="width:${pct}%;background:${scoreColor(pct / 10)}"></i></span>
+                </div>`;
+    }
+
     async function loadReport() {
         const monthInput = document.getElementById('monthlyRatingMonth');
         const tbody = document.getElementById('monthlyRatingBody');
@@ -86,7 +96,7 @@
                 return `<tr>
                     <td><strong>${esc(i.fullName)}</strong><div style="font-size:11px;color:var(--text-muted)">${esc(i.circleName)}</div></td>
                     <td>${r.ageYears ?? '—'}${r.warning ? ` <span title="${esc(r.warning)}" style="color:#b45309">${icon('alert-triangle', { size: 12 })}</span>` : ''}</td>
-                    <td>${r.successfulSessions ?? 0} / ${r.target ?? '—'}</td>
+                    <td>${targetCell(r.successfulSessions ?? 0, r.target)}</td>
                     <td>${r.totalMemorizationSessions ?? 0}</td>
                     <td><strong style="color:${scoreColor(r.score ?? 0)}">${r.score ?? 0}</strong> / 10</td>
                 </tr>`;

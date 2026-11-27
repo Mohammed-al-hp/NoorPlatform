@@ -29,7 +29,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="منصة نور">
     <link rel="stylesheet" href="/css/app.css?v=9">
-    <link rel="stylesheet" href="/css/enhancements.css?v=2">
+    <link rel="stylesheet" href="/css/enhancements.css?v=3">
     <link rel="stylesheet" href="/css/smart-features.css?v=1">
     <link rel="stylesheet" href="/css/mobile.css?v=1">
     <link rel="stylesheet" href="/css/ux.css?v=3">
@@ -809,13 +809,13 @@
             </div>
 
             <!-- تقرير التقييم الشهري بحسب جلسات الحفظ الجديد الناجحة (المحفظ: طلابه فقط) -->
-            <div class="table-card" style="margin-top:20px">
-                <div class="card-header" style="flex-wrap:wrap;gap:10px">
-                    <div>
+            <div class="table-card mr-card" style="margin-top:20px">
+                <div class="card-header mr-head">
+                    <div class="mr-title">
                         <h3><span data-icon="award" data-icon-size="16"></span> التقييم الشهري للحفظ الجديد</h3>
                         <p id="monthlyRatingMeta" style="font-size:12px;color:var(--text-muted)"></p>
                     </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <div class="mr-filters">
                         <input type="month" id="monthlyRatingMonth" class="filter-select" onchange="NoorMonthlyRating.loadReport()" aria-label="الشهر">
                         <select id="monthlyRatingCircle" class="filter-select" onchange="NoorMonthlyRating.loadReport()" aria-label="الحلقة">
                             <option value="">كل الحلقات</option>
@@ -3133,7 +3133,7 @@
         <script src="/js/attendance.js?v=7"></script>
         <script src="/js/quran-text.js?v=2"></script>
         <script src="/js/mushaf-viewer.js?v=1"></script>
-        <script src="/js/hifz.js?v=8"></script>
+        <script src="/js/hifz.js?v=9"></script>
         <script src="/js/parents.js?v=2"></script>
         <script src="/js/users.js?v=5"></script>
         <script src="/js/messages.js?v=4"></script>
@@ -3144,8 +3144,8 @@
         <script src="/js/reports.js?v=3"></script>
         <script src="/js/app-ui-extensions.js?v=9"></script>
         <script src="/js/payments.js?v=4"></script>
-        <script src="/js/monthly-rating.js?v=1"></script>
-        <script src="/js/page-controller.js?v=10"></script>
+        <script src="/js/monthly-rating.js?v=2"></script>
+        <script src="/js/page-controller.js?v=11"></script>
         <script src="/js/account-menu.js?v=3"></script>
         <script src="/js/list-tools.js?v=1"></script>
         <script src="/js/reminders.js?v=1"></script>

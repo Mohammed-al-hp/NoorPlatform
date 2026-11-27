@@ -467,26 +467,34 @@
         if (window.NoorHifz) {
             NoorHifz.populateMemorizationFilter();
             NoorHifz.initHifzModal();
+            // دون طالب مختار: نظرة على تقدم كل الطلاب بدل مساحة فارغة
+            if (!document.getElementById('memStudentFilter')?.value) NoorHifz.filterStudentById('');
         }
 
         const panel = document.getElementById('recentSessions');
         if (panel && data.length > 0) {
+            const ico = (n) => (window.Icon ? window.Icon(n, { size: 13 }) : '');
             try {
-                const records = await apiFetch('/hifz/recent?count=8');
+                const records = await apiFetch('/hifz/recent?count=10');
                 recentHifzById = Object.fromEntries(records.map(r => [r.id, r]));
-                panel.innerHTML = records.length ? records.map(r => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
-              <div>
-                <p style="font-weight:700;font-size:13px">${escapeHtml(r.studentName)} — ${escapeHtml(r.surahName)} (${escapeHtml(r.verses)})</p>
-                <p style="font-size:11px;color:var(--text-muted)">${formatDateEnGb(r.date)} · ${r.type === 'Memorization' ? 'حفظ جديد' : 'مراجعة'}</p>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px">
-                  <span class="status-badge ${r.evaluation === 'ممتاز' ? 'status-excellent' : 'status-good'}">${escapeHtml(r.evaluation)}</span>
-                  <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#1A5C3A;border-color:#1A5C3A" onclick="sendHifzPraise(${r.studentId}, ${jsArg(r.surahName)}, ${jsArg(r.verses)}, ${jsArg(r.evaluation)})" title="إرسال رسالة مديح لولي الأمر عبر واتساب">${window.Icon ? window.Icon('message-circle', { size: 12 }) : ''} مديح</button>
-                  <button class="btn btn-outline" style="padding:4px 8px;font-size:11px" onclick="openHifzEdit(${Number(r.id)})" title="تعديل الجلسة">${window.Icon ? window.Icon('edit', { size: 12 }) : ''}</button>
-                  <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#ef4444;border-color:#ef4444" onclick="deleteHifzRecord(${r.id})" title="حذف السجل">${window.Icon ? window.Icon('trash-2', { size: 12 }) : ''}</button>
-              </div>
-            </div>`).join('') : '<p style="color:var(--text-muted);font-size:13px">لا توجد جلسات بعد</p>';
+                panel.innerHTML = records.length ? `<ul class="rs-list">${records.map(r => {
+                    const isMem = r.type === 'Memorization';
+                    const gradeCls = r.evaluation === 'ممتاز' ? 'status-excellent' : 'status-good';
+                    return `
+              <li class="rs-item">
+                <span class="rs-kind ${isMem ? 'is-mem' : 'is-rev'}" title="${isMem ? 'حفظ جديد' : 'مراجعة'}">${ico(isMem ? 'book-open' : 'refresh-cw')}</span>
+                <div class="rs-main">
+                  <strong title="${escapeHtml(r.studentName)}">${escapeHtml(r.studentName)}</strong>
+                  <span>${escapeHtml(r.surahName)} (${escapeHtml(r.verses)}) · ${formatDateEnGb(r.date)}</span>
+                </div>
+                <span class="status-badge rs-grade ${gradeCls}">${escapeHtml(r.evaluation)}</span>
+                <div class="rs-actions">
+                  <button type="button" class="rs-btn is-praise" onclick="sendHifzPraise(${r.studentId}, ${jsArg(r.surahName)}, ${jsArg(r.verses)}, ${jsArg(r.evaluation)})" title="إرسال رسالة مديح لولي الأمر عبر واتساب" aria-label="مديح">${ico('message-circle')}</button>
+                  <button type="button" class="rs-btn" onclick="openHifzEdit(${Number(r.id)})" title="تعديل الجلسة" aria-label="تعديل">${ico('edit')}</button>
+                  <button type="button" class="rs-btn is-danger" onclick="deleteHifzRecord(${r.id})" title="حذف السجل" aria-label="حذف">${ico('trash-2')}</button>
+                </div>
+              </li>`;
+                }).join('')}</ul>` : '<p style="color:var(--text-muted);font-size:13px">لا توجد جلسات بعد</p>';
             } catch { panel.innerHTML = '<p style="color:var(--text-muted);font-size:13px">لا توجد جلسات بعد</p>'; }
         }
     }
