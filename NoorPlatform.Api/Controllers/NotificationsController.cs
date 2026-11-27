@@ -49,7 +49,7 @@ public class NotificationsController : ControllerBase
         var student = await _context.Students
             .Include(s => s.User)
             .Include(s => s.Parent)
-            .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
+            .Include(s => s.Circle).ThenInclude(c => c!.Teacher)
             .FirstOrDefaultAsync(s => s.Id == request.StudentId);
 
         if (student == null)
@@ -66,7 +66,7 @@ public class NotificationsController : ControllerBase
         if (string.IsNullOrEmpty(parentPhone))
             return BadRequest(new { message = "لا يوجد رقم هاتف لولي الأمر" });
 
-        var teacherName = student.Circle?.Teacher?.User?.FullName ?? "المحفظ";
+        var teacherName = student.Circle?.Teacher?.FullName ?? "المحفظ";
         var circleName  = student.Circle?.Name ?? "الحلقة";
         var date        = request.Date?.ToString("yyyy/MM/dd") ?? LibyaTime.Today.ToString("yyyy/MM/dd");
 
@@ -110,7 +110,7 @@ public class NotificationsController : ControllerBase
         if (isTeacher)
         {
             var ownsCircle = await _context.Circles
-                .AnyAsync(c => c.Id == request.CircleId && c.Teacher != null && c.Teacher.UserId == currentUserId);
+                .AnyAsync(c => c.Id == request.CircleId && c.Teacher != null && c.Teacher.Id == currentUserId);
 
             if (!ownsCircle)
                 return Forbid();
@@ -170,7 +170,7 @@ public class NotificationsController : ControllerBase
         var currentUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var isTeacher = User.IsInRole("Teacher");
 
-        if (isTeacher && student.Circle?.Teacher?.UserId != currentUserId)
+        if (isTeacher && student.Circle?.Teacher?.Id != currentUserId)
             return Forbid();
 
         var phone = GuardianPhone(student);

@@ -51,7 +51,7 @@ public class DashboardController : ControllerBase
             if (isTeacher && !isAdmin)
             {
                 var circleIds = db.Circles
-                    .Where(c => c.Teacher != null && c.Teacher.UserId == userId)
+                    .Where(c => c.Teacher != null && c.Teacher.Id == userId)
                     .Select(c => c.Id);
                 q = q.Where(s => s.CircleId != null && circleIds.Contains(s.CircleId.Value));
             }
@@ -66,7 +66,7 @@ public class DashboardController : ControllerBase
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<NoorDbContext>();
             var total = await db.Teachers.CountAsync();
-            var thisMonth = await db.Teachers.CountAsync(t => t.User.CreatedAt >= startOfMonth);
+            var thisMonth = await db.Teachers.CountAsync(t => t.CreatedAt >= startOfMonth);
             return (total, thisMonth);
         });
 
@@ -75,7 +75,7 @@ public class DashboardController : ControllerBase
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<NoorDbContext>();
             var q = db.Circles.AsNoTracking();
-            if (isTeacher && !isAdmin) q = q.Where(c => c.Teacher!.UserId == userId);
+            if (isTeacher && !isAdmin) q = q.Where(c => c.Teacher!.Id == userId);
             return await q.CountAsync();
         });
 
@@ -84,7 +84,7 @@ public class DashboardController : ControllerBase
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<NoorDbContext>();
             var q = db.Attendances.AsNoTracking();
-            if (isTeacher && !User.IsInRole("Admin")) q = q.Where(a => a.Student!.Circle!.Teacher!.UserId == userId);
+            if (isTeacher && !User.IsInRole("Admin")) q = q.Where(a => a.Student!.Circle!.Teacher!.Id == userId);
 
             var presentToday = await q.Where(a => a.Date.Date == today).SumAsync(a =>
      a.Status == AttendanceStatus.Present ? 1.0 :
@@ -114,7 +114,7 @@ public class DashboardController : ControllerBase
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<NoorDbContext>();
             var q = db.HifzRecords.AsNoTracking();
-            if (isTeacher && !isAdmin) q = q.Where(h => h.Student!.Circle!.Teacher!.UserId == userId);
+            if (isTeacher && !isAdmin) q = q.Where(h => h.Student!.Circle!.Teacher!.Id == userId);
 
             // ─── تحسين: الاعتماد على VerseCount الفعلي من قاعدة البيانات وتبسيط الحساب في الاستعلام ───
             var recent = await q.OrderByDescending(r => r.Date).Take(5)
@@ -168,7 +168,7 @@ public class DashboardController : ControllerBase
 
         // ── توزيع المستويات (بشكل تسلسلي خفيف لأنها قد لا تكون ثقيلة) ──
         var levelsQ = _context.Students.AsNoTracking().AsQueryable();
-        if (isTeacher && !isAdmin) levelsQ = levelsQ.Where(s => s.Circle!.Teacher!.UserId == userId);
+        if (isTeacher && !isAdmin) levelsQ = levelsQ.Where(s => s.Circle!.Teacher!.Id == userId);
         
         var levels = await levelsQ.GroupBy(s => s.Level).Select(g => new { level = g.Key, count = g.Count() }).ToListAsync();
         var levelDistribution = new {
@@ -184,7 +184,7 @@ public class DashboardController : ControllerBase
             .Select(c => new
             {
                 c.Name,
-                TeacherName = c.Teacher != null ? c.Teacher.User.FullName : "—",
+                TeacherName = c.Teacher != null ? c.Teacher.FullName : "—",
                 AttendanceRate = c.Students.SelectMany(s => s.Attendances).Any()
                     ? (double)c.Students.SelectMany(s => s.Attendances).Count(a => a.Status == AttendanceStatus.Present) / c.Students.SelectMany(s => s.Attendances).Count() * 100
                     : 0
@@ -227,7 +227,7 @@ public class DashboardController : ControllerBase
         // استعلامات منفصلة للمجموعتين: جمعهما في استعلام واحد يضاعف الصفوف (جلسات × أيام حضور)
         var student = await _context.Students.AsNoTracking()
             .Include(s => s.User)
-            .Include(s => s.Circle!).ThenInclude(c => c.Teacher!).ThenInclude(t => t.User)
+            .Include(s => s.Circle!).ThenInclude(c => c.Teacher!)
             .Include(s => s.HifzRecords)
             .Include(s => s.Attendances)
             .AsSplitQuery()
@@ -316,7 +316,7 @@ public class DashboardController : ControllerBase
                     verses = lastMemRecord.Verses
                 }
                 : null,
-            teacherName = student.Circle?.Teacher?.User?.FullName ?? "—",
+            teacherName = student.Circle?.Teacher?.FullName ?? "—",
             teacherRating = student.Circle?.Teacher?.AverageRating ?? 0.0,
             circleName = student.Circle?.Name ?? "بدون حلقة",
             badges = student.Badges,
@@ -327,7 +327,7 @@ public class DashboardController : ControllerBase
             teacherNotes = student.HifzRecords
                                     .OrderByDescending(r => r.Date)
                                     .Where(r => !string.IsNullOrEmpty(r.Notes))
-                                    .Select(r => new { Date = r.Date.ToString("yyyy-MM-dd"), r.Notes, TeacherName = student.Circle?.Teacher?.User?.FullName ?? "إدارة الحلقة" })
+                                    .Select(r => new { Date = r.Date.ToString("yyyy-MM-dd"), r.Notes, TeacherName = student.Circle?.Teacher?.FullName ?? "إدارة الحلقة" })
                                     .Take(3)
         });
     }
@@ -343,7 +343,7 @@ public class DashboardController : ControllerBase
             .Include(p => p.Children).ThenInclude(c => c.User)
             .Include(p => p.Children).ThenInclude(c => c.HifzRecords)
             .Include(p => p.Children).ThenInclude(c => c.Attendances)
-            .Include(p => p.Children).ThenInclude(c => c.Circle).ThenInclude(ci => ci!.Teacher).ThenInclude(t => t!.User)
+            .Include(p => p.Children).ThenInclude(c => c.Circle).ThenInclude(ci => ci!.Teacher)
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == userId);
 
@@ -364,7 +364,7 @@ public class DashboardController : ControllerBase
             c.Id,
             fullName = c.User.FullName,
             circleName = c.Circle?.Name ?? "بدون حلقة",
-            teacherName = c.Circle?.Teacher?.User?.FullName,
+            teacherName = c.Circle?.Teacher?.FullName,
             progress = HifzProgressCalculator.Calculate(c.HifzRecords),
             memorizedVerses = HifzProgressCalculator.MemorizedVerses(c.HifzRecords),
             memorizedJuz = HifzProgressCalculator.MemorizedJuz(c.HifzRecords),

@@ -338,7 +338,7 @@ public class PedagogicalController : ControllerBase
         {
             var teacherUserId = NoorPlatform.Api.Security.AuthorizationHelpers.GetUserId(User);
             periodsQuery = periodsQuery.Where(p => p.CircleId == null ||
-                (p.Circle != null && p.Circle.Teacher != null && p.Circle.Teacher.UserId == teacherUserId));
+                (p.Circle != null && p.Circle.Teacher != null && p.Circle.Teacher.Id == teacherUserId));
         }
         var periods = await periodsQuery
                     .OrderByDescending(p => p.StartDate)
@@ -490,7 +490,7 @@ public class PedagogicalController : ControllerBase
             query = query.Where(e =>
                 e.Student.Circle != null &&
                 e.Student.Circle.Teacher != null &&
-                e.Student.Circle.Teacher.UserId == userId);
+                e.Student.Circle.Teacher.Id == userId);
         }
 
         var evaluations = await query
@@ -855,7 +855,7 @@ public class PedagogicalController : ControllerBase
             query = query.Where(d =>
                 d.Student.Circle != null &&
                 d.Student.Circle.Teacher != null &&
-                d.Student.Circle.Teacher.UserId == userId);
+                d.Student.Circle.Teacher.Id == userId);
         }
 
         if (!string.IsNullOrWhiteSpace(date) && DateOnly.TryParse(date, out var day))

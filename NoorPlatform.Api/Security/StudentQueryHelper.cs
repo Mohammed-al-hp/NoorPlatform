@@ -23,8 +23,8 @@ public static class StudentQueryHelper
             return query.Where(_ => false);
 
         return query.Where(s =>
-            (s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.UserId == userId.Value) ||
-            s.ExtraEnrollments.Any(e => e.Circle.Teacher != null && e.Circle.Teacher.UserId == userId.Value));
+            (s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.Id == userId.Value) ||
+            s.ExtraEnrollments.Any(e => e.Circle.Teacher != null && e.Circle.Teacher.Id == userId.Value));
     }
 
     private static int? GetUserId(ClaimsPrincipal user)

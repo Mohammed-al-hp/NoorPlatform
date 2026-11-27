@@ -5,7 +5,7 @@ public class Circle
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public int? TeacherId { get; set; }
-    public Teacher? Teacher { get; set; }
+    public User? Teacher { get; set; } // حساب المحفّظ
     public string Time { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
     public string Icon { get; set; } = "circle-dot";

@@ -35,7 +35,7 @@ public class ReportsController : ControllerBase
 
         var student = await _context.Students
             .Include(s => s.User)
-            .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
+            .Include(s => s.Circle).ThenInclude(c => c!.Teacher)
             .Include(s => s.HifzRecords)
             .FirstOrDefaultAsync(s => s.Id == studentId);
 
@@ -44,7 +44,7 @@ public class ReportsController : ControllerBase
 
         // المحفوظ بالترتيب العكسي (من الناس) حتى أبعد موضع في الحفظ الجديد
         var progress = (int)Math.Round(HifzProgressCalculator.Calculate(student.HifzRecords));
-        var teacherName = student.Circle?.Teacher?.User?.FullName ?? "—";
+        var teacherName = student.Circle?.Teacher?.FullName ?? "—";
         var circleName = student.Circle?.Name ?? "—";
         // ─── إصلاح أمني: نص الإنجاز المخصص للمحفّظ/المشرف فقط — الطالب وولي الأمر يحصلان على النص المحسوب
         // من سجلات الحفظ الفعلية، لمنع إصدار شهادة بإنجاز غير حقيقي ───
@@ -116,7 +116,7 @@ public class ReportsController : ControllerBase
 
         var student = await _context.Students.AsNoTracking()
             .Include(s => s.User)
-            .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
+            .Include(s => s.Circle).ThenInclude(c => c!.Teacher)
             .Include(s => s.Attendances.Where(a => a.Date.Month == targetMonth && a.Date.Year == targetYear))
             .Include(s => s.HifzRecords.Where(r => r.Date.Month == targetMonth && r.Date.Year == targetYear))
             .FirstOrDefaultAsync(s => s.Id == studentId);
@@ -135,7 +135,7 @@ public class ReportsController : ControllerBase
 
         var pdfBytes = GenerateMonthlyReportPdf(
             student.User.FullName,
-            student.Circle?.Teacher?.User?.FullName ?? "—",
+            student.Circle?.Teacher?.FullName ?? "—",
             student.Circle?.Name ?? "—",
             GetArabicMonth(targetMonth),
             targetYear.ToString(),
@@ -314,7 +314,7 @@ public class ReportsController : ControllerBase
         if (circleId.HasValue)
             q = q.Where(s => s.CircleId == circleId.Value);
         if (teacherUserId.HasValue)
-            q = q.Where(s => s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.UserId == teacherUserId.Value);
+            q = q.Where(s => s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.Id == teacherUserId.Value);
         return q;
     }
 

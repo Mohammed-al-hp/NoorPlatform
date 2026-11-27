@@ -84,14 +84,14 @@ public class MessagesController : ControllerBase
             || recipientType is not (MessageRecipientType.Teacher or MessageRecipientType.Admin))
             return BadRequest(new { message = "نوع المستلم غير صالح" });
 
-        Teacher? recipientTeacher = null;
+        User? recipientTeacher = null;
         if (recipientType == MessageRecipientType.Teacher)
         {
             if (!request.RecipientTeacherId.HasValue)
                 return BadRequest(new { message = "يجب تحديد المحفّظ المستلم" });
             if (!family.TeacherIds.Contains(request.RecipientTeacherId.Value))
                 return StatusCode(403, new { message = "يمكنك مراسلة محفّظ حلقتك فقط" });
-            recipientTeacher = await _context.Teachers.FindAsync(request.RecipientTeacherId.Value);
+            recipientTeacher = await _context.Teachers.FirstOrDefaultAsync(t => t.Id == request.RecipientTeacherId.Value);
             if (recipientTeacher == null)
                 return BadRequest(new { message = "المحفّظ غير موجود" });
         }
@@ -155,7 +155,7 @@ public class MessagesController : ControllerBase
                 RecipientType = m.RecipientType.ToString(),
                 RecipientName = m.RecipientType == MessageRecipientType.Admin
                     ? "إدارة المركز"
-                    : (m.RecipientTeacher != null ? m.RecipientTeacher.User.FullName : "—"),
+                    : (m.RecipientTeacher != null ? m.RecipientTeacher.FullName : "—"),
                 Kind = m.Kind.ToString(),
                 LeaveDate = m.LeaveDate,
                 LeaveStatus = m.LeaveStatus.HasValue ? m.LeaveStatus.Value.ToString() : null,
@@ -188,7 +188,7 @@ public class MessagesController : ControllerBase
                 CounterpartName = m.SenderUserId == userId
                     ? (m.RecipientType == MessageRecipientType.Admin
                         ? "إدارة المركز"
-                        : (m.RecipientTeacher != null ? m.RecipientTeacher.User.FullName : "—"))
+                        : (m.RecipientTeacher != null ? m.RecipientTeacher.FullName : "—"))
                     : m.SenderUser.FullName,
                 HasUnread = (m.RecipientUserId == userId && !m.IsRead) ||
                     _context.Messages.Any(r => r.ParentMessageId == m.Id && r.RecipientUserId == userId && !r.IsRead),
@@ -246,7 +246,7 @@ public class MessagesController : ControllerBase
         }
         else
         {
-            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == root.SenderUserId);
+            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == root.SenderUserId);
             recipientType = teacher != null ? MessageRecipientType.Teacher : MessageRecipientType.Admin;
             recipientTeacherId = teacher?.Id;
         }
@@ -280,7 +280,7 @@ public class MessagesController : ControllerBase
         int? teacherId = null;
         if (!isAdmin)
         {
-            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == userId);
+            var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == userId);
             if (teacher == null)
                 return NotFound(new { message = "لم يُعثر على بيانات المحفّظ" });
             teacherId = teacher.Id;
@@ -564,8 +564,8 @@ public class MessagesController : ControllerBase
         var ids = family.TeacherIds.ToList();
         return await _context.Teachers.AsNoTracking()
             .Where(t => ids.Contains(t.Id))
-            .OrderBy(t => t.User.FullName)
-            .Select(t => new TeacherOption(t.Id, t.User.FullName))
+            .OrderBy(t => t.FullName)
+            .Select(t => new TeacherOption(t.Id, t.FullName))
             .ToListAsync();
     }
 
@@ -666,7 +666,7 @@ public class MessagesController : ControllerBase
             return root.RecipientType == MessageRecipientType.Parent &&
                    await _context.Users.AnyAsync(u => u.Id == root.SenderUserId && u.Role == UserRole.Admin);
         }
-        var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == userId);
+        var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == userId);
         if (teacher == null) return false;
         return (root.RecipientType == MessageRecipientType.Teacher && root.RecipientTeacherId == teacher.Id) ||
                (root.RecipientType == MessageRecipientType.Parent && root.SenderUserId == userId);
@@ -678,7 +678,7 @@ public class MessagesController : ControllerBase
         if (User.IsInRole("Admin"))
             return m => m.RecipientType == MessageRecipientType.Admin;
         var userId = CurrentUserId;
-        var teacherId = await _context.Teachers.Where(t => t.UserId == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
+        var teacherId = await _context.Teachers.Where(t => t.Id == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
         return m => m.RecipientType == MessageRecipientType.Teacher && m.RecipientTeacherId == teacherId;
     }
 
@@ -694,7 +694,7 @@ public class MessagesController : ControllerBase
 
     /// <summary>من يُبلَّغ برسالة الأسرة: المحفّظ المحدد أو جميع المشرفين النشطين.</summary>
     private async Task<List<int>> StaffRecipientsAsync(int? teacherId) => teacherId.HasValue
-        ? await _context.Teachers.Where(t => t.Id == teacherId.Value).Select(t => t.UserId).ToListAsync()
+        ? await _context.Teachers.Where(t => t.Id == teacherId.Value).Select(t => t.Id).ToListAsync()
         : await _context.Users.AsNoTracking().Where(u => u.Role == UserRole.Admin && u.IsActive).Select(u => u.Id).ToListAsync();
 
     private Task<string?> UserNameAsync(int userId) =>

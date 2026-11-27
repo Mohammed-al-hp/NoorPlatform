@@ -20,5 +20,5 @@ public class Announcement : Notification
 
     /// <summary>المحفّظ الناشر (null = إعلان عام من الإدارة). إعلان المحفّظ يظهر لطلاب حلقاته وأولياء أمورهم فقط.</summary>
     public int? TeacherId { get; set; }
-    public Teacher? Teacher { get; set; }
+    public User? Teacher { get; set; } // حساب المحفّظ
 }

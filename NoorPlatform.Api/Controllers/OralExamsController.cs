@@ -44,8 +44,8 @@ public class OralExamsController : ControllerBase
                 return Unauthorized();
 
             query = query.Where(s =>
-                (s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.UserId == userId) ||
-                (s.Student.Circle != null && s.Student.Circle.Teacher != null && s.Student.Circle.Teacher.UserId == userId));
+                (s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.Id == userId) ||
+                (s.Student.Circle != null && s.Student.Circle.Teacher != null && s.Student.Circle.Teacher.Id == userId));
         }
 
         if (studentId.HasValue)
@@ -258,8 +258,8 @@ public class OralExamsController : ControllerBase
 
             var owns =
                 session.RecordedByUserId == userId.Value ||
-                (session.Circle?.Teacher != null && session.Circle.Teacher.UserId == userId.Value) ||
-                (session.Student.Circle?.Teacher != null && session.Student.Circle.Teacher.UserId == userId.Value);
+                (session.Circle?.Teacher != null && session.Circle.Teacher.Id == userId.Value) ||
+                (session.Student.Circle?.Teacher != null && session.Student.Circle.Teacher.Id == userId.Value);
 
             if (!owns)
                 return StatusCode(403, new { message = "لا يمكنك حذف جلسة لا تملكها" });

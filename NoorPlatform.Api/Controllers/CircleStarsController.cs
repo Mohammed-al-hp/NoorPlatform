@@ -39,7 +39,7 @@ public class CircleStarsController : ControllerBase
         var userId = AuthorizationHelpers.GetUserId(User);
         var circles = _context.Circles.AsNoTracking();
         if (!User.IsInRole("Admin"))
-            circles = circles.Where(c => c.Teacher != null && c.Teacher.UserId == userId);
+            circles = circles.Where(c => c.Teacher != null && c.Teacher.Id == userId);
 
         var circleIds = await circles.OrderBy(c => c.IsExtra).ThenBy(c => c.Name).Select(c => c.Id).ToListAsync();
 

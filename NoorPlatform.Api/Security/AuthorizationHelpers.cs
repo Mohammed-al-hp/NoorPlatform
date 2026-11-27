@@ -37,13 +37,13 @@ public static class AuthorizationHelpers
         {
             var inPrimary = await context.Students.AnyAsync(s =>
                 s.Id == studentId && s.Circle != null && s.Circle.Teacher != null &&
-                s.Circle.Teacher.UserId == userId);
+                s.Circle.Teacher.Id == userId);
             if (inPrimary) return true;
 
             return await context.CircleEnrollments.AnyAsync(e =>
                 e.StudentId == studentId &&
                 e.Circle.Teacher != null &&
-                e.Circle.Teacher.UserId == userId);
+                e.Circle.Teacher.Id == userId);
         }
 
         return false;
@@ -59,6 +59,6 @@ public static class AuthorizationHelpers
             return false;
 
         return await context.Circles.AnyAsync(c =>
-            c.Id == circleId && c.Teacher != null && c.Teacher.UserId == userId);
+            c.Id == circleId && c.Teacher != null && c.Teacher.Id == userId);
     }
 }

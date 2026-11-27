@@ -191,7 +191,7 @@ namespace NoorPlatform.Api.Controllers
             var userId = AuthorizationHelpers.GetUserId(User) ?? -1;
             if (User.IsInRole("Teacher"))
                 return query.Where(l => l.CircleId == null || l.UploadedByUserId == userId ||
-                    (l.Circle != null && l.Circle.Teacher != null && l.Circle.Teacher.UserId == userId));
+                    (l.Circle != null && l.Circle.Teacher != null && l.Circle.Teacher.Id == userId));
 
             if (User.IsInRole("Student"))
                 return query.Where(l => l.CircleId == null || _context.Students.Any(s => s.UserId == userId &&

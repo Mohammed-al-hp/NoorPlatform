@@ -31,7 +31,7 @@ public class Message
 
     // فقط لو RecipientType == Teacher
     public int? RecipientTeacherId { get; set; }
-    public Teacher? RecipientTeacher { get; set; }
+    public User? RecipientTeacher { get; set; } // حساب المحفّظ
 
     // فقط لو RecipientType == Parent (رسالة أو رد موجّه لولي الأمر أو الطالب)
     public int? RecipientUserId { get; set; }

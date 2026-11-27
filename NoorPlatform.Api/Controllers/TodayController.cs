@@ -56,7 +56,7 @@ public class TodayController : ControllerBase
                 s.User.FullName,
                 s.CircleId,
                 CircleName = s.Circle != null ? s.Circle.Name : null,
-                TeacherName = s.Circle != null && s.Circle.Teacher != null ? s.Circle.Teacher.User.FullName : null,
+                TeacherName = s.Circle != null && s.Circle.Teacher != null ? s.Circle.Teacher.FullName : null,
                 s.Points
             })
             .FirstOrDefaultAsync();

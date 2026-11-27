@@ -307,7 +307,7 @@ public class HifzController : ControllerBase
             var userId = int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)!);
             query = query.Where(r => r.Student.Circle != null
                                    && r.Student.Circle.Teacher != null
-                                   && r.Student.Circle.Teacher.UserId == userId);
+                                   && r.Student.Circle.Teacher.Id == userId);
         }
 
         var records = await query

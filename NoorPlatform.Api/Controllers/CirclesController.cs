@@ -28,13 +28,13 @@ public class CirclesController : ControllerBase
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         var query = _context.Circles
-            .Include(c => c.Teacher!).ThenInclude(t => t!.User)
+            .Include(c => c.Teacher!)
             .Include(c => c.Students)
             .Include(c => c.Enrollments)
             .AsQueryable();
 
         if (isTeacher)
-            query = query.Where(c => c.Teacher != null && c.Teacher.UserId == userId);
+            query = query.Where(c => c.Teacher != null && c.Teacher.Id == userId);
 
         if (extrasOnly == true)
             query = query.Where(c => c.IsExtra);
@@ -55,7 +55,7 @@ public class CirclesController : ControllerBase
                 c.SessionDate,
                 c.ParentCircleId,
                 TeacherId = c.TeacherId,
-                TeacherName = c.Teacher != null ? c.Teacher.User.FullName : "لم يحدد",
+                TeacherName = c.Teacher != null ? c.Teacher.FullName : "لم يحدد",
                 StudentCount = c.IsExtra ? c.Enrollments.Count : c.Students.Count
             })
             .ToListAsync();
@@ -68,7 +68,7 @@ public class CirclesController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var circle = await _context.Circles
-            .Include(c => c.Teacher!).ThenInclude(t => t!.User)
+            .Include(c => c.Teacher!)
             .Include(c => c.Students).ThenInclude(s => s.User)
             .Include(c => c.Enrollments).ThenInclude(e => e.Student).ThenInclude(s => s.User)
             .FirstOrDefaultAsync(c => c.Id == id);
@@ -79,7 +79,7 @@ public class CirclesController : ControllerBase
         var isTeacher = User.IsInRole("Teacher") && !User.IsInRole("Admin");
         var currentUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        if (isTeacher && circle.Teacher?.UserId != currentUserId)
+        if (isTeacher && circle.Teacher?.Id != currentUserId)
             return Forbid();
 
         var students = circle.IsExtra
@@ -96,7 +96,7 @@ public class CirclesController : ControllerBase
             circle.IsExtra,
             circle.SessionDate,
             circle.ParentCircleId,
-            TeacherName = circle.Teacher?.User.FullName ?? "لم يحدد",
+            TeacherName = circle.Teacher?.FullName ?? "لم يحدد",
             TeacherId = circle.TeacherId,
             Students = students
         });
@@ -118,7 +118,7 @@ public class CirclesController : ControllerBase
         if (isTeacherOnly)
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            teacherId = await _context.Teachers.Where(t => t.UserId == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
+            teacherId = await _context.Teachers.Where(t => t.Id == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
             if (teacherId == null)
                 return BadRequest(new { message = "ملف المحفظ غير موجود" });
         }
@@ -215,7 +215,7 @@ public class CirclesController : ControllerBase
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var ownIds = await studentsQuery
-                .Where(s => s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.UserId == userId)
+                .Where(s => s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.Id == userId)
                 .Select(s => s.Id)
                 .ToListAsync();
             if (ownIds.Count != candidates.Count)

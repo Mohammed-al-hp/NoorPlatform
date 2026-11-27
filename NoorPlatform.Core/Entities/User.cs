@@ -54,6 +54,14 @@ public class User : IdentityUser<int>
     /// <summary>أبناء ولي الأمر (للمستخدمين بدور Parent).</summary>
     public List<Student> Children { get; set; } = new();
 
+    // ─── بيانات المحفّظ (للمستخدمين بدور Teacher؛ كانت جدول Teachers) ───
+    public string? Qualification { get; set; }
+    public DateOnly? BirthDate { get; set; }
+    /// <summary>تقييم المحفّظ من 5 يُدخله المشرف (يظهر في بطاقة المحفّظ وصفحة الطالب).</summary>
+    public double AverageRating { get; set; }
+    /// <summary>الحلقات التي يحفّظها (للمستخدمين بدور Teacher).</summary>
+    public List<Circle> Circles { get; set; } = new();
+
     public bool HasAdminPermission(AdminPermission permission) =>
         Role == UserRole.Admin && (IsSuperAdmin || (AdminPermissions & permission) == permission);
 }

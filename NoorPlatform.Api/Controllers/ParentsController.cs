@@ -44,7 +44,7 @@ public class ParentsController : ControllerBase
             var term = search.Trim();
             query = query.Where(p =>
                 p.FullName.Contains(term) ||
-                p.PhoneNumber.Contains(term) ||
+                p.PhoneNumber!.Contains(term) ||
                 p.UserName!.Contains(term));
         }
 

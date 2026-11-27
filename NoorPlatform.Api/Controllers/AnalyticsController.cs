@@ -42,7 +42,7 @@ public class AnalyticsController : ControllerBase
             .Select(s => new StudentRow(s.Id, s.User.FullName, s.CircleId,
                 s.Circle != null ? s.Circle.Name : null,
                 s.Circle != null ? s.Circle.TeacherId : null,
-                s.Circle != null && s.Circle.Teacher != null ? s.Circle.Teacher.User.FullName : null,
+                s.Circle != null && s.Circle.Teacher != null ? s.Circle.Teacher.FullName : null,
                 s.ParentPhone, s.RegistrationDate))
             .ToListAsync();
 

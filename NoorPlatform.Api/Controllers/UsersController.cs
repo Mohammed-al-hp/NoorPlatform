@@ -138,7 +138,7 @@ public class UsersController : ControllerBase
             // ويفقد الحساب الجديد ملفه (حلقات، سجلات، أبناء) ───
             var hasProfile =
                 await _context.Students.IgnoreQueryFilters().AnyAsync(s => s.UserId == user.Id) ||
-                await _context.Teachers.IgnoreQueryFilters().AnyAsync(t => t.UserId == user.Id) ||
+                await _context.AllTeachers.AnyAsync(t => t.Id == user.Id) ||
                 await _context.AllParents.AnyAsync(p => p.Id == user.Id);
             if (hasProfile)
                 return BadRequest(new { message = "لا يمكن تغيير دور حساب مرتبط بملف طالب أو محفّظ أو ولي أمر. أنشئ حساباً جديداً بالدور المطلوب من الصفحة المختصة." });

@@ -533,37 +533,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.UseTphMappingStrategy();
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Teacher", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<double>("AverageRating")
-                        .HasColumnType("float");
-
-                    b.Property<DateOnly?>("BirthDate")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Qualification")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Teachers");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -577,6 +546,12 @@ namespace NoorPlatform.Infrastructure.Migrations
 
                     b.Property<int>("AdminPermissions")
                         .HasColumnType("int");
+
+                    b.Property<double>("AverageRating")
+                        .HasColumnType("float");
+
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -633,6 +608,9 @@ namespace NoorPlatform.Infrastructure.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Qualification")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Role")
                         .HasColumnType("int");
@@ -1388,7 +1366,7 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasForeignKey("ParentCircleId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("NoorPlatform.Core.Entities.Teacher", "Teacher")
+                    b.HasOne("NoorPlatform.Core.Entities.User", "Teacher")
                         .WithMany("Circles")
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -1452,7 +1430,7 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasForeignKey("ParentMessageId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("NoorPlatform.Core.Entities.Teacher", "RecipientTeacher")
+                    b.HasOne("NoorPlatform.Core.Entities.User", "RecipientTeacher")
                         .WithMany()
                         .HasForeignKey("RecipientTeacherId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -1509,17 +1487,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Teacher", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.WaitingListEntry", b =>
                 {
                     b.HasOne("NoorPlatform.Core.Entities.Circle", "PreferredCircle")
@@ -1561,10 +1528,10 @@ namespace NoorPlatform.Infrastructure.Migrations
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Announcement", b =>
                 {
-                    b.HasOne("NoorPlatform.Core.Entities.Teacher", "Teacher")
+                    b.HasOne("NoorPlatform.Core.Entities.User", "Teacher")
                         .WithMany()
                         .HasForeignKey("TeacherId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Teacher");
                 });
@@ -1848,14 +1815,11 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("PrayerLogs");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Teacher", b =>
-                {
-                    b.Navigation("Circles");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.User", b =>
                 {
                     b.Navigation("Children");
+
+                    b.Navigation("Circles");
                 });
 #pragma warning restore 612, 618
         }

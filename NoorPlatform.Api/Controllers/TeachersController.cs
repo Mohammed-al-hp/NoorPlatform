@@ -33,7 +33,6 @@ public class TeachersController : ControllerBase
     public async Task<IActionResult> GetTeachers([FromQuery] string? search)
     {
         var query = _context.Teachers
-            .Include(t => t.User)
             .Include(t => t.Circles).ThenInclude(c => c.Students)
             .AsQueryable();
         // ─── إصلاح: تقييد المحفّظ برؤية نفسه فقط ───
@@ -41,7 +40,7 @@ public class TeachersController : ControllerBase
         if (isTeacher)
         {
             var userId = int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)!);
-            query = query.Where(t => t.UserId == userId);
+            query = query.Where(t => t.Id == userId);
         }
 
         // ✅ جديد: دعم البحث
@@ -49,15 +48,15 @@ public class TeachersController : ControllerBase
         {
             var term = search.Trim();
             query = query.Where(t =>
-                t.User.FullName.Contains(term) ||
-                t.Qualification.Contains(term));
+                t.FullName.Contains(term) ||
+                t.Qualification!.Contains(term));
         }
 
         var teachers = await query
             .Select(t => new
             {
                 t.Id,
-                t.User.FullName,
+                t.FullName,
                 CircleName = t.Circles.Any() ? t.Circles.First().Name : "بدون حلقة",
                 t.Qualification,
                 t.BirthDate,
@@ -76,7 +75,6 @@ public class TeachersController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var teacher = await _context.Teachers
-            .Include(t => t.User)
             .Include(t => t.Circles).ThenInclude(c => c.Students)
             .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -84,14 +82,14 @@ public class TeachersController : ControllerBase
             return NotFound(new { message = "المحفظ غير موجود" });
 
         if (User.IsInRole("Teacher") && !User.IsInRole("Admin") &&
-            teacher.UserId != AuthorizationHelpers.GetUserId(User))
+            teacher.Id != AuthorizationHelpers.GetUserId(User))
             return Forbid();
 
         return Ok(new
         {
             teacher.Id,
-            teacher.User.FullName,
-            phone = AccountProvisioningService.ToDisplayPhone(teacher.User.UserName ?? teacher.User.PhoneNumber ?? ""),
+            teacher.FullName,
+            phone = AccountProvisioningService.ToDisplayPhone(teacher.UserName ?? teacher.PhoneNumber ?? ""),
             teacher.Qualification,
             teacher.BirthDate,
             teacher.AverageRating,
@@ -114,15 +112,10 @@ public class TeachersController : ControllerBase
         if (err != null)
             return BadRequest(new { message = err });
 
-        var teacher = new Teacher
-        {
-            UserId = user.Id,
-            Qualification = request.Qualification ?? string.Empty,
-            BirthDate = request.BirthDate,
-            AverageRating = 0.0
-        };
-
-        _context.Teachers.Add(teacher);
+        // المحفّظ هو حسابه نفسه (دور Teacher)؛ بياناته أعمدة في جدول المستخدمين
+        var teacher = user;
+        teacher.Qualification = request.Qualification ?? string.Empty;
+        teacher.BirthDate = request.BirthDate;
         await _context.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -146,14 +139,13 @@ public class TeachersController : ControllerBase
     public async Task<IActionResult> Update(int id, [FromBody] UpdateTeacherRequest request)
     {
         var teacher = await _context.Teachers
-            .Include(t => t.User)
             .FirstOrDefaultAsync(t => t.Id == id);
 
         if (teacher == null)
             return NotFound(new { message = "المحفظ غير موجود" });
 
         if (!string.IsNullOrEmpty(request.FullName))
-            teacher.User.FullName = request.FullName;
+            teacher.FullName = request.FullName;
 
         // ✅ إصلاح: السماح بتفريغ Qualification بـ ""
         if (request.Qualification != null)
@@ -178,7 +170,6 @@ public class TeachersController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         var teacher = await _context.Teachers
-            .Include(t => t.User)
             .Include(t => t.Circles)
             .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -189,9 +180,9 @@ public class TeachersController : ControllerBase
             return BadRequest(new { message = $"لا يمكن أرشفة المحفظ لأنه مرتبط بـ {teacher.Circles.Count} حلقة. يرجى إعادة تعيين الحلقات أولاً." });
 
         // ─── إصلاح: أرشفة (Soft Delete) بدل الحذف الفعلي — للحفاظ على السجلات التاريخية ───
-        teacher.IsDeleted = true;
-        teacher.User.IsActive = false;
-        await _userManager.UpdateSecurityStampAsync(teacher.User);
+        teacher.IsArchived = true;
+        teacher.IsActive = false;
+        await _userManager.UpdateSecurityStampAsync(teacher);
 
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم أرشفة المحفظ" });
@@ -201,16 +192,14 @@ public class TeachersController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetArchivedTeachers()
     {
-        var teachers = await _context.Teachers
-            .IgnoreQueryFilters()
-            .Where(t => t.IsDeleted)
-            .Include(t => t.User)
+        var teachers = await _context.AllTeachers
+            .Where(t => t.IsArchived)
             .Select(t => new
             {
                 t.Id,
-                t.User.FullName,
+                t.FullName,
                 t.Qualification,
-                t.User.UserName
+                t.UserName
             })
             .ToListAsync();
 
@@ -222,16 +211,14 @@ public class TeachersController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> RestoreTeacher(int id)
     {
-        var teacher = await _context.Teachers
-            .IgnoreQueryFilters()
-            .Include(t => t.User)
-            .FirstOrDefaultAsync(t => t.Id == id && t.IsDeleted);
+        var teacher = await _context.AllTeachers
+            .FirstOrDefaultAsync(t => t.Id == id && t.IsArchived);
 
         if (teacher == null)
             return NotFound(new { message = "المحفظ غير موجود في الأرشيف" });
 
-        teacher.IsDeleted = false;
-        teacher.User.IsActive = true;
+        teacher.IsArchived = false;
+        teacher.IsActive = true;
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "تم استعادة المحفظ بنجاح" });

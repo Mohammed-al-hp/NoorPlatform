@@ -103,12 +103,12 @@ public static class DbInitializer
         };
         await userManager.CreateAsync(studentUser, "Student123!");
 
-        var teacher = new Teacher { UserId = teacherUser.Id, Qualification = "حافظ كامل + إجازة" };
-        context.Teachers.Add(teacher);
+        teacherUser.Qualification = "حافظ كامل + إجازة";
+        await userManager.UpdateAsync(teacherUser);
         await context.SaveChangesAsync();
 
 
-        var circle = new Circle { Name = "حلقة الفجر", TeacherId = teacher.Id, Time = "يومياً بعد الفجر", Location = "قاعة A", Icon = "🌅" };
+        var circle = new Circle { Name = "حلقة الفجر", TeacherId = teacherUser.Id, Time = "يومياً بعد الفجر", Location = "قاعة A", Icon = "🌅" };
         context.Circles.Add(circle);
         await context.SaveChangesAsync();
 

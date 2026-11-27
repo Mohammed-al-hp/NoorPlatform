@@ -17,7 +17,10 @@ public class NoorDbContext : IdentityUserContext<User, int>
     public void AddActivity(ActivityEntry activity) => AuditLogs.Add(activity.ToAuditLog());
 
     public DbSet<Student> Students => Set<Student>();
-    public DbSet<Teacher> Teachers => Set<Teacher>();
+    /// <summary>المحفّظون غير المؤرشفين: حسابات بدور Teacher (لا جدول مستقل لهم).</summary>
+    public IQueryable<User> Teachers => Users.Where(u => u.Role == UserRole.Teacher && !u.IsArchived);
+    /// <summary>كل المحفّظين بمن فيهم المؤرشفون.</summary>
+    public IQueryable<User> AllTeachers => Users.Where(u => u.Role == UserRole.Teacher);
     /// <summary>أولياء الأمور غير المؤرشفين: حسابات بدور Parent (لا جدول مستقل لهم).</summary>
     public IQueryable<User> Parents => Users.Where(u => u.Role == UserRole.Parent && !u.IsArchived);
     /// <summary>كل أولياء الأمور بمن فيهم المؤرشفون.</summary>
@@ -61,7 +64,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasDatabaseName("IX_Student_IsDeleted");
 
         modelBuilder.Entity<Student>().HasQueryFilter(s => !s.IsDeleted);
-        modelBuilder.Entity<Teacher>().HasQueryFilter(t => !t.IsDeleted);
         // ⚡ Performance Indexes
         modelBuilder.Entity<Student>()
             .HasIndex(s => s.ParentId)
@@ -120,12 +122,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .WithMany()
             .HasForeignKey(s => s.UserId)
             // Restrict بدل Cascade لحماية البيانات التاريخية
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<Teacher>()
-            .HasOne(t => t.User)
-            .WithMany()
-            .HasForeignKey(t => t.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Circle>()
@@ -232,7 +228,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasOne(a => a.Teacher)
             .WithMany()
             .HasForeignKey(a => a.TeacherId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.NoAction); // مسار حذف واحد من المستخدمين إلى الإشعارات (UserId)
 
 
         // الطلاب: بحث متكرر بالحلقة

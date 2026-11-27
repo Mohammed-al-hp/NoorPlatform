@@ -274,7 +274,7 @@ public class AttendanceController : ControllerBase
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             query = query.Where(a => a.Student.Circle != null
                                   && a.Student.Circle.Teacher != null
-                                  && a.Student.Circle.Teacher.UserId == userId);
+                                  && a.Student.Circle.Teacher.Id == userId);
         }
 
         var records = await query
@@ -370,9 +370,9 @@ public class AttendanceController : ControllerBase
                 var allowed = await _context.Students
                     .Where(s => studentIds.Contains(s.Id) &&
                         (
-                            (s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.UserId == userId) ||
+                            (s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.Id == userId) ||
                             s.ExtraEnrollments.Any(e =>
-                                e.Circle.Teacher != null && e.Circle.Teacher.UserId == userId)
+                                e.Circle.Teacher != null && e.Circle.Teacher.Id == userId)
                         ))
                     .Select(s => s.Id)
                     .ToListAsync();
@@ -466,7 +466,7 @@ public class AttendanceController : ControllerBase
             .Include(c => c.Teacher)
             .FirstOrDefaultAsync(c => c.Id == circleId);
 
-        if (circle?.Teacher == null || circle.Teacher.UserId != teacherUserId)
+        if (circle?.Teacher == null || circle.Teacher.Id != teacherUserId)
             return false;
 
         if (circle.IsExtra)
@@ -481,7 +481,7 @@ public class AttendanceController : ControllerBase
                 s.Id == studentId &&
                 s.Circle != null &&
                 s.Circle.Teacher != null &&
-                s.Circle.Teacher.UserId == teacherUserId);
+                s.Circle.Teacher.Id == teacherUserId);
         }
 
         return await _context.Students.AnyAsync(s =>

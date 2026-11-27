@@ -45,7 +45,7 @@ public class StudentsController : ControllerBase
             parentName = s.Parent != null && s.Parent != null ? s.Parent.FullName : s.GuardianName,
             s.CircleId,
             circleName = s.Circle != null ? s.Circle.Name : "بدون حلقة",
-            teacherName = s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.User != null ? s.Circle.Teacher.User.FullName : "—",
+            teacherName = s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher != null ? s.Circle.Teacher.FullName : "—",
             s.Level,
             attendance = s.Attendances.Any()
                 ? (int)Math.Round(
@@ -109,7 +109,7 @@ public class StudentsController : ControllerBase
         // استعلامات منفصلة للمجموعتين حتى لا تتضاعف الصفوف (أيام حضور × جلسات)
         var student = await _context.Students.AsNoTracking()
             .Include(s => s.User)
-            .Include(s => s.Circle).ThenInclude(c => c!.Teacher).ThenInclude(t => t!.User)
+            .Include(s => s.Circle).ThenInclude(c => c!.Teacher)
             .Include(s => s.Parent)
             .Include(s => s.Attendances)
             .Include(s => s.HifzRecords)
@@ -125,7 +125,7 @@ public class StudentsController : ControllerBase
             fullName = student.User.FullName,
             loginName = AccountProvisioningService.ToDisplayPhone(student.User.UserName ?? ""),
             student.Level,
-            teacherName = student.Circle?.Teacher?.User?.FullName ?? "—",
+            teacherName = student.Circle?.Teacher?.FullName ?? "—",
             circleName = student.Circle?.Name ?? "بدون حلقة",
             circleId = student.CircleId,
             parentName = !string.IsNullOrWhiteSpace(student.GuardianName)
@@ -187,7 +187,7 @@ public class StudentsController : ControllerBase
             var ownsCircle = await _context.Circles.AnyAsync(c =>
                 c.Id == request.CircleId.Value &&
                 c.Teacher != null &&
-                c.Teacher.UserId == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+                c.Teacher.Id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
 
             if (!ownsCircle)
                 return Forbid();
@@ -461,7 +461,7 @@ public class StudentsController : ControllerBase
             // تعديل البيانات الشخصية لطلاب الحلقات الرسمية للمحفّظ فقط (لا طلاب الحلقات الإضافية)
             var teacherUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var ownsPrimary = await _context.Students.AnyAsync(s => s.Id == id &&
-                s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.UserId == teacherUserId);
+                s.Circle != null && s.Circle.Teacher != null && s.Circle.Teacher.Id == teacherUserId);
             if (!ownsPrimary)
                 return StatusCode(403, new { message = "يمكنك تعديل بيانات طلاب حلقاتك الرسمية فقط" });
             if (!request.CircleId.HasValue)
@@ -472,7 +472,7 @@ public class StudentsController : ControllerBase
             var ownsTargetCircle = await _context.Circles.AnyAsync(c =>
                 c.Id == request.CircleId.Value &&
                 c.Teacher != null &&
-                c.Teacher.UserId == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+                c.Teacher.Id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
 
             if (!ownsTargetCircle)
                 return Forbid();

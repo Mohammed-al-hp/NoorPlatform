@@ -38,7 +38,7 @@ public class AnnouncementsController : ControllerBase
             {
                 query = query.Where(a =>
                     (a.TeacherId == null && (a.Target == AnnouncementTarget.All || a.Target == AnnouncementTarget.Teachers)) ||
-                    (a.Teacher != null && a.Teacher.UserId == userId));
+                    (a.Teacher != null && a.Teacher.Id == userId));
             }
             else if (User.IsInRole("Student"))
             {
@@ -74,8 +74,8 @@ public class AnnouncementsController : ControllerBase
                 Target = a.Target.ToString(),
                 a.Color,
                 a.TeacherId,
-                AuthorName = a.Teacher != null ? a.Teacher.User.FullName : "إدارة المركز",
-                CanManage = isAdmin || (a.Teacher != null && a.Teacher.UserId == userId)
+                AuthorName = a.Teacher != null ? a.Teacher.FullName : "إدارة المركز",
+                CanManage = isAdmin || (a.Teacher != null && a.Teacher.Id == userId)
             })
             .ToListAsync();
 
@@ -102,7 +102,7 @@ public class AnnouncementsController : ControllerBase
         if (!isAdmin)
         {
             var userId = AuthorizationHelpers.GetUserId(User) ?? -1;
-            teacherId = await _context.Teachers.Where(t => t.UserId == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
+            teacherId = await _context.Teachers.Where(t => t.Id == userId).Select(t => (int?)t.Id).FirstOrDefaultAsync();
             if (teacherId == null)
                 return BadRequest(new { message = "ملف المحفّظ غير موجود" });
         }
@@ -181,7 +181,7 @@ public class AnnouncementsController : ControllerBase
 
     private bool CanManage(Announcement ann) =>
         User.IsInRole("Admin") ||
-        (ann.Teacher != null && ann.Teacher.UserId == AuthorizationHelpers.GetUserId(User));
+        (ann.Teacher != null && ann.Teacher.Id == AuthorizationHelpers.GetUserId(User));
 
     private static string? Validate(CreateAnnouncementRequest request)
     {

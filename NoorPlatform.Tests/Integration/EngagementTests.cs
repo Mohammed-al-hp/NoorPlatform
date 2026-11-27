@@ -79,7 +79,7 @@ public class EngagementTests : IClassFixture<WebApplicationFactory<Program>>
         Db(db => db.Students.Where(s => s.User.UserName == "218931234567").Select(s => s.CircleId!.Value).FirstAsync());
 
     private Task<int> TeacherIdAsync() =>
-        Db(db => db.Teachers.Where(t => t.User.UserName == "218912345679").Select(t => t.Id).FirstAsync());
+        Db(db => db.Teachers.Where(t => t.UserName == "218912345679").Select(t => t.Id).FirstAsync());
 
     // ─── نجم الشهر ───
 
