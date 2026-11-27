@@ -57,13 +57,15 @@
         const prevStar = (prev.stars || [])[0];
         const awarded = prev.award;
 
-        const leaderList = leaders.length
-            ? `<ol class="star-ranking">${leaders.map(r => `
+        const leaderItem = r => `
                     <li>
                         <span class="star-rank">${medal(r.rank)}</span>
-                        <span class="star-name">${esc(r.fullName)}</span>
+                        <span class="star-name" title="${esc(r.fullName)}">${esc(r.fullName)}</span>
                         <span class="star-points">${r.points} <small>نقطة</small></span>
-                    </li>`).join('')}</ol>`
+                    </li>`;
+        const leaderList = leaders.length
+            ? `<ol class="star-ranking">${leaders.slice(0, VISIBLE).map(leaderItem).join('')}</ol>
+               ${moreBlock(leaders.slice(VISIBLE), list => `<ol class="star-ranking">${list.map(leaderItem).join('')}</ol>`)}`
             : `<p class="star-empty">لم تُسجَّل نقاط هذا الشهر بعد — أول تسميع يصنع المتصدر!</p>`;
 
         let previousBlock;
@@ -78,8 +80,9 @@
                     <span class="star-prev-done">${ic('check-circle', 14)} سُلّمت</span>
                 </div>`;
         } else {
-            const tie = (prev.stars || []).length > 1;
-            previousBlock = (prev.stars || []).map(s => {
+            const stars = prev.stars || [];
+            const tie = stars.length > 1;
+            const tile = s => {
                 const key = `${Number(c.circleId)}:${Number(s.studentId)}`;
                 awardTargets.set(key, {
                     circleId: Number(c.circleId),
@@ -91,10 +94,16 @@
                 return `
                 <div class="star-prev">
                     <span class="star-prev-badge">★</span>
-                    <div><strong>${esc(s.fullName)}</strong><span>${s.points} نقطة${tie ? ' — تعادل' : ''}</span></div>
+                    <div><strong title="${esc(s.fullName)}">${esc(s.fullName)}</strong><span>${s.points} نقطة</span></div>
                     <button type="button" class="btn btn-gold btn-sm" onclick="NoorEngagement.openAward('${key}')">${ic('award', 13)} تكريم</button>
                 </div>`;
-            }).join('');
+            };
+            const tieNote = tie
+                ? `<p class="star-tie-note">${ic('users', 13)} تعادل ${stars.length} طلاب بـ ${stars[0].points} نقطة — اختر من تكرّمه</p>`
+                : '';
+            previousBlock = `${tieNote}
+                <div class="star-prev-grid">${stars.slice(0, VISIBLE).map(tile).join('')}</div>
+                ${moreBlock(stars.slice(VISIBLE), list => `<div class="star-prev-grid">${list.map(tile).join('')}</div>`)}`;
         }
 
         return `
@@ -103,15 +112,29 @@
                     <strong>${esc(c.circleName)}</strong>
                     <span>${c.studentCount} طالب</span>
                 </header>
-                <div class="star-card-section">
-                    <h4>متصدرو هذا الشهر</h4>
-                    ${leaderList}
-                </div>
-                <div class="star-card-section star-card-prev">
-                    <h4>نجم الشهر الماضي <small>${esc(prev.monthLabel)}</small></h4>
-                    ${previousBlock}
+                <div class="star-card-body">
+                    <div class="star-card-section">
+                        <h4>متصدرو هذا الشهر</h4>
+                        ${leaderList}
+                    </div>
+                    <div class="star-card-section star-card-prev">
+                        <h4>نجم الشهر الماضي <small>${esc(prev.monthLabel)}</small></h4>
+                        ${previousBlock}
+                    </div>
                 </div>
             </article>`;
+    }
+
+    /** عدد العناصر الظاهرة في كل قائمة قبل زر «عرض الكل». */
+    const VISIBLE = 5;
+
+    /** بقية القائمة مطوية خلف «عرض الكل» حتى لا تطول البطاقة عند التعادل أو كثرة الطلاب. */
+    function moreBlock(rest, render) {
+        if (!rest.length) return '';
+        return `<details class="star-more">
+                    <summary>عرض الكل (+${rest.length})</summary>
+                    ${render(rest)}
+                </details>`;
     }
 
     function openAward(key) {
