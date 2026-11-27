@@ -6,31 +6,14 @@ namespace NoorPlatform.Infrastructure.Data;
 
 public static class DbInitializer
 {
-    private static readonly string[] IdentityRoles = { "Admin", "Teacher", "Student", "Parent" };
-
     public static async Task SeedAsync(
         NoorDbContext context,
         UserManager<User> userManager,
-        RoleManager<IdentityRole<int>> roleManager,
         bool isProduction)
     {
-        foreach (var roleName in IdentityRoles)
-        {
-            if (!await roleManager.RoleExistsAsync(roleName))
-                await roleManager.CreateAsync(new IdentityRole<int>(roleName));
-        }
-
-        // مزامنة أدوار Identity مع User.Role للقواعد الموجودة مسبقاً
-        foreach (var user in userManager.Users.ToList())
-        {
-            var roleName = user.Role.ToString();
-            if (!await userManager.IsInRoleAsync(user, roleName))
-                await userManager.AddToRoleAsync(user, roleName);
-        }
-
         if (!isProduction && Environment.GetEnvironmentVariable("NOOR_SEED_TEST") == "1")
         {
-            await EnsureTestLoginAccountsAsync(userManager, roleManager);
+            await EnsureTestLoginAccountsAsync(userManager);
         }
 
         await NormalizeLoginNamesAsync(context);
@@ -67,8 +50,7 @@ public static class DbInitializer
                 MustChangePassword = true,
                 IsActive = true
             };
-            var r = await userManager.CreateAsync(prodAdmin, pwd);
-            if (r.Succeeded) await userManager.AddToRoleAsync(prodAdmin, "Admin");
+            await userManager.CreateAsync(prodAdmin, pwd);
             return;
         }
 
@@ -84,7 +66,6 @@ public static class DbInitializer
             IsActive = true
         };
         await userManager.CreateAsync(adminUser, "Admin123!");
-        await userManager.AddToRoleAsync(adminUser, "Admin");
 
         var teacherUser = new User
         {
@@ -97,7 +78,6 @@ public static class DbInitializer
             IsActive = true
         };
         await userManager.CreateAsync(teacherUser, "Teacher123!");
-        await userManager.AddToRoleAsync(teacherUser, "Teacher");
 
         var parentUser = new User
         {
@@ -110,7 +90,6 @@ public static class DbInitializer
             IsActive = true
         };
         await userManager.CreateAsync(parentUser, "Parent123!");
-        await userManager.AddToRoleAsync(parentUser, "Parent");
 
         var studentUser = new User
         {
@@ -123,7 +102,6 @@ public static class DbInitializer
             IsActive = true
         };
         await userManager.CreateAsync(studentUser, "Student123!");
-        await userManager.AddToRoleAsync(studentUser, "Student");
 
         var teacher = new Teacher { UserId = teacherUser.Id, Qualification = "حافظ كامل + إجازة" };
         context.Teachers.Add(teacher);
@@ -150,7 +128,7 @@ public static class DbInitializer
             CreatedAt = DateTime.UtcNow
         });
 
-        context.ActivityFeeds.Add(new ActivityFeed
+        context.AddActivity(new ActivityEntry
         {
             UserId = adminUser.Id,
             UserName = adminUser.FullName,
@@ -159,7 +137,7 @@ public static class DbInitializer
             Icon = "🚀",
             Color = "purple"
         });
-        context.ActivityFeeds.Add(new ActivityFeed
+        context.AddActivity(new ActivityEntry
         {
             UserId = studentUser.Id,
             UserName = studentUser.FullName,
@@ -264,23 +242,22 @@ public static class DbInitializer
 
     /// <summary>حسابات اختبار بكلمات مرور معروفة — تُضاف أو تُحدَّث دون حذف المستخدمين الحاليين.</summary>
     private static async Task EnsureTestLoginAccountsAsync(
-        UserManager<User> userManager,
-        RoleManager<IdentityRole<int>> roleManager)
+        UserManager<User> userManager)
     {
-        await EnsureLoginAccountAsync(userManager, roleManager,
+        await EnsureLoginAccountAsync(userManager,
             userName: "218911111111",
             fullName: "مشرف الاختبار",
             role: UserRole.Admin,
             password: "Admin123!");
 
-        await EnsureLoginAccountAsync(userManager, roleManager,
+        await EnsureLoginAccountAsync(userManager,
             userName: "218922222222",
             fullName: "معلم الاختبار",
             role: UserRole.Teacher,
             password: "Teacher123!");
 
         // محمد النعاس — حساب محفّظ موجود مسبقاً (UserName: 218912984190)
-        await EnsureLoginAccountAsync(userManager, roleManager,
+        await EnsureLoginAccountAsync(userManager,
             userName: "218912984190",
             fullName: "محمد النعاس",
             role: UserRole.Teacher,
@@ -289,16 +266,11 @@ public static class DbInitializer
 
     private static async Task EnsureLoginAccountAsync(
         UserManager<User> userManager,
-        RoleManager<IdentityRole<int>> roleManager,
         string userName,
         string fullName,
         UserRole role,
         string password)
     {
-        var roleName = role.ToString();
-        if (!await roleManager.RoleExistsAsync(roleName))
-            await roleManager.CreateAsync(new IdentityRole<int>(roleName));
-
         var user = await userManager.FindByNameAsync(userName);
         if (user == null)
         {
@@ -314,7 +286,6 @@ public static class DbInitializer
             };
             var create = await userManager.CreateAsync(user, password);
             if (!create.Succeeded) return;
-            await userManager.AddToRoleAsync(user, roleName);
             return;
         }
 
@@ -324,9 +295,7 @@ public static class DbInitializer
         if (string.IsNullOrEmpty(user.PhoneNumber))
             user.PhoneNumber = userName;
         await userManager.UpdateAsync(user);
-
-        if (!await userManager.IsInRoleAsync(user, roleName))
-            await userManager.AddToRoleAsync(user, roleName);
+        user.Role = role;
     }
 
     /// <summary>إعادة تعيين كلمة مرور مستخدم موجود (بالـ UserName) — للاستعادة في التطوير.</summary>

@@ -8,7 +8,9 @@ namespace NoorPlatform.Core.Entities
     {
         Create,
         Update,
-        Delete
+        Delete,
+        /// <summary>نشاط معروض في لوحة التحكم (بديل جدول ActivityFeeds).</summary>
+        Activity
     }
 
     public class AuditLog

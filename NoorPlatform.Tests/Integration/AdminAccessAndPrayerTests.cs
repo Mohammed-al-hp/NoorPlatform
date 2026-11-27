@@ -84,7 +84,6 @@ public class AdminAccessAndPrayerTests : IClassFixture<WebApplicationFactory<Pro
                     IsSuperAdmin = false, AdminPermissions = permissions
                 };
                 (await um.CreateAsync(user, "Limited123!")).Succeeded.Should().BeTrue();
-                await um.AddToRoleAsync(user, "Admin");
             }
         }
         var id = await WithDbAsync(db => db.Users.Where(u => u.UserName == userName).Select(u => u.Id).FirstAsync());

@@ -266,7 +266,7 @@ public class WaitingListController : ControllerBase
         entry.UpdatedAt = DateTime.UtcNow;
 
         var adminId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
-        _context.ActivityFeeds.Add(new ActivityFeed
+        _context.AddActivity(new ActivityEntry
         {
             UserId = adminId,
             UserName = User.Identity?.Name ?? "Admin",
@@ -355,7 +355,7 @@ public class WaitingListController : ControllerBase
         entry.Status = WaitingListStatus.Accepted;
         entry.UpdatedAt = DateTime.UtcNow;
 
-        _context.ActivityFeeds.Add(new ActivityFeed
+        _context.AddActivity(new ActivityEntry
         {
             UserId = int.Parse(actorId),
             UserName = User.Identity?.Name ?? "Admin",

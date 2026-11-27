@@ -234,7 +234,7 @@ public class AttendanceController : ControllerBase
             };
             _context.Attendances.Add(record);
 
-            _context.ActivityFeeds.Add(new ActivityFeed
+            _context.AddActivity(new ActivityEntry
             {
                 UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
                 UserName = User.Identity?.Name ?? "User",
@@ -438,7 +438,7 @@ public class AttendanceController : ControllerBase
         }
 
         // إضافة سجل في الـ ActivityFeed
-        _context.ActivityFeeds.Add(new ActivityFeed
+        _context.AddActivity(new ActivityEntry
         {
             UserId = userId,
             UserName = User.Identity?.Name ?? "User",

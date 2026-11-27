@@ -115,7 +115,7 @@ namespace NoorPlatform.Api.Controllers
 
             _context.LibraryItems.Add(item);
 
-            _context.ActivityFeeds.Add(new ActivityFeed
+            _context.AddActivity(new ActivityEntry
             {
                 UserId = userId,
                 UserName = User.Identity?.Name ?? "User",

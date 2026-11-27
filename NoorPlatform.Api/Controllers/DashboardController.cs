@@ -450,27 +450,41 @@ public class DashboardController : ControllerBase
         var isTeacher = User.IsInRole("Teacher");
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        var query = _context.ActivityFeeds.AsNoTracking().AsQueryable();
+        // النشاطات محفوظة في سجل التدقيق (الإجراء Activity) بدل جدول مستقل
+        var query = _context.AuditLogs.AsNoTracking().Where(a => a.Action == AuditAction.Activity);
 
         if (isTeacher && !User.IsInRole("Admin"))
         {
-            query = query.Where(a => a.UserId == userId);
+            var me = userId.ToString();
+            query = query.Where(a => a.UserId == me);
         }
 
-        var activities = await query
-            .OrderByDescending(a => a.CreatedAt)
+        var rows = await query
+            .OrderByDescending(a => a.Timestamp)
             .Take(20)
-            .Select(a => new
-            {
-                a.Id,
-                a.UserName,
-                a.ActivityType,
-                a.Description,
-                a.CreatedAt,
-                a.Icon,
-                a.Color
-            })
+            .Select(a => new { a.UserId, a.EntityName, a.NewValues, a.Timestamp })
             .ToListAsync();
+
+        var actorIds = rows.Select(r => int.TryParse(r.UserId, out var id) ? id : 0).Where(id => id > 0).Distinct().ToList();
+        var names = await _context.Users.AsNoTracking()
+            .Where(u => actorIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FullName);
+
+        var activities = rows.Select((r, i) =>
+        {
+            var d = ActivityEntry.ReadDetails(r.NewValues);
+            var actor = int.TryParse(r.UserId, out var id) && names.TryGetValue(id, out var n) ? n : string.Empty;
+            return new
+            {
+                Id = i + 1,
+                UserName = actor,
+                ActivityType = r.EntityName,
+                d.Description,
+                CreatedAt = r.Timestamp,
+                d.Icon,
+                d.Color
+            };
+        }).ToList();
 
         return Ok(activities);
     }

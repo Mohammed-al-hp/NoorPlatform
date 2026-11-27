@@ -87,14 +87,7 @@ public class AccountProvisioningService
         if (!result.Succeeded)
             return (null!, string.Empty, string.Join("، ", result.Errors.Select(e => e.Description)));
 
-        // إصلاح حرج: إضافة المستخدم لدور Identity حتى تعمل صلاحيات [Authorize(Roles)] بشكل صحيح
-        var roleResult = await _userManager.AddToRoleAsync(user, role.ToString());
-        if (!roleResult.Succeeded)
-        {
-            // التراجع: حذف المستخدم إذا فشل تعيين الدور لتجنب حساب بدون صلاحيات
-            await _userManager.DeleteAsync(user);
-            return (null!, string.Empty, $"فشل تعيين الدور: {string.Join("، ", roleResult.Errors.Select(e => e.Description))}");
-        }
+        // الدور محفوظ في User.Role ويُقرأ منه في التوكن، فلا يحتاج جدول أدوار منفصلاً
 
         return (user, tempPassword, null);
     }

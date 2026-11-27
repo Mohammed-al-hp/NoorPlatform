@@ -385,7 +385,7 @@ public class HifzController : ControllerBase
             var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
             record.PointsAwarded = PointsLedger.Apply(student, 0, PointsLedger.ForHifz(recordType, record.Evaluation, settings));
 
-            _context.ActivityFeeds.Add(new ActivityFeed {
+            _context.AddActivity(new ActivityEntry {
                 UserId = int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)!),
                 UserName = User.Identity?.Name ?? "User",
                 ActivityType = "Hifz",

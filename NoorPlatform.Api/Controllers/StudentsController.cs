@@ -281,7 +281,7 @@ public class StudentsController : ControllerBase
 
         _context.Students.Add(student);
 
-        _context.ActivityFeeds.Add(new ActivityFeed
+        _context.AddActivity(new ActivityEntry
         {
             UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             UserName = User.Identity?.Name ?? "User",
@@ -396,7 +396,7 @@ public class StudentsController : ControllerBase
         if (rErr != null)
             return BadRequest(new { message = rErr });
 
-        _context.ActivityFeeds.Add(new ActivityFeed
+        _context.AddActivity(new ActivityEntry
         {
             UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             UserName = User.Identity?.Name ?? "Admin",
@@ -556,7 +556,7 @@ public class StudentsController : ControllerBase
         student.IsDeleted = true;
         student.User.IsActive = false;
 
-        _context.ActivityFeeds.Add(new ActivityFeed {
+        _context.AddActivity(new ActivityEntry {
             UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             UserName = User.Identity?.Name ?? "Admin",
             ActivityType = "أرشفة طالب",
@@ -608,7 +608,7 @@ public class StudentsController : ControllerBase
         student.IsDeleted = false;
         student.User.IsActive = true;
 
-        _context.ActivityFeeds.Add(new ActivityFeed {
+        _context.AddActivity(new ActivityEntry {
             UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             UserName = User.Identity?.Name ?? "Admin",
             ActivityType = "استعادة طالب",

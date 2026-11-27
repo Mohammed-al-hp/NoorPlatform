@@ -5,9 +5,16 @@ using NoorPlatform.Core.Entities;
 
 namespace NoorPlatform.Infrastructure.Data;
 
-public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
+/// <summary>
+/// من ASP.NET Identity نستخدم جدول المستخدمين وحده (AspNetUsers): الدور عمود في المستخدم نفسه
+/// (User.Role) ويُقرأ منه في التوكن، فلا حاجة لجداول الأدوار والـ Claims والدخول الخارجي والـ Tokens.
+/// </summary>
+public class NoorDbContext : IdentityUserContext<User, int>
 {
     public NoorDbContext(DbContextOptions<NoorDbContext> options) : base(options) { }
+
+    /// <summary>يسجّل نشاطاً للوحة التحكم صفاً في سجل التدقيق.</summary>
+    public void AddActivity(ActivityEntry activity) => AuditLogs.Add(activity.ToAuditLog());
 
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Teacher> Teachers => Set<Teacher>();
@@ -16,7 +23,6 @@ public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public DbSet<Attendance> Attendances => Set<Attendance>();
     public DbSet<HifzRecord> HifzRecords => Set<HifzRecord>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
-    public DbSet<ActivityFeed> ActivityFeeds => Set<ActivityFeed>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<LibraryItem> LibraryItems => Set<LibraryItem>();
@@ -43,6 +49,11 @@ public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // جداول Identity غير المستخدمة: لا تُنشأ في قاعدة البيانات
+        modelBuilder.Ignore<IdentityUserClaim<int>>();
+        modelBuilder.Ignore<IdentityUserLogin<int>>();
+        modelBuilder.Ignore<IdentityUserToken<int>>();
 
         // 🟢 Global Query Filter for Soft Delete
         modelBuilder.Entity<Student>()
@@ -158,12 +169,6 @@ public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             .WithMany()
             .HasForeignKey(e => e.RecordedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
-
-        modelBuilder.Entity<ActivityFeed>()
-            .HasOne(a => a.User)
-            .WithMany()
-            .HasForeignKey(a => a.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<LibraryItem>()
             .HasOne(l => l.UploadedByUser)
@@ -288,9 +293,9 @@ public class NoorDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             .HasIndex(l => l.CreatedAt)
             .HasDatabaseName("IX_LibraryItem_CreatedAt");
 
-        modelBuilder.Entity<ActivityFeed>()
-            .HasIndex(a => a.CreatedAt)
-            .HasDatabaseName("IX_ActivityFeed_CreatedAt");
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => new { a.Action, a.Timestamp })
+            .HasDatabaseName("IX_AuditLog_Action_Timestamp");
 
         modelBuilder.Entity<Expense>()
             .HasIndex(e => e.Date)

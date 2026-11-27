@@ -142,7 +142,6 @@ public class SecurityP0Tests : IClassFixture<WebApplicationFactory<Program>>
             var um = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
             var user = new User { UserName = "218915550002", PhoneNumber = "218915550002", FullName = "مستخدم مؤقت", Role = UserRole.Parent, IsActive = true, MustChangePassword = true };
             (await um.CreateAsync(user, "Temp12345")).Succeeded.Should().BeTrue();
-            await um.AddToRoleAsync(user, "Parent");
         }
 
         var (client, oldToken) = await LoginAsync("0915550002", "Temp12345");

@@ -170,7 +170,7 @@ public class PaymentsController : ControllerBase
         payment.PaidDate = DateTime.UtcNow;
 
         // تسجيل نشاط
-        var activity = new ActivityFeed
+        var activity = new ActivityEntry
         {
             UserId = userId,
             UserName = User.FindFirstValue(ClaimTypes.Name) ?? "المشرف",
@@ -180,7 +180,7 @@ public class PaymentsController : ControllerBase
             Icon = "💳",
             Color = "text-blue-500"
         };
-        _context.ActivityFeeds.Add(activity);
+        _context.AddActivity(activity);
 
         await _context.SaveChangesAsync();
 
@@ -242,7 +242,7 @@ public class PaymentsController : ControllerBase
             return BadRequest(new { message = "الفاتورة ملغاة مسبقاً" });
 
         payment.Status = PaymentStatus.Cancelled;
-        _context.ActivityFeeds.Add(new ActivityFeed
+        _context.AddActivity(new ActivityEntry
         {
             UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             UserName = User.FindFirstValue(ClaimTypes.Name) ?? "المشرف",

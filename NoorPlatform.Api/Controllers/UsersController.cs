@@ -155,12 +155,7 @@ public class UsersController : ControllerBase
                     return BadRequest(new { message = "لا يمكن تغيير دور آخر مشرف نشط" });
             }
 
-            var oldRole = user.Role;
             user.Role = newRole;
-
-            // تحديث دور Identity أيضاً ليبقى متسقاً مع الـ Enum
-            await _userManager.RemoveFromRoleAsync(user, oldRole.ToString());
-            await _userManager.AddToRoleAsync(user, newRole.ToString());
         }
 
         if (request.IsActive == false && user.IsActive && user.Role == UserRole.Admin &&

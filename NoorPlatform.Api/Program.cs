@@ -120,7 +120,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<NoorDbContext>();
 
 // Identity
-builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
+builder.Services.AddIdentityCore<User>(options =>
 {
     options.Password.RequireDigit = true;
     options.Password.RequiredLength = 8;
@@ -130,6 +130,7 @@ builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
+.AddSignInManager()
 .AddEntityFrameworkStores<NoorDbContext>()
 .AddDefaultTokenProviders();
 
@@ -244,12 +245,11 @@ using (var scope = app.Services.CreateScope())
     var services    = scope.ServiceProvider;
     var context     = services.GetRequiredService<NoorDbContext>();
     var userManager = services.GetRequiredService<UserManager<User>>();
-    var roleManager = services.GetRequiredService<RoleManager<IdentityRole<int>>>();
     if (!app.Environment.IsEnvironment("Testing"))
     {
         await context.Database.MigrateAsync();
     }
-    await DbInitializer.SeedAsync(context, userManager, roleManager, app.Environment.IsProduction());
+    await DbInitializer.SeedAsync(context, userManager, app.Environment.IsProduction());
     // المستوى يُحسب من الأجزاء المحفوظة: تصحيح مستويات الطلاب المُدخلة يدوياً سابقاً (لا يغيّر إلا المختلف)
     await NoorPlatform.Api.Services.StudentLevelService.RecalculateAllAsync(context);
 }

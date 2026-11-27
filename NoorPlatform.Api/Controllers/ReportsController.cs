@@ -89,7 +89,7 @@ public class ReportsController : ControllerBase
         var userId = AuthorizationHelpers.GetUserId(User);
         if (userId != null)
         {
-            _context.ActivityFeeds.Add(new ActivityFeed
+            _context.AddActivity(new ActivityEntry
             {
                 UserId = userId.Value,
                 UserName = User.Identity?.Name ?? "User",

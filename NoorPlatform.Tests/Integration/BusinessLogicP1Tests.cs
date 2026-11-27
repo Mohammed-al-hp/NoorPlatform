@@ -196,7 +196,6 @@ public class BusinessLogicP1Tests : IClassFixture<WebApplicationFactory<Program>
             var db = scope.ServiceProvider.GetRequiredService<NoorDbContext>();
             var u = new User { UserName = "218915559001", PhoneNumber = "218915559001", FullName = "طالب حلقة أخرى", Role = UserRole.Student, IsActive = true, MustChangePassword = false };
             (await um.CreateAsync(u, "Other12345")).Succeeded.Should().BeTrue();
-            await um.AddToRoleAsync(u, "Student");
             db.Students.Add(new Student { UserId = u.Id, ParentPhone = "218910000001", GuardianName = "ولي" });
             await db.SaveChangesAsync();
         }
