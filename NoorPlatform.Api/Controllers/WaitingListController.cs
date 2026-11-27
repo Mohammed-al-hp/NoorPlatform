@@ -343,7 +343,7 @@ public class WaitingListController : ControllerBase
         if (parent != null)
         {
             student.Parent = parent;
-            student.ParentPhone = parent.PhoneNumber;
+            student.ParentPhone = parent.PhoneNumber ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(entry.ParentName)) student.GuardianName = entry.ParentName.Trim();
         }
 

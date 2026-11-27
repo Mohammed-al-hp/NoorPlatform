@@ -58,8 +58,8 @@ public class ParentsController : ControllerBase
                 p.Id,
                 UserId = p.Id,
                 fullName = p.FullName,
-                phone = AccountProvisioningService.ToDisplayPhone(p.PhoneNumber),
-                accountPhone = AccountProvisioningService.ToDisplayPhone(p.UserName ?? p.PhoneNumber),
+                phone = AccountProvisioningService.ToDisplayPhone(p.PhoneNumber ?? ""),
+                accountPhone = AccountProvisioningService.ToDisplayPhone(p.UserName ?? p.PhoneNumber ?? ""),
                 childrenCount = p.Children.Count(c => !c.IsDeleted),
                 children = p.Children.Where(c => !c.IsDeleted).Select(c => new
                 {
@@ -87,8 +87,8 @@ public class ParentsController : ControllerBase
             {
                 p.Id,
                 fullName = p.FullName,
-                phone = AccountProvisioningService.ToDisplayPhone(p.PhoneNumber),
-                accountPhone = AccountProvisioningService.ToDisplayPhone(p.UserName ?? p.PhoneNumber)
+                phone = AccountProvisioningService.ToDisplayPhone(p.PhoneNumber ?? ""),
+                accountPhone = AccountProvisioningService.ToDisplayPhone(p.UserName ?? p.PhoneNumber ?? "")
             })
             .ToListAsync();
         return Ok(items);
@@ -110,8 +110,8 @@ public class ParentsController : ControllerBase
             parent.Id,
             UserId = parent.Id,
             fullName = parent.FullName,
-            phone = AccountProvisioningService.ToDisplayPhone(parent.PhoneNumber),
-            accountPhone = AccountProvisioningService.ToDisplayPhone(parent.UserName ?? parent.PhoneNumber),
+            phone = AccountProvisioningService.ToDisplayPhone(parent.PhoneNumber ?? ""),
+            accountPhone = AccountProvisioningService.ToDisplayPhone(parent.UserName ?? parent.PhoneNumber ?? ""),
             parent.IsActive,
             parent.MustChangePassword,
             children = parent.Children.Where(c => !c.IsDeleted).Select(c => new
@@ -157,7 +157,7 @@ public class ParentsController : ControllerBase
             foreach (var s in students)
             {
                 s.Parent = parent;
-                s.ParentPhone = parent.PhoneNumber;
+                s.ParentPhone = parent.PhoneNumber ?? string.Empty;
             }
         }
 
@@ -220,7 +220,7 @@ public class ParentsController : ControllerBase
             foreach (var s in linked)
             {
                 s.ParentId = parent.Id;
-                s.ParentPhone = parent.PhoneNumber;
+                s.ParentPhone = parent.PhoneNumber ?? string.Empty;
             }
         }
 

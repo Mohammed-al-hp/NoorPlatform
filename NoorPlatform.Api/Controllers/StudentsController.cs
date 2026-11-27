@@ -388,7 +388,7 @@ public class StudentsController : ControllerBase
         if (parent != null)
         {
             student.Parent = parent;
-            student.ParentPhone = parent.PhoneNumber;
+            student.ParentPhone = parent.PhoneNumber ?? string.Empty;
             student.GuardianName = linkingExistingParent ? parent.FullName : request.GuardianName.Trim();
         }
 
