@@ -23,7 +23,7 @@ public class SettingsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        var settings = await _context.PlatformSettings.FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         if (settings == null)
         {
             return Ok(new
@@ -83,6 +83,7 @@ public class SettingsController : ControllerBase
             settings.ProgressThreshold8 = 0.5;
             settings.ProgressThreshold6 = 0.375;
             settings.ProgressThreshold4 = 0.25;
+            await _context.StageSettingsAsync(settings);
             await _context.SaveChangesAsync();
         }
         return Ok(new
@@ -144,9 +145,7 @@ public class SettingsController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetPublic()
     {
-        var s = await _context.PlatformSettings.AsNoTracking()
-            .Select(x => new { x.CenterName, x.OtpChannel, x.StudentRemindersEnabled })
-            .FirstOrDefaultAsync();
+        var s = await _context.LoadSettingsAsync();
         var centerName = string.IsNullOrWhiteSpace(s?.CenterName) ? "مركز تحفيظ القرآن الكريم" : s!.CenterName;
         return Ok(new
         {
@@ -164,12 +163,7 @@ public class SettingsController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.CenterName))
             return BadRequest(new { message = "اسم المركز مطلوب" });
 
-        var settings = await _context.PlatformSettings.FirstOrDefaultAsync();
-        if (settings == null)
-        {
-            settings = new PlatformSettings();
-            _context.PlatformSettings.Add(settings);
-        }
+        var settings = await _context.LoadSettingsAsync() ?? new PlatformSettings();
 
         settings.CenterName = request.CenterName.Trim();
         settings.ContactPhone = request.ContactPhone?.Trim() ?? string.Empty;
@@ -258,8 +252,7 @@ public class SettingsController : ControllerBase
         }
         if (request.StudentRemindersEnabled.HasValue)
             settings.StudentRemindersEnabled = request.StudentRemindersEnabled.Value;
-        settings.UpdatedAt = DateTime.UtcNow;
-
+        await _context.StageSettingsAsync(settings);
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم حفظ الإعدادات بنجاح" });
     }
@@ -278,7 +271,7 @@ public class SettingsController : ControllerBase
         var attendanceRecords = await _context.Attendances.CountAsync();
         var users = await _context.Users.CountAsync();
 
-        var settings = await _context.PlatformSettings.FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
 
         return Ok(new
         {

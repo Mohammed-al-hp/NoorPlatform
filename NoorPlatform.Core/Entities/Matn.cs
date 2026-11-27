@@ -1,6 +1,6 @@
-﻿namespace NoorPlatform.Core.Entities;
+namespace NoorPlatform.Core.Entities;
 
-/// <summary>متن معرَّف بالمنصة (مثل تحفة الأطفال، الجزرية) يُدار من الإعدادات.</summary>
+/// <summary>متن من قائمة المتون المعتمدة في المركز. ليس جدولاً: القائمة محفوظة في الإعدادات (المفتاح Matns).</summary>
 public class Matn
 {
     public int Id { get; set; }

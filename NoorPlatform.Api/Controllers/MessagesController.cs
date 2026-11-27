@@ -622,7 +622,7 @@ public class MessagesController : ControllerBase
         if (record is { Status: AttendanceStatus.Present or AttendanceStatus.Late })
             return " (سُجّل حضوره في ذلك اليوم، فبقي سجل الحضور كما هو)";
 
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         var points = PointsLedger.ForAttendance(AttendanceStatus.ExcusedAbsence, settings);
         var note = reason.Length > 200 ? "إذن: " + reason[..197] + "…" : "إذن: " + reason;
 

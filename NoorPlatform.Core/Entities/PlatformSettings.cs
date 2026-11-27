@@ -1,13 +1,14 @@
 namespace NoorPlatform.Core.Entities;
 
+/// <summary>
+/// إعدادات المركز مجمّعة في كائن واحد لسهولة الاستخدام في الكود. ليست جدولاً:
+/// كل خاصية تُحفظ صفاً في جدول <see cref="Setting"/> باسمها (انظر SettingsStore).
+/// </summary>
 public class PlatformSettings
 {
-    public int Id { get; set; }
     public string CenterName { get; set; } = string.Empty;
     public string ContactPhone { get; set; } = string.Empty;
 
-    // ─── معلومات المركز الإضافية ───
-    public string Email { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
 
     // ─── إعدادات الدوام ───

@@ -168,7 +168,7 @@ public class MonthlyParentReportService
         var data = await BuildAsync(studentId, year, month);
         if (data == null) return null;
 
-        var centerName = await _db.PlatformSettings.AsNoTracking().Select(s => s.CenterName).FirstOrDefaultAsync(ct);
+        var centerName = (await _db.LoadSettingsAsync(ct))?.CenterName;
         var content = Format(data, centerName);
         var result = string.IsNullOrWhiteSpace(data.GuardianPhone)
             ? WhatsAppSendResult.InvalidPhone

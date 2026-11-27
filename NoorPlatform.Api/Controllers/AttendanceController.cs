@@ -212,7 +212,7 @@ public class AttendanceController : ControllerBase
         var student = await _context.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.Id == sid.Value);
         if (student == null)
             return NotFound(new { message = "الطالب غير موجود" });
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
 
         var becameAbsent = parsedStatus == AttendanceStatus.UnexcusedAbsence &&
                            (record == null || record.Status != AttendanceStatus.UnexcusedAbsence);
@@ -402,7 +402,7 @@ public class AttendanceController : ControllerBase
                 studentIds.Contains(a.StudentId))
             .ToListAsync();
 
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         var students = await _context.Students.Where(s => studentIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
 
         var newlyAbsent = new List<int>();

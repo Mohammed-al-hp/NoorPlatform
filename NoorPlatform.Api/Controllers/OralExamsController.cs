@@ -155,7 +155,7 @@ public class OralExamsController : ControllerBase
                 return Forbid();
         }
 
-        var settings = await _context.PlatformSettings.AsNoTracking().OrderBy(s => s.Id).FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         var maxOpenings = request.MaxOpeningsBeforeFail
             ?? settings?.OralMaxOpeningsBeforeFail
                         ?? 1;

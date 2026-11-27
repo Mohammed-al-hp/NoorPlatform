@@ -166,8 +166,7 @@ public class AuthController : ControllerBase
             return StatusCode(429, new { message = msg, retryAfterSeconds = issued.RetryAfterSeconds });
         }
 
-        var channelSetting = await _context.PlatformSettings.AsNoTracking()
-            .Select(s => s.OtpChannel).FirstOrDefaultAsync();
+        var channelSetting = (await _context.LoadSettingsAsync())?.OtpChannel;
         var channel = OtpChannels.Resolve(channelSetting, request.Channel);
 
         var user = await FindActiveUserByPhoneAsync(phone);

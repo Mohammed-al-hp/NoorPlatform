@@ -74,7 +74,7 @@ public class PedagogicalController : ControllerBase
         if (userId == null)
             return Unauthorized();
 
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         if (settings is { EnableMatn: false })
             return BadRequest(new { message = "المتون غير مفعّلة في إعدادات المركز" });
 
@@ -221,7 +221,7 @@ public class PedagogicalController : ControllerBase
             return NotFound(new { message = "الطالب غير موجود" });
 
         var userId = AuthorizationHelpers.GetUserId(User);
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         var existing = await _context.StudentMonthlyTargets
             .FirstOrDefaultAsync(t =>
                 t.StudentId == request.StudentId &&
@@ -298,7 +298,7 @@ public class PedagogicalController : ControllerBase
     [Authorize(Roles = "Student,Parent")]
     public async Task<IActionResult> GetPortalConfig()
     {
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         return Ok(new
         {
             evaluationsVisible = settings?.EvaluationsVisibleToStudentsAndParents ?? true,
@@ -312,7 +312,7 @@ public class PedagogicalController : ControllerBase
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> GetGradingDefaults()
     {
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         return Ok(new
         {
             oralMaxOpeningsBeforeFail = settings?.OralMaxOpeningsBeforeFail ?? 3,
@@ -364,7 +364,7 @@ public class PedagogicalController : ControllerBase
     [Authorize(Roles = "Student,Parent")]
     public async Task<IActionResult> GetMyEvaluations([FromQuery] int? studentId = null)
     {
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         if (settings != null && !settings.EvaluationsVisibleToStudentsAndParents)
             return Ok(Array.Empty<object>());
 
@@ -539,7 +539,7 @@ public class PedagogicalController : ControllerBase
         if (userId == null)
             return Unauthorized();
 
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         var overall = ComputeOverallScore(
             request.AttendanceScore,
             request.HifzScore,
@@ -608,7 +608,7 @@ public class PedagogicalController : ControllerBase
 
         var start = period.StartDate.Date;
         var endExclusive = period.EndDate.Date.AddDays(1);
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
 
         // Attendance: % present+late (يشمل حلقات إضافية مرتبطة بنفس الطالب)
         var attendanceRecords = await _context.Attendances.AsNoTracking()
@@ -769,7 +769,7 @@ public class PedagogicalController : ControllerBase
                         q.IsPassed)
             .CountAsync();
 
-        var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+        var settings = await _context.LoadSettingsAsync();
         var defaultTarget = settings?.DefaultMonthlyAthmanTarget ?? 8;
         var userId = AuthorizationHelpers.GetUserId(User);
 

@@ -19,7 +19,7 @@ public class MonthlyHifzRatingService
     }
 
     public async Task<MonthlyHifzRatingConfig> GetConfigAsync() =>
-        MonthlyHifzRatingConfig.From(await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync());
+        MonthlyHifzRatingConfig.From(await _context.LoadSettingsAsync());
 
     /// <summary>يعيد السنة/الشهر المطلوبين أو الشهر الحالي (بتوقيت ليبيا) عند عدم التحديد أو عدم الصلاحية.</summary>
     public static (int Year, int Month) ResolveMonth(int? year, int? month)

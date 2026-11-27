@@ -494,33 +494,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("LibraryItems");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Matn", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Matn_Name");
-
-                    b.ToTable("Matns");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.MatnRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -905,178 +878,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("Payments");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.PlatformSettings", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CenterName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ContactPhone")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Currency")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("DefaultMonthlyAthmanTarget")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("DefaultMonthlyFee")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("EnableDress")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("EnableMatn")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("EnableParentHome")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("EnablePrayer")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("EvaluationsVisibleToStudentsAndParents")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("HifzRatingPassingEvaluations")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("HifzRatingTargetAge11Plus")
-                        .HasColumnType("int");
-
-                    b.Property<int>("HifzRatingTargetAge5To7")
-                        .HasColumnType("int");
-
-                    b.Property<int>("HifzRatingTargetAge8To10")
-                        .HasColumnType("int");
-
-                    b.Property<double>("OralAlertPenalty")
-                        .HasColumnType("float");
-
-                    b.Property<double>("OralHesitationPenalty")
-                        .HasColumnType("float");
-
-                    b.Property<int>("OralMaxOpeningsBeforeFail")
-                        .HasColumnType("int");
-
-                    b.Property<double>("OralOpeningPenalty")
-                        .HasColumnType("float");
-
-                    b.Property<string>("OtpChannel")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
-                    b.Property<int>("PointsAttendanceExcused")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsAttendanceLate")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsAttendancePresent")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsAttendanceUnexcused")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzMemGood")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzMemVeryGood")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzMemorization")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzRevAcceptable")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzRevGood")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzRevVeryGood")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsHifzRevision")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PointsMatnMemorization")
-                        .HasColumnType("int");
-
-                    b.Property<double>("ProgressThreshold10")
-                        .HasColumnType("float");
-
-                    b.Property<double>("ProgressThreshold4")
-                        .HasColumnType("float");
-
-                    b.Property<double>("ProgressThreshold6")
-                        .HasColumnType("float");
-
-                    b.Property<double>("ProgressThreshold8")
-                        .HasColumnType("float");
-
-                    b.Property<double>("ProgressThreshold9")
-                        .HasColumnType("float");
-
-                    b.Property<bool>("StudentRemindersEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<double>("WeightAttendance")
-                        .HasColumnType("float");
-
-                    b.Property<double>("WeightDress")
-                        .HasColumnType("float");
-
-                    b.Property<double>("WeightHifz")
-                        .HasColumnType("float");
-
-                    b.Property<double>("WeightMatn")
-                        .HasColumnType("float");
-
-                    b.Property<double>("WeightProgress")
-                        .HasColumnType("float");
-
-                    b.Property<double>("WeightRevision")
-                        .HasColumnType("float");
-
-                    b.Property<string>("WorkDays")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("WorkEndTime")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("WorkStartTime")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("PlatformSettings");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerDailyLog", b =>
                 {
                     b.Property<int>("Id")
@@ -1166,6 +967,24 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasDatabaseName("IX_PrayerEntry_Log_Prayer");
 
                     b.ToTable("PrayerEntries");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Setting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Settings");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>

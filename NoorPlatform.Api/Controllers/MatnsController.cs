@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using NoorPlatform.Core.Entities;
 using NoorPlatform.Infrastructure.Data;
 
 namespace NoorPlatform.Api.Controllers;
 
+/// <summary>قائمة المتون المعتمدة. محفوظة في الإعدادات (المفتاح Matns) لا في جدول مستقل.</summary>
 [ApiController]
 [Route("api/matns")]
 [Authorize]
@@ -22,14 +22,11 @@ public class MatnsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] bool includeInactive = false)
     {
-        var query = _context.Matns.AsNoTracking().AsQueryable();
-        if (!includeInactive)
-            query = query.Where(m => m.IsActive);
-
-        var matns = await query
+        var matns = (await _context.LoadMatnsAsync())
+            .Where(m => includeInactive || m.IsActive)
             .OrderBy(m => m.Name)
             .Select(m => new { m.Id, m.Name, m.IsActive })
-            .ToListAsync();
+            .ToList();
 
         return Ok(matns);
     }
@@ -43,12 +40,13 @@ public class MatnsController : ControllerBase
             return BadRequest(new { message = "اسم المتن مطلوب" });
 
         var name = request.Name.Trim();
-        var exists = await _context.Matns.AnyAsync(m => m.Name == name);
-        if (exists)
+        var list = await _context.LoadMatnsAsync();
+        if (list.Any(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
             return BadRequest(new { message = "هذا المتن مُضاف مسبقًا" });
 
-        var matn = new Matn { Name = name };
-        _context.Matns.Add(matn);
+        var matn = new Matn { Id = list.Count == 0 ? 1 : list.Max(m => m.Id) + 1, Name = name };
+        list.Add(matn);
+        await _context.StageMatnsAsync(list);
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "تم إضافة المتن", matn.Id, matn.Name });
@@ -59,11 +57,13 @@ public class MatnsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Toggle(int id)
     {
-        var matn = await _context.Matns.FindAsync(id);
+        var list = await _context.LoadMatnsAsync();
+        var matn = list.FirstOrDefault(m => m.Id == id);
         if (matn == null)
             return NotFound(new { message = "المتن غير موجود" });
 
         matn.IsActive = !matn.IsActive;
+        await _context.StageMatnsAsync(list);
         await _context.SaveChangesAsync();
 
         return Ok(new { message = matn.IsActive ? "تم تفعيل المتن" : "تم تعطيل المتن", matn.IsActive });

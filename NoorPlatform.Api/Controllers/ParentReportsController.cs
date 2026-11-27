@@ -43,7 +43,7 @@ public class ParentReportsController : ControllerBase
 
         var data = await _reports.BuildAsync(studentId, ym.Value.Year, ym.Value.Month);
         if (data == null) return NotFound(new { message = "الطالب غير موجود" });
-        var centerName = await _context.PlatformSettings.AsNoTracking().Select(s => s.CenterName).FirstOrDefaultAsync();
+        var centerName = (await _context.LoadSettingsAsync())?.CenterName;
         var text = MonthlyParentReportService.Format(data, centerName);
         return Ok(new
         {

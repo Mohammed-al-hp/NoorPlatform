@@ -382,7 +382,7 @@ public class HifzController : ControllerBase
         var student = await _context.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.Id == request.StudentId);
         if (student != null)
         {
-            var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+            var settings = await _context.LoadSettingsAsync();
             record.PointsAwarded = PointsLedger.Apply(student, 0, PointsLedger.ForHifz(recordType, record.Evaluation, settings));
 
             _context.AddActivity(new ActivityEntry {
@@ -478,7 +478,7 @@ public class HifzController : ControllerBase
         var student = await _context.Students.FirstOrDefaultAsync(s => s.Id == record.StudentId);
         if (student != null)
         {
-            var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+            var settings = await _context.LoadSettingsAsync();
             record.PointsAwarded = PointsLedger.Apply(student, record.PointsAwarded,
                 PointsLedger.ForHifz(recordType, record.Evaluation, settings));
         }
