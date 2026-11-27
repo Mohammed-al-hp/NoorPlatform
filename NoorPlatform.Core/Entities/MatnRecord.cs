@@ -7,12 +7,9 @@ public enum MatnRecordType
 }
 
 /// <summary>سجل حفظ/مراجعة متون (مثل منظومة الجزرية وغيرها).</summary>
-public class MatnRecord
+public class MatnRecord : RecitationRecord
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
-    public DateTime Date { get; set; } = DateTime.UtcNow;
     public string MatnName { get; set; } = string.Empty;
     public string Portion { get; set; } = string.Empty;
     public MatnRecordType Type { get; set; }

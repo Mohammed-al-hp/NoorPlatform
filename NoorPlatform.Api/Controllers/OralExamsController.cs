@@ -95,7 +95,6 @@ public class OralExamsController : ControllerBase
             .AsNoTracking()
             .Include(s => s.Student).ThenInclude(st => st.User)
             .Include(s => s.Circle)
-            .Include(s => s.Questions)
             .FirstOrDefaultAsync(s => s.Id == id);
 
         if (session == null)
@@ -117,7 +116,6 @@ public class OralExamsController : ControllerBase
 
         var sessions = await _context.OralExamSessions
             .AsNoTracking()
-            .Include(s => s.Questions)
             .Include(s => s.Circle)
             .Where(s => s.StudentId == studentId)
             .OrderByDescending(s => s.Date)
@@ -247,7 +245,6 @@ public class OralExamsController : ControllerBase
         var session = await _context.OralExamSessions
             .Include(s => s.Student).ThenInclude(st => st.Circle).ThenInclude(c => c!.Teacher)
             .Include(s => s.Circle).ThenInclude(c => c!.Teacher)
-            .Include(s => s.Questions)
             .FirstOrDefaultAsync(s => s.Id == id);
 
         if (session == null)
@@ -268,7 +265,6 @@ public class OralExamsController : ControllerBase
                 return StatusCode(403, new { message = "لا يمكنك حذف جلسة لا تملكها" });
         }
 
-        _context.OralExamQuestions.RemoveRange(session.Questions);
         _context.OralExamSessions.Remove(session);
         await _context.SaveChangesAsync();
 
@@ -296,7 +292,7 @@ public class OralExamsController : ControllerBase
             .OrderBy(q => q.OrderIndex)
                         .Select(q => new
                         {
-                            q.Id,
+                            Id = q.OrderIndex + 1,
                             q.OrderIndex,
                             q.Label,
                             q.HesitationCount,

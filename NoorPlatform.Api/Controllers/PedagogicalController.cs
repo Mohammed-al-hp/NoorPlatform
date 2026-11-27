@@ -762,12 +762,13 @@ public class PedagogicalController : ControllerBase
         var monthStart = new DateTime(request.Year, request.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var monthEnd = monthStart.AddMonths(1);
 
-        var passedQuestions = await _context.OralExamQuestions.AsNoTracking()
-            .Where(q => q.Session.StudentId == request.StudentId &&
-                        q.Session.Date >= monthStart &&
-                        q.Session.Date < monthEnd &&
-                        q.IsPassed)
-            .CountAsync();
+        // الأسئلة محفوظة داخل صف الجلسة (JSON)، فتُعدّ بعد تحميل جلسات الشهر
+        var monthSessions = await _context.OralExamSessions.AsNoTracking()
+            .Where(s => s.StudentId == request.StudentId &&
+                        s.Date >= monthStart &&
+                        s.Date < monthEnd)
+            .ToListAsync();
+        var passedQuestions = monthSessions.Sum(s => s.Questions.Count(q => q.IsPassed));
 
         var settings = await _context.LoadSettingsAsync();
         var defaultTarget = settings?.DefaultMonthlyAthmanTarget ?? 8;

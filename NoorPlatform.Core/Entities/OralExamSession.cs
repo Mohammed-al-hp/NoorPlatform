@@ -7,15 +7,15 @@ public enum OralExamKind
     AthmanSampling = 1   // تسمية أثمان / مواضع آيات
 }
 
-/// <summary>جلسة اختبار شفوي لطالب واحد (سرد أو أثمان).</summary>
-public class OralExamSession
+/// <summary>
+/// جلسة اختبار شفوي لطالب واحد (سرد أو أثمان). صف في جدول التسميع (RecordKind = OralExam)،
+/// وأسئلتها محفوظة في عمود JSON داخل الصف نفسه بدل جدول مستقل.
+/// </summary>
+public class OralExamSession : RecitationRecord
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
     public int? CircleId { get; set; }
     public Circle? Circle { get; set; }
-    public DateTime Date { get; set; } = DateTime.UtcNow;
     public OralExamKind Kind { get; set; } = OralExamKind.AthmanSampling;
     /// <summary>نطاق الاختبار مثل: ربع، جزء عم، من البقرة 1 إلى ...</summary>
     public string ScopeLabel { get; set; } = string.Empty;
@@ -25,6 +25,7 @@ public class OralExamSession
     public int MaxOpeningsBeforeFail { get; set; } = 3;
 
     public double OverallPercent { get; set; }
+    /// <summary>التقدير — يشارك عمود Evaluation مع سجلات الحفظ والمتن.</summary>
     public string OverallGrade { get; set; } = string.Empty;
     public bool IsConsideredMemorized { get; set; } = true;
 
@@ -34,12 +35,9 @@ public class OralExamSession
     public List<OralExamQuestion> Questions { get; set; } = new();
 }
 
-/// <summary>سؤال مستقل = ثمن أو موضع آيات داخل الجلسة.</summary>
+/// <summary>سؤال مستقل = ثمن أو موضع آيات داخل الجلسة. يُحفظ ضمن عمود الأسئلة (JSON) في سجل الجلسة.</summary>
 public class OralExamQuestion
 {
-    public int Id { get; set; }
-    public int SessionId { get; set; }
-    public OralExamSession Session { get; set; } = null!;
     public int OrderIndex { get; set; }
     /// <summary>مثال: الثمن الأول، من آية كذا...</summary>
     public string Label { get; set; } = string.Empty;

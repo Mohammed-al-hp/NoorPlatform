@@ -32,7 +32,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<CircleEnrollment> CircleEnrollments => Set<CircleEnrollment>();
     public DbSet<OralExamSession> OralExamSessions => Set<OralExamSession>();
-    public DbSet<OralExamQuestion> OralExamQuestions => Set<OralExamQuestion>();
     public DbSet<MatnRecord> MatnRecords => Set<MatnRecord>();
     public DbSet<StudentMonthlyTarget> StudentMonthlyTargets => Set<StudentMonthlyTarget>();
     public DbSet<EvaluationPeriod> EvaluationPeriods => Set<EvaluationPeriod>();
@@ -246,10 +245,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasForeignKey(a => a.TeacherId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // سجلات التسميع: نُبحث دائماً بالطالب والتاريخ
-        modelBuilder.Entity<HifzRecord>()
-            .HasIndex(h => new { h.StudentId, h.Date })
-            .HasDatabaseName("IX_HifzRecord_StudentId_Date");
 
         // الطلاب: بحث متكرر بالحلقة
         modelBuilder.Entity<Student>()
@@ -344,27 +339,55 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasConversion<string>()
             .HasMaxLength(30);
 
-        modelBuilder.Entity<OralExamQuestion>()
-            .HasOne(q => q.Session)
-            .WithMany(s => s.Questions)
-            .HasForeignKey(q => q.SessionId)
-            .OnDelete(DeleteBehavior.Cascade);
-
+        // الأسئلة عمود JSON داخل صف الجلسة بدل جدول مستقل
         modelBuilder.Entity<OralExamSession>()
-            .HasIndex(s => new { s.StudentId, s.Date })
-            .HasDatabaseName("IX_OralExam_Student_Date");
+            .OwnsMany(s => s.Questions, q => q.ToJson("QuestionsJson"));
 
-        // ─── متون + أهداف شهرية ───
+        // التقدير يشارك عمود Evaluation مع الحفظ والمتن
+        modelBuilder.Entity<OralExamSession>()
+            .Property(s => s.OverallGrade)
+            .HasColumnName("Evaluation");
+
+        // ─── متون ───
         modelBuilder.Entity<MatnRecord>()
             .HasOne(m => m.Student)
             .WithMany(s => s.MatnRecords)
             .HasForeignKey(m => m.StudentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<MatnRecord>()
-            .Property(m => m.Type)
-            .HasConversion<string>()
-            .HasMaxLength(20);
+        // ─── سجلات التسميع الثلاثة في جدول واحد (TPH) ───
+        modelBuilder.Entity<RecitationRecord>(e =>
+        {
+            e.ToTable("HifzRecords");
+            e.HasDiscriminator<string>("RecordKind")
+                .HasValue<HifzRecord>("Hifz")
+                .HasValue<MatnRecord>("Matn")
+                .HasValue<OralExamSession>("OralExam");
+            e.Property("RecordKind").HasMaxLength(10);
+            e.HasIndex(r => new { r.StudentId, r.Date }).HasDatabaseName("IX_HifzRecord_StudentId_Date");
+        });
+
+        // الأعمدة المشتركة بين الأنواع الثلاثة: عمود واحد لكل معنى
+        modelBuilder.Entity<HifzRecord>(e =>
+        {
+            e.Property(h => h.Type).HasColumnName("Type");
+            e.Property(h => h.Evaluation).HasColumnName("Evaluation");
+            e.Property(h => h.Notes).HasColumnName("Notes");
+            e.Property(h => h.PointsAwarded).HasColumnName("PointsAwarded");
+        });
+        modelBuilder.Entity<MatnRecord>(e =>
+        {
+            e.Property(m => m.Type).HasColumnName("Type");
+            e.Property(m => m.Evaluation).HasColumnName("Evaluation");
+            e.Property(m => m.Notes).HasColumnName("Notes");
+            e.Property(m => m.PointsAwarded).HasColumnName("PointsAwarded");
+            e.Property(m => m.RecordedByUserId).HasColumnName("RecordedByUserId");
+        });
+        modelBuilder.Entity<OralExamSession>(e =>
+        {
+            e.Property(s => s.Notes).HasColumnName("Notes");
+            e.Property(s => s.RecordedByUserId).HasColumnName("RecordedByUserId");
+        });
 
 
         modelBuilder.Entity<StudentMonthlyTarget>()

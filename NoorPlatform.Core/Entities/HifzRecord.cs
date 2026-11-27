@@ -6,12 +6,9 @@ public enum RecordType
     Revision      // مراجعة
 }
 
-public class HifzRecord
+public class HifzRecord : RecitationRecord
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
-    public DateTime Date { get; set; } = DateTime.UtcNow;
     public string SurahName { get; set; } = string.Empty;
     public string? ToSurahName { get; set; }
     public string Verses { get; set; } = string.Empty; // e.g., "1-10"

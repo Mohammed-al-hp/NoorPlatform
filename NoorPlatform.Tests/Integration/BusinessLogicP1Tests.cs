@@ -298,6 +298,49 @@ public class BusinessLogicP1Tests : IClassFixture<WebApplicationFactory<Program>
         (await PointsAsync(studentId)).Should().Be(afterFirst, "الجلسة الراسبة لا تمنح نقاطاً");
     }
 
+    // ─── جدول التسميع الواحد: الحفظ والمتن والاختبار الشفوي صفوف في HifzRecords ولا يختلط بعضها ببعض ───
+    [Fact]
+    public async Task RecitationTable_OralExamQuestionsRoundTrip_AndKindsStaySeparate()
+    {
+        var studentId = await SeedStudentIdAsync();
+        var teacher = await TeacherAsync();
+        var hifzBefore = await Db(db => db.HifzRecords.CountAsync(h => h.StudentId == studentId));
+
+        var create = await teacher.PostAsJsonAsync("/api/oral-exams", new
+        {
+            studentId,
+            kind = "AthmanSampling",
+            scopeLabel = "جزء عم",
+            questions = new object[]
+            {
+                new { label = "الثمن الأول", hesitationCount = 2, alertCount = 0, openingCount = 0 },
+                new { label = "الثمن الثاني", hesitationCount = 0, alertCount = 0, openingCount = 5 }
+            }
+        });
+        create.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await create.Content.ReadFromJsonAsync<JsonElement>();
+        var id = created.GetProperty("sessionId").GetInt32();
+
+        var detail = await teacher.GetFromJsonAsync<JsonElement>($"/api/oral-exams/{id}");
+        var qs = detail.GetProperty("questions").EnumerateArray().ToList();
+        qs.Should().HaveCount(2);
+        qs[0].GetProperty("label").GetString().Should().Be("الثمن الأول");
+        qs[0].GetProperty("scorePercent").GetDouble().Should().Be(99);
+        qs[1].GetProperty("isCancelled").GetBoolean().Should().BeTrue();
+        detail.GetProperty("overallPercent").GetDouble().Should().Be(49.5); // (99 + 0) / 2
+
+        (await teacher.PostAsJsonAsync("/api/pedagogical/matn",
+            new { studentId, matnName = "الجزرية", portion = "1-5", type = "Revision", evaluation = "جيد" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // سجلات الحفظ لا تتأثر بإضافة اختبار شفوي ومتن في الجدول نفسه
+        (await Db(db => db.HifzRecords.CountAsync(h => h.StudentId == studentId))).Should().Be(hifzBefore);
+        (await Db(db => db.MatnRecords.CountAsync(m => m.StudentId == studentId && m.MatnName == "الجزرية" && m.Type == MatnRecordType.Revision))).Should().Be(1);
+
+        (await teacher.DeleteAsync($"/api/oral-exams/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Db(db => db.OralExamSessions.AnyAsync(s => s.Id == id))).Should().BeFalse();
+    }
+
     // ─── الدخول: رقم ليبي من 10 أرقام أو اسم مستخدم الطالب فقط ───
     [Theory]
     [InlineData("966912345678")]      // بادئة دولة أخرى
