@@ -6,9 +6,12 @@ using Xunit;
 
 namespace NoorPlatform.Tests.Unit;
 
-/// <summary>«المحفوظ» بالترتيب العكسي: أبعد موضع في الحفظ الجديد يعني إتمام كل ما بعده في المصحف.</summary>
+/// <summary>«المحفوظ» بترتيب الحفظ (الفاتحة، ثم الناس صعوداً حتى البقرة): أبعد موضع يعني إتمام الفاتحة وكل ما بعده في المصحف.</summary>
 public class HifzProgressCalculatorTests
 {
+    /** الفاتحة بالأجزاء: 7 آيات من آيات الجزء الأول. */
+    private static readonly double Fatiha = 7.0 / QuranJuz.VerseCount(1);
+
     private static HifzRecord Mem(string surah, string verses, string evaluation = "ممتاز", string? to = null) =>
         new() { Type = RecordType.Memorization, SurahName = surah, ToSurahName = to, Verses = verses, Evaluation = evaluation };
 
@@ -23,7 +26,8 @@ public class HifzProgressCalculatorTests
         pos.CurrentSurah!.Name.Should().Be("النازعات");
 
         // آيات السور 80–114 (عبس إلى الناس) بالعدّ المدني
-        HifzProgressCalculator.MemorizedVerses(new[] { Mem("النازعات", "12-18") }).Should().Be(NoorPlatform.Core.Services.QuranIndex.Surahs.Where(s => s.Number >= 80).Sum(s => s.VerseCount) + 18);
+        // + الفاتحة (7) التي يبدأ بها كل طالب
+        HifzProgressCalculator.MemorizedVerses(new[] { Mem("النازعات", "12-18") }).Should().Be(7 + NoorPlatform.Core.Services.QuranIndex.Surahs.Where(s => s.Number >= 80).Sum(s => s.VerseCount) + 18);
     }
 
     [Fact]
@@ -64,12 +68,48 @@ public class HifzProgressCalculatorTests
     }
 
     [Fact]
-    public void FullQuran_Is100()
+    public void FullQuran_IsReachedByCompletingAlBaqarah()
     {
-        HifzProgressCalculator.Calculate(new[] { Mem("الفاتحة", "1-7") }).Should().Be(100);
-        HifzProgressCalculator.MemorizedJuz(new[] { Mem("الفاتحة", "1-7") }).Should().Be(30);
-        HifzProgressCalculator.Level(new[] { Mem("الفاتحة", "1-7") }).Should().Be(StudentLevels.Advanced);
-        HifzProgressCalculator.CurrentPosition(new[] { Mem("الفاتحة", "1-7") })!.Describe().Should().Be("أتمّ حفظ القرآن الكريم");
+        var baqarah = new[] { Mem("البقرة", "1-285") };
+        HifzProgressCalculator.Calculate(baqarah).Should().Be(100);
+        HifzProgressCalculator.MemorizedJuz(baqarah).Should().Be(30);
+        HifzProgressCalculator.MemorizedVerses(baqarah).Should().Be(6214);
+        HifzProgressCalculator.Level(baqarah).Should().Be(StudentLevels.Advanced);
+        HifzProgressCalculator.CurrentPosition(baqarah)!.Describe().Should().Be("أتمّ حفظ القرآن الكريم");
+    }
+
+    // ─── الفاتحة أول ما يحفظه الطالب، لا آخره ───
+
+    [Fact]
+    public void AlFatihaAlone_IsTheFirstStep_NotTheWholeQuran()
+    {
+        var fatiha = new[] { Mem("الفاتحة", "1-7") };
+        HifzProgressCalculator.Calculate(fatiha).Should().BeLessThan(1);
+        HifzProgressCalculator.MemorizedVerses(fatiha).Should().Be(7);
+        HifzProgressCalculator.Level(fatiha).Should().Be(StudentLevels.Beginner);
+
+        var pos = HifzProgressCalculator.CurrentPosition(fatiha)!;
+        pos.SurahCompleted.Should().BeTrue();
+        pos.CurrentSurah!.Name.Should().Be("الناس");
+        pos.Describe().Should().Contain("الناس");
+    }
+
+    [Fact]
+    public void AnNasAfterAlFatiha_IsFurther_AndCountsBoth()
+    {
+        var records = new[] { Mem("الفاتحة", "1-7"), Mem("الناس", "1-6") };
+        var pos = HifzProgressCalculator.CurrentPosition(records)!;
+        pos.SurahName.Should().Be("الناس");
+        pos.CurrentSurah!.Name.Should().Be("الفلق");
+        HifzProgressCalculator.MemorizedVerses(records).Should().Be(13);
+    }
+
+    [Fact]
+    public void OrderRank_FatihaFirst_BaqarahLast()
+    {
+        HifzProgressCalculator.OrderRank(1).Should().Be(0);
+        HifzProgressCalculator.OrderRank(114).Should().Be(1);
+        HifzProgressCalculator.OrderRank(2).Should().Be(113);
     }
 
     // ─── الحساب بالأجزاء ───
@@ -87,7 +127,8 @@ public class HifzProgressCalculatorTests
     {
         // النبأ كاملة = جزء عمّ كاملاً: جزء واحد = 3.3% (بعدد الآيات كانت ≈9%)
         HifzProgressCalculator.MemorizedJuz(new[] { Mem("النبأ", "1-40") }).Should().Be(1);
-        HifzProgressCalculator.Calculate(new[] { Mem("النبأ", "1-40") }).Should().Be(3.3);
+        // + الفاتحة (7 آيات من الجزء الأول) التي يبدأ بها كل طالب
+        HifzProgressCalculator.Calculate(new[] { Mem("النبأ", "1-40") }).Should().Be(Math.Round((1 + Fatiha) / 30 * 100, 1));
         HifzProgressCalculator.Level(new[] { Mem("النبأ", "1-40") }).Should().Be(StudentLevels.Beginner);
     }
 
@@ -96,7 +137,7 @@ public class HifzProgressCalculatorTests
     {
         // النبأ 1–20 من 40: جزء عمّ إلا 20 آية ← أقل من جزء كامل (3.3%) وأكثر من 0.9 جزء (3.0%)
         var percent = HifzProgressCalculator.Calculate(new[] { Mem("النبأ", "1-20") });
-        percent.Should().BeLessThan(3.3).And.BeGreaterThan(3.0);
+        percent.Should().BeLessThan(Math.Round((1 + Fatiha) / 30 * 100, 1)).And.BeGreaterThan(3.0);
     }
 
     [Fact]
@@ -105,8 +146,8 @@ public class HifzProgressCalculatorTests
         // الأحقاف كاملة = بداية الجزء 26 ← الأجزاء 26–30 = 5 أجزاء بالضبط = متوسط
         HifzProgressCalculator.MemorizedJuz(new[] { Mem("الأحقاف", "1-34") }).Should().Be(5);
         HifzProgressCalculator.Level(new[] { Mem("الأحقاف", "1-34") }).Should().Be(StudentLevels.Intermediate);
-        // قبل آخر آية من الأحقاف بقليل: لم يكمل 5 أجزاء ← مبتدئ
-        HifzProgressCalculator.Level(new[] { Mem("الأحقاف", "1-33") }).Should().Be(StudentLevels.Beginner);
+        // نصف الأحقاف: لم يكمل 5 أجزاء ← مبتدئ
+        HifzProgressCalculator.Level(new[] { Mem("الأحقاف", "1-17") }).Should().Be(StudentLevels.Beginner);
     }
 
     [Fact]

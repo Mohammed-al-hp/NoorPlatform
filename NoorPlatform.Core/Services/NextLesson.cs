@@ -17,6 +17,12 @@ public static class NextLesson
         if (lastVerse < QuranIndex.Surahs[idx].VerseCount)
             return (currentSurah, lastVerse + 1);
 
+        // الحفظ الجديد (moveForward = false): الفاتحة ← الناس ← الفلق ... ← البقرة (آخر ما يُحفظ)
+        if (!moveForward)
+        {
+            if (idx == 0) return (QuranIndex.Surahs[^1].Name, 1);
+            if (idx == 1) return (currentSurah, lastVerse);
+        }
         var nextIdx = moveForward ? idx + 1 : idx - 1;
         return nextIdx >= 0 && nextIdx < QuranIndex.Surahs.Count
             ? (QuranIndex.Surahs[nextIdx].Name, 1)

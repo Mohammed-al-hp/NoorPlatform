@@ -76,8 +76,10 @@ public class CircleRankingTests
         NextLesson.Suggest("الملك", 10, moveForward: false).Should().Be(("الملك", 11));
         // المراجعة التسلسلية تتجه نحو آخر المصحف
         NextLesson.Suggest("الملك", Count("الملك"), moveForward: true).Should().Be(("القلم", 1));
-        // لا شيء قبل الفاتحة
-        NextLesson.Suggest("الفاتحة", Count("الفاتحة"), moveForward: false).Should().Be(("الفاتحة", Count("الفاتحة")));
+        // الفاتحة أول ما يُحفظ وبعدها الناس، والبقرة آخر الحفظ
+        NextLesson.Suggest("الفاتحة", Count("الفاتحة"), moveForward: false).Should().Be(("الناس", 1));
+        NextLesson.Suggest("الناس", Count("الناس"), moveForward: false).Should().Be(("الفلق", 1));
+        NextLesson.Suggest("البقرة", Count("البقرة"), moveForward: false).Should().Be(("البقرة", Count("البقرة")));
     }
 
     [Fact]

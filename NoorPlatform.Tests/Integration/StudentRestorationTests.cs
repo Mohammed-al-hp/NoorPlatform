@@ -128,7 +128,7 @@ public class StudentRestorationTests : IClassFixture<WebApplicationFactory<Progr
 
         (await client.PostAsJsonAsync("/api/hifz", new
         {
-            studentId, surahName = "الفاتحة", verses = "1-7", type = "Memorization", evaluation = "ممتاز"
+            studentId, surahName = "البقرة", verses = "1-285", type = "Memorization", evaluation = "ممتاز"
         })).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await client.DeleteAsync($"/api/students/{studentId}")).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -153,7 +153,7 @@ public class StudentRestorationTests : IClassFixture<WebApplicationFactory<Progr
         var hifz = await client.GetFromJsonAsync<JsonElement>($"/api/hifz/student/{studentId}");
         hifz.GetArrayLength().Should().Be(1);
 
-        // المستوى لا يُؤخذ من الطلب: يُحسب من المحفوظ السابق (الفاتحة بالترتيب العكسي = القرآن كاملاً)
+        // المستوى لا يُؤخذ من الطلب: يُحسب من المحفوظ السابق (إتمام البقرة = القرآن كاملاً)
         var details = await client.GetFromJsonAsync<JsonElement>($"/api/students/{studentId}");
         details.GetProperty("level").GetString().Should().Be("متقدم");
     }

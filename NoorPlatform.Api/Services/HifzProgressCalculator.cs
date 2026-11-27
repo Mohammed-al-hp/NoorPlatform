@@ -13,10 +13,18 @@ public sealed record HifzPosition(int SurahNumber, string SurahName, int LastVer
     /// <summary>أتمّ السورة كاملة — الجلسة القادمة تبدأ بالسورة التي قبلها في المصحف.</summary>
     public bool SurahCompleted => LastVerse >= VerseCount;
 
-    /// <summary>السورة التي يحفظ فيها الآن (أو التالية إن أتمّ الحالية). null = أتمّ القرآن.</summary>
-    public QuranSurah? CurrentSurah => SurahCompleted
-        ? (SurahNumber > 1 ? QuranIndex.Surahs[SurahNumber - 2] : null)
-        : QuranIndex.Surahs[SurahNumber - 1];
+    /// <summary>
+    /// السورة التي يحفظ فيها الآن (أو التالية إن أتمّ الحالية). null = أتمّ القرآن.
+    /// بعد الفاتحة تأتي الناس، ثم السورة التي قبل كل سورة في المصحف، والبقرة آخرها.
+    /// </summary>
+    public QuranSurah? CurrentSurah => !SurahCompleted
+        ? QuranIndex.Surahs[SurahNumber - 1]
+        : SurahNumber switch
+        {
+            1 => QuranIndex.Surahs[^1], // الفاتحة ← الناس
+            2 => null,                  // البقرة آخر ما يُحفظ
+            _ => QuranIndex.Surahs[SurahNumber - 2]
+        };
 
     /// <summary>وصف مختصر للعرض: «يحفظ الآن سورة النازعات — وصل إلى الآية 18 من 46».</summary>
     public string Describe()
@@ -33,12 +41,14 @@ public sealed record HifzPosition(int SurahNumber, string SurahName, int LastVer
 /// <summary>
 /// حاسبة «المحفوظ» من القرآن — مشتركة بين جميع الـ Controllers.
 /// <para>
-/// المعتمد في المركز أن الطلاب يحفظون بالترتيب العكسي (من الناس إلى الفاتحة). لذلك أبعد موضع وصل إليه الطالب
-/// في الحفظ الجديد يعني أنه أتمّ كل السور التي بعده في المصحف، حتى لو لم تُسجَّل جلساتها في المنصة
-/// (مثل الطالب الذي سُجّلت أولى جلساته في النازعات: محفوظه يشمل جزء عمّ حتى النازعات).
+/// ترتيب الحفظ المعتمد في المراكز (<see cref="OrderRank"/>): يبدأ الطالب بالفاتحة، ثم الناس، الفلق، الإخلاص...
+/// صعوداً في المصحف حتى البقرة، وبإتمام البقرة يكون قد أتمّ القرآن (100%). لذلك أبعد موضع وصل إليه الطالب
+/// في الحفظ الجديد يعني أنه أتمّ الفاتحة وكل السور التي بعد موضعه في المصحف، حتى لو لم تُسجَّل جلساتها في المنصة
+/// (مثل الطالب الذي سُجّلت أولى جلساته في النازعات: محفوظه يشمل الفاتحة وجزء عمّ حتى النازعات).
+/// حفظ الفاتحة وحدها هو أول خطوة (سورة واحدة)، لا إتمام القرآن.
 /// </para>
 /// <para>
-/// المحفوظ = السور بعد سورة الموضع كاملة + الآيات من 1 إلى آخر آية وصل إليها في سورة الموضع.
+/// المحفوظ = الفاتحة + السور بعد سورة الموضع كاملة + الآيات من 1 إلى آخر آية وصل إليها في سورة الموضع.
 /// يُقاس بالأجزاء (<see cref="MemorizedJuz"/>): كل جزء بنسبة آياته المحفوظة، والنسبة = الأجزاء ÷ 30.
 /// القياس بالأجزاء لا بعدد الآيات لأن آيات جزء عمّ قصيرة وكثيرة (≈9% من الآيات وهو جزء واحد من 30).
 /// </para>
@@ -73,6 +83,15 @@ public static class HifzProgressCalculator
     public static string Level(IEnumerable<HifzRecord> records) =>
         StudentLevels.FromJuz(MemorizedJuzRaw(CurrentPosition(records)));
 
+    /// <summary>
+    /// ترتيب السورة في مسار الحفظ: الفاتحة 0، ثم الناس 1، الفلق 2، ... والبقرة 113 (آخر ما يُحفظ).
+    /// الرتبة الأكبر = أبعد في الحفظ.
+    /// </summary>
+    public static int OrderRank(int surahNumber) =>
+        surahNumber == 1 ? 0 : QuranIndex.Surahs.Count + 1 - surahNumber;
+
+    private const int FatihaVerses = 7;
+
     private static double MemorizedJuzRaw(HifzPosition? pos)
     {
         if (pos == null) return 0;
@@ -81,20 +100,28 @@ public static class HifzProgressCalculator
         {
             (QuranJuz.GlobalIndex(pos.SurahNumber, 1), QuranJuz.GlobalIndex(pos.SurahNumber, last))
         };
-        if (pos.SurahNumber < QuranIndex.Surahs.Count)
-            ranges.Add((QuranJuz.GlobalIndex(pos.SurahNumber + 1, 1), TotalQuranVerses));
+        if (pos.SurahNumber != 1)
+        {
+            // تجاوز الفاتحة: هي محفوظة، ومعها كل السور بعد سورة الموضع في المصحف
+            ranges.Add((QuranJuz.GlobalIndex(1, 1), QuranJuz.GlobalIndex(1, FatihaVerses)));
+            if (pos.SurahNumber < QuranIndex.Surahs.Count)
+                ranges.Add((QuranJuz.GlobalIndex(pos.SurahNumber + 1, 1), TotalQuranVerses));
+        }
         return QuranJuz.JuzAmount(ranges);
     }
 
-    /// <summary>عدد الآيات المحفوظة بالترتيب العكسي حتى الموضع الحالي.</summary>
+    /// <summary>عدد الآيات المحفوظة بترتيب الحفظ (الفاتحة ثم من الناس صعوداً) حتى الموضع الحالي.</summary>
     public static int MemorizedVerses(IEnumerable<HifzRecord> records)
     {
         var pos = CurrentPosition(records);
         if (pos == null) return 0;
-        return VersesFromSurahToEnd[pos.SurahNumber + 1] + Math.Min(pos.LastVerse, pos.VerseCount);
+        var last = Math.Min(pos.LastVerse, pos.VerseCount);
+        return pos.SurahNumber == 1
+            ? last
+            : FatihaVerses + VersesFromSurahToEnd[pos.SurahNumber + 1] + last;
     }
 
-    /// <summary>أبعد موضع في الحفظ الجديد: أصغر رقم سورة، ثم أكبر آية فيها. null = لا جلسات حفظ ناجحة.</summary>
+    /// <summary>أبعد موضع في الحفظ الجديد بترتيب الحفظ (<see cref="OrderRank"/>)، ثم أكبر آية فيها. null = لا جلسات حفظ ناجحة.</summary>
     public static HifzPosition? CurrentPosition(IEnumerable<HifzRecord> records)
     {
         HifzPosition? best = null;
@@ -105,7 +132,7 @@ public static class HifzProgressCalculator
             var point = EndPoint(r);
             if (point == null) continue;
             if (best == null ||
-                point.SurahNumber < best.SurahNumber ||
+                OrderRank(point.SurahNumber) > OrderRank(best.SurahNumber) ||
                 (point.SurahNumber == best.SurahNumber && point.LastVerse > best.LastVerse))
                 best = point;
         }
@@ -113,7 +140,7 @@ public static class HifzProgressCalculator
     }
 
     /// <summary>
-    /// النقطة التي انتهت عندها الجلسة. الجلسة الممتدة عبر سورتين تنتهي في السورة الأقرب للفاتحة:
+    /// النقطة التي انتهت عندها الجلسة. الجلسة الممتدة عبر سورتين تنتهي في السورة الأبعد في ترتيب الحفظ:
     /// إن كانت هي «إلى سورة» فآخر آية هي رقم النهاية، وإلا فالسورة كاملة.
     /// </summary>
     private static HifzPosition? EndPoint(HifzRecord r)
@@ -123,15 +150,15 @@ public static class HifzProgressCalculator
         var to = QuranIndex.Find(r.ToSurahName) ?? from;
         var hasRange = TryRange(r.Verses, out _, out var endVerse);
 
-        var lower = from.Number <= to.Number ? from : to;
+        var end = OrderRank(from.Number) >= OrderRank(to.Number) ? from : to;
         int lastVerse;
         if (from.Number == to.Number)
-            lastVerse = hasRange ? endVerse : lower.VerseCount; // «كاملة» أو نص غير رقمي = السورة كاملة
+            lastVerse = hasRange ? endVerse : end.VerseCount; // «كاملة» أو نص غير رقمي = السورة كاملة
         else
-            lastVerse = lower.Number == to.Number && hasRange ? endVerse : lower.VerseCount;
+            lastVerse = end.Number == to.Number && hasRange ? endVerse : end.VerseCount;
 
-        lastVerse = Math.Clamp(lastVerse, 1, lower.VerseCount);
-        return new HifzPosition(lower.Number, lower.Name, lastVerse, lower.VerseCount);
+        lastVerse = Math.Clamp(lastVerse, 1, end.VerseCount);
+        return new HifzPosition(end.Number, end.Name, lastVerse, end.VerseCount);
     }
 
     private static bool TryRange(string? v, out int from, out int to)
