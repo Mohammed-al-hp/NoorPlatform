@@ -254,22 +254,34 @@ class StatChip extends StatelessWidget {
               child: Icon(icon, size: 22, color: c),
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: c,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+            // Flexible: النص يأخذ ما تبقّى من عرض البطاقة ويلتفّ بدل أن يتجاوزها على الشاشات الضيقة
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: c,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(label, style: theme.textTheme.bodySmall),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
