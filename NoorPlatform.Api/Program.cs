@@ -250,6 +250,8 @@ using (var scope = app.Services.CreateScope())
         await context.Database.MigrateAsync();
     }
     await DbInitializer.SeedAsync(context, userManager, roleManager, app.Environment.IsProduction());
+    // المستوى يُحسب من الأجزاء المحفوظة: تصحيح مستويات الطلاب المُدخلة يدوياً سابقاً (لا يغيّر إلا المختلف)
+    await NoorPlatform.Api.Services.StudentLevelService.RecalculateAllAsync(context);
 }
 
 if (app.Environment.IsDevelopment())

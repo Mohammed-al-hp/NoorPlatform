@@ -49,10 +49,10 @@ public static class PedagogicalGrading
 
         var totalOpenings = scored.Sum(s => s.openings);
         var cancelledCount = scored.Count(s => s.cancelled);
-        var counted = scored.Where(s => !s.cancelled).ToList();
-        if (counted.Count == 0)
+        if (cancelledCount == scored.Count)
             return (0, GradeScale.Weak, false, totalOpenings, "أُلغيت جميع الأسئلة بسبب تجاوز الفتحات المسموحة");
-        var overall = Math.Round(counted.Average(s => s.pct), 1);
+        // السؤال الملغى يبقى في المتوسط بدرجة صفر، ولا يُستبعد (وإلا رفع الإلغاءُ النتيجة)
+        var overall = Math.Round(scored.Average(s => s.pct), 1);
 
         string failReason = "";
         if (overall < passThreshold)

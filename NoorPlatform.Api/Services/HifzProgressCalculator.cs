@@ -37,8 +37,13 @@ public sealed record HifzPosition(int SurahNumber, string SurahName, int LastVer
 /// في الحفظ الجديد يعني أنه أتمّ كل السور التي بعده في المصحف، حتى لو لم تُسجَّل جلساتها في المنصة
 /// (مثل الطالب الذي سُجّلت أولى جلساته في النازعات: محفوظه يشمل جزء عمّ حتى النازعات).
 /// </para>
-/// <para>النسبة = (آيات السور بعد سورة الموضع + الآيات التي وصل إليها في سورة الموضع) ÷ 6214 (العدّ المدني الأول المعتمد في رواية قالون).</para>
+/// <para>
+/// المحفوظ = السور بعد سورة الموضع كاملة + الآيات من 1 إلى آخر آية وصل إليها في سورة الموضع.
+/// يُقاس بالأجزاء (<see cref="MemorizedJuz"/>): كل جزء بنسبة آياته المحفوظة، والنسبة = الأجزاء ÷ 30.
+/// القياس بالأجزاء لا بعدد الآيات لأن آيات جزء عمّ قصيرة وكثيرة (≈9% من الآيات وهو جزء واحد من 30).
+/// </para>
 /// <para>هذه نسبة «كمّ حفظ من القرآن» وليست مستوى إتقانه؛ الإتقان تقيسه جلسات المراجعة (خريطة الإتقان).</para>
+/// <para>مستوى الطالب (مبتدئ/متوسط/متقدم) يُشتق من الأجزاء عبر <see cref="StudentLevels"/>.</para>
 /// <para>الجلسة الراسبة («ضعيف ويحتاج مراجعة») لا تُقدّم الموضع لأن الطالب سيعيدها.</para>
 /// </summary>
 public static class HifzProgressCalculator
@@ -56,11 +61,29 @@ public static class HifzProgressCalculator
         return sums;
     }
 
-    /// <summary>نسبة المحفوظ من القرآن (0–100).</summary>
-    public static double Calculate(IEnumerable<HifzRecord> records)
+    /// <summary>نسبة المحفوظ من القرآن (0–100) محسوبة بالأجزاء: الأجزاء المحفوظة ÷ 30.</summary>
+    public static double Calculate(IEnumerable<HifzRecord> records) =>
+        Math.Min(Math.Round(MemorizedJuzRaw(CurrentPosition(records)) / QuranJuz.Count * 100, 1), 100.0);
+
+    /// <summary>مقدار المحفوظ بالأجزاء (0–30) مقرّباً لمنزلة عشرية واحدة — للعرض.</summary>
+    public static double MemorizedJuz(IEnumerable<HifzRecord> records) =>
+        Math.Round(MemorizedJuzRaw(CurrentPosition(records)), 1);
+
+    /// <summary>مستوى الطالب المحسوب من الأجزاء المحفوظة (بدون تقريب حتى لا يرتفع المستوى قبل أوانه).</summary>
+    public static string Level(IEnumerable<HifzRecord> records) =>
+        StudentLevels.FromJuz(MemorizedJuzRaw(CurrentPosition(records)));
+
+    private static double MemorizedJuzRaw(HifzPosition? pos)
     {
-        var verses = MemorizedVerses(records);
-        return Math.Min(Math.Round((double)verses / TotalQuranVerses * 100, 1), 100.0);
+        if (pos == null) return 0;
+        var last = Math.Min(pos.LastVerse, pos.VerseCount);
+        var ranges = new List<(int, int)>
+        {
+            (QuranJuz.GlobalIndex(pos.SurahNumber, 1), QuranJuz.GlobalIndex(pos.SurahNumber, last))
+        };
+        if (pos.SurahNumber < QuranIndex.Surahs.Count)
+            ranges.Add((QuranJuz.GlobalIndex(pos.SurahNumber + 1, 1), TotalQuranVerses));
+        return QuranJuz.JuzAmount(ranges);
     }
 
     /// <summary>عدد الآيات المحفوظة بالترتيب العكسي حتى الموضع الحالي.</summary>

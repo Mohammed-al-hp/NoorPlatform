@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NoorPlatform.Api.Services;
 using NoorPlatform.Core.Entities;
+using NoorPlatform.Core.Services;
 using NoorPlatform.Infrastructure.Data;
 
 namespace NoorPlatform.Api.Controllers;
@@ -252,7 +253,7 @@ public class WaitingListController : ControllerBase
         var student = new Student
         {
             UserId = studentUser.Id,
-            Level = entry.RequestedLevel,
+            Level = StudentLevels.Beginner, // يُحسب تلقائياً من الأجزاء المحفوظة
             CircleId = request.CircleId,
             Parent = parent,
             ParentPhone = entry.ParentPhone,
@@ -336,7 +337,7 @@ public class WaitingListController : ControllerBase
             student.StudentPhone = studentPhone;
         }
         student.User.FullName = entry.FullName.Trim();
-        student.Level = entry.RequestedLevel;
+        await StudentLevelService.RefreshAsync(_context, student);
         student.CircleId = request.CircleId;
         student.RegistrationDate = DateTime.UtcNow;
         if (parent != null)

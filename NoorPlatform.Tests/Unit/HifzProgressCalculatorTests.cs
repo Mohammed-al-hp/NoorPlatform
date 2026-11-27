@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NoorPlatform.Api.Services;
 using NoorPlatform.Core.Entities;
+using NoorPlatform.Core.Services;
 using Xunit;
 
 namespace NoorPlatform.Tests.Unit;
@@ -66,6 +67,66 @@ public class HifzProgressCalculatorTests
     public void FullQuran_Is100()
     {
         HifzProgressCalculator.Calculate(new[] { Mem("الفاتحة", "1-7") }).Should().Be(100);
+        HifzProgressCalculator.MemorizedJuz(new[] { Mem("الفاتحة", "1-7") }).Should().Be(30);
+        HifzProgressCalculator.Level(new[] { Mem("الفاتحة", "1-7") }).Should().Be(StudentLevels.Advanced);
         HifzProgressCalculator.CurrentPosition(new[] { Mem("الفاتحة", "1-7") })!.Describe().Should().Be("أتمّ حفظ القرآن الكريم");
     }
+
+    // ─── الحساب بالأجزاء ───
+
+    [Fact]
+    public void JuzBoundaries_Cover6214Verses_InThirtyAscendingParts()
+    {
+        Enumerable.Range(1, 30).Sum(QuranJuz.VerseCount).Should().Be(6214);
+        Enumerable.Range(1, 30).Should().OnlyContain(j => QuranJuz.VerseCount(j) > 0);
+        QuranJuz.Starts.Should().HaveCount(30);
+    }
+
+    [Fact]
+    public void JuzAmma_Complete_IsOneJuz_NotNinePercent()
+    {
+        // النبأ كاملة = جزء عمّ كاملاً: جزء واحد = 3.3% (بعدد الآيات كانت ≈9%)
+        HifzProgressCalculator.MemorizedJuz(new[] { Mem("النبأ", "1-40") }).Should().Be(1);
+        HifzProgressCalculator.Calculate(new[] { Mem("النبأ", "1-40") }).Should().Be(3.3);
+        HifzProgressCalculator.Level(new[] { Mem("النبأ", "1-40") }).Should().Be(StudentLevels.Beginner);
+    }
+
+    [Fact]
+    public void HalfOfALastSurahInJuz_CountsAsAFractionOfThatJuz()
+    {
+        // النبأ 1–20 من 40: جزء عمّ إلا 20 آية ← أقل من جزء كامل (3.3%) وأكثر من 0.9 جزء (3.0%)
+        var percent = HifzProgressCalculator.Calculate(new[] { Mem("النبأ", "1-20") });
+        percent.Should().BeLessThan(3.3).And.BeGreaterThan(3.0);
+    }
+
+    [Fact]
+    public void JuzStartingMidSurah_UsesQaloonBoundary()
+    {
+        // الأحقاف كاملة = بداية الجزء 26 ← الأجزاء 26–30 = 5 أجزاء بالضبط = متوسط
+        HifzProgressCalculator.MemorizedJuz(new[] { Mem("الأحقاف", "1-34") }).Should().Be(5);
+        HifzProgressCalculator.Level(new[] { Mem("الأحقاف", "1-34") }).Should().Be(StudentLevels.Intermediate);
+        // قبل آخر آية من الأحقاف بقليل: لم يكمل 5 أجزاء ← مبتدئ
+        HifzProgressCalculator.Level(new[] { Mem("الأحقاف", "1-33") }).Should().Be(StudentLevels.Beginner);
+    }
+
+    [Fact]
+    public void FifteenJuz_IsAdvanced_FourteenPointSomething_IsIntermediate()
+    {
+        // الإسراء كاملة = بداية الجزء 15 ← الأجزاء 15–30 = 16 جزءاً
+        HifzProgressCalculator.MemorizedJuz(new[] { Mem("الإسراء", "1-110") }).Should().Be(16);
+        HifzProgressCalculator.Level(new[] { Mem("الإسراء", "1-110") }).Should().Be(StudentLevels.Advanced);
+        // الأنبياء كاملة = بداية الجزء 17 ← 14 جزءاً = متوسط
+        HifzProgressCalculator.MemorizedJuz(new[] { Mem("الأنبياء", "1-111") }).Should().Be(14);
+        HifzProgressCalculator.Level(new[] { Mem("الأنبياء", "1-111") }).Should().Be(StudentLevels.Intermediate);
+    }
+
+    [Theory]
+    [InlineData(0, "مبتدئ")]
+    [InlineData(4.99, "مبتدئ")]
+    [InlineData(5, "متوسط")]
+    [InlineData(14.99, "متوسط")]
+    [InlineData(15, "متقدم")]
+    [InlineData(30, "متقدم")]
+    public void LevelThresholds(double juz, string expected) =>
+        StudentLevels.FromJuz(juz).Should().Be(expected);
 }

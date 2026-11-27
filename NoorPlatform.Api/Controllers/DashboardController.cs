@@ -367,6 +367,7 @@ public class DashboardController : ControllerBase
             teacherName = c.Circle?.Teacher?.User?.FullName,
             progress = HifzProgressCalculator.Calculate(c.HifzRecords),
             memorizedVerses = HifzProgressCalculator.MemorizedVerses(c.HifzRecords),
+            memorizedJuz = HifzProgressCalculator.MemorizedJuz(c.HifzRecords),
             // موضع الحفظ الجديد الحالي: السورة التي يحفظ فيها الآن وآخر آية وصل إليها
             currentPosition = position == null ? null : new
             {
@@ -558,8 +559,4 @@ public class DashboardController : ControllerBase
         return Ok(leaderboard);
     }
 
-    // ─────────────────────────────────────────────────
-    // Helper: حساب تقدم الحفظ الحقيقي من VerseCount
-    // القرآن الكريم = 6214 آية (العدّ المدني الأول — رواية قالون)
-    // ─────────────────────────────────────────────────
 }

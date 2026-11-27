@@ -257,7 +257,7 @@ public class StudentsController : ControllerBase
         {
             UserId = user.Id,
             
-            Level = request.Level ?? "مبتدئ",
+            Level = StudentLevels.Beginner, // يُحسب تلقائياً من الأجزاء المحفوظة عند تسجيل جلسات التسميع
             CircleId = request.CircleId,
             ParentPhone = linkingExistingParent ? (parent?.Phone ?? string.Empty) : AccountProvisioningService.NormalizePhone(request.ParentPhone),
             GuardianName = linkingExistingParent ? (parent?.User?.FullName ?? string.Empty) : request.GuardianName.Trim(),
@@ -378,7 +378,7 @@ public class StudentsController : ControllerBase
         }
 
         student.User.FullName = request.FullName.Trim();
-        student.Level = request.Level ?? student.Level;
+        await StudentLevelService.RefreshAsync(_context, student); // الطالب العائد يحتفظ بمحفوظه السابق
         student.CircleId = request.CircleId;
         student.DateOfBirth = request.DateOfBirth ?? student.DateOfBirth;
         student.RegistrationDate = request.RegistrationDate ?? LibyaTime.Today;
@@ -479,7 +479,7 @@ public class StudentsController : ControllerBase
         }
 
         student.User.FullName = request.FullName!.Trim();
-        student.Level = request.Level ?? student.Level;
+        // المستوى لا يُعدَّل يدوياً — يحسبه النظام من الأجزاء المحفوظة
         student.CircleId = request.CircleId;
         student.ParentPhone = AccountProvisioningService.NormalizePhone(request.ParentPhone!);
         student.GuardianName = request.GuardianName!.Trim();
@@ -637,7 +637,6 @@ public class CreateStudentRequest
     public DateTime? DateOfBirth { get; set; }
     public DateTime? RegistrationDate { get; set; }
     public string? Residence { get; set; }
-    public string? Level { get; set; }
     public int? CircleId { get; set; }
     public int? ParentId { get; set; }
 
@@ -659,6 +658,5 @@ public class UpdateStudentRequest
     public string? StudentPhone { get; set; }
     public string? Residence { get; set; }
     public string? ParentName { get; set; }
-    public string? Level { get; set; }
     public int? CircleId { get; set; }
 }

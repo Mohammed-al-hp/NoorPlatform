@@ -313,7 +313,6 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   late final _guardianName = TextEditingController(text: _s?.parentName == '—' ? '' : _s?.parentName);
   late final _parentPhone = TextEditingController(text: _display(_s?.parentPhone));
   late String _relationship = _s?.guardianRelationship ?? 'Father';
-  late String _level = _s?.level.isNotEmpty == true ? _s!.level : 'مبتدئ';
   late int? _circleId = _s?.circleId;
   late DateTime? _dob = DateTime.tryParse(_s?.dateOfBirth ?? '');
   late DateTime _registration = DateTime.tryParse(_s?.registrationDate ?? '') ?? DateTime.now();
@@ -344,7 +343,6 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         'dateOfBirth': _dob == null ? null : Formatters.ymd(_dob),
         'registrationDate': Formatters.ymd(_registration),
         'residence': _residence.text.trim().isEmpty ? null : _residence.text.trim(),
-        'level': _level,
         'circleId': _circleId,
         if (_isEdit) ...{
           'studentPhone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
@@ -477,12 +475,13 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               allowNone: true,
               onChanged: (c) => _circleId = c?.id,
             ),
-            DropdownButtonFormField<String>(
-              initialValue: kLevels.contains(_level) ? _level : 'مبتدئ',
-              decoration: const InputDecoration(labelText: 'المستوى'),
-              items: kLevels.map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
-              onChanged: (v) => _level = v ?? _level,
-            ),
+            if (_isEdit && (_s?.level ?? '').isNotEmpty)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.school_outlined),
+                title: const Text('المستوى'),
+                subtitle: Text('${_s!.level} — يُحسب تلقائياً من الأجزاء المحفوظة'),
+              ),
             const Divider(height: 32),
             if (!_isEdit)
               FutureBuilder<Either<Failure, List<ParentLookupModel>>>(

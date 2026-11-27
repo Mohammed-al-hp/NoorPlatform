@@ -203,7 +203,6 @@
             document.getElementById('editGuardianName').value = s.parentName || '';
             document.getElementById('editParentPhone').value = s.parentPhone || '';
             document.getElementById('editGuardianRelationship').value = s.guardianRelationship || 'Father';
-            document.getElementById('editStudentLevel').value = s.level || 'مبتدئ';
             const circleSel = document.getElementById('editStudentCircle');
             if (circleSel) {
                 circleSel.innerHTML = '<option value="">— بدون حلقة —</option>' + (window._circles || []).map(c =>
@@ -228,7 +227,6 @@
             guardianName: document.getElementById('editGuardianName').value.trim(),
             parentPhone: document.getElementById('editParentPhone').value.trim(),
             guardianRelationship: document.getElementById('editGuardianRelationship').value,
-            level: document.getElementById('editStudentLevel').value,
             circleId: parseInt(document.getElementById('editStudentCircle').value, 10) || null
         };
         if (!payload.fullName) { showToast('الاسم الثلاثي مطلوب', 'warning'); return; }
@@ -301,7 +299,6 @@
         const birthDate = modal.querySelector('#birthDate')?.value || '';
         const registrationDate = modal.querySelector('#registrationDate')?.value || '';
         const halaqa = modal.querySelector('#halaqa')?.value || '';
-        const level = modal.querySelector('#level')?.value || '';
         const guardianName = modal.querySelector('#guardianName')?.value.trim() || '';
         const guardianRelationship = modal.querySelector('#guardianRelationship')?.value || '';
         const residence = modal.querySelector('#residence')?.value.trim() || '';
@@ -328,8 +325,7 @@
                 dateOfBirth: birthDate,
                 registrationDate,
                 residence: residence || null,
-                circleId: parseInt(halaqa, 10) || null,
-                level: level || null
+                circleId: parseInt(halaqa, 10) || null
             });
         try {
             const data = await submitWithArchivedCheck(submit);

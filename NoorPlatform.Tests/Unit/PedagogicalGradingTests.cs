@@ -45,13 +45,30 @@ public class PedagogicalGradingTests
     }
 
     [Fact]
-    public void AggregateSession_TooManyOpenings_CancelsQuestionAndExcludesIt()
+    public void AggregateSession_TooManyOpenings_CancelledQuestionCountsAsZero()
     {
         var qs = new (int, int, int, double?)[] { (0, 0, 2, null), (0, 0, 0, null) };
         var r = PedagogicalGrading.AggregateSession(qs, maxOpeningsPerQuestion: 1);
         r.TotalOpenings.Should().Be(2);
-        r.OverallPercent.Should().Be(100); // السؤال الملغى لا يدخل في المتوسط
+        r.OverallPercent.Should().Be(50); // (0 + 100) / 2 — السؤال الملغى يُحتسب صفراً
         r.IsMemorized.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AggregateSession_TwoOfThreeCancelled_FailsDespitePerfectAnswer()
+    {
+        var qs = new (int, int, int, double?)[] { (0, 0, 2, null), (0, 0, 3, null), (0, 0, 0, null) };
+        var r = PedagogicalGrading.AggregateSession(qs, maxOpeningsPerQuestion: 1);
+        r.OverallPercent.Should().Be(33.3);
+        r.Grade.Should().Be(GradeScale.Weak);
+        r.IsMemorized.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AggregateSession_ManualScoreOnCancelledQuestion_IsIgnored()
+    {
+        var qs = new (int, int, int, double?)[] { (0, 0, 2, 95), (0, 0, 0, null) };
+        PedagogicalGrading.AggregateSession(qs, maxOpeningsPerQuestion: 1).OverallPercent.Should().Be(50);
     }
 
     [Fact]

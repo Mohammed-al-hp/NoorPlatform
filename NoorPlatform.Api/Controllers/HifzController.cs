@@ -252,6 +252,7 @@ public class HifzController : ControllerBase
             .ToListAsync();
 
         var hifzProgress = HifzProgressCalculator.Calculate(entityRecords);
+        var memorizedJuz = HifzProgressCalculator.MemorizedJuz(entityRecords);
 
         var memorizationSessions = entityRecords.Count(r => r.Type == RecordType.Memorization);
         var revisionSessions = entityRecords.Count(r => r.Type == RecordType.Revision);
@@ -277,6 +278,7 @@ public class HifzController : ControllerBase
         {
             level = student.Level,
             hifzProgress,
+            memorizedJuz,
             summary = new
             {
                 memorizationSessions,
@@ -397,6 +399,10 @@ public class HifzController : ControllerBase
 
         if (student != null)
         {
+            // المستوى يُحسب تلقائياً من الأجزاء المحفوظة بعد حفظ الجلسة
+            await StudentLevelService.RefreshAsync(_context, student);
+            await _context.SaveChangesAsync();
+
             var (title, body) = SessionNotificationText.ForHifz(student.User.FullName, record);
             await _notifications.NotifyStudentAndGuardianAsync(student.Id, NotificationKinds.Hifz, title, body, "memorization");
         }
@@ -435,6 +441,11 @@ public class HifzController : ControllerBase
 
         _context.HifzRecords.Remove(record);
         await _context.SaveChangesAsync();
+        if (student != null)
+        {
+            await StudentLevelService.RefreshAsync(_context, student);
+            await _context.SaveChangesAsync();
+        }
         return Ok(new { message = "تم حذف السجل" });
     }
 
@@ -473,6 +484,11 @@ public class HifzController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
+        if (student != null)
+        {
+            await StudentLevelService.RefreshAsync(_context, student);
+            await _context.SaveChangesAsync();
+        }
         return Ok(new { message = "تم تعديل جلسة التسميع", record.Id, record.VerseCount, record.PointsAwarded });
     }
 

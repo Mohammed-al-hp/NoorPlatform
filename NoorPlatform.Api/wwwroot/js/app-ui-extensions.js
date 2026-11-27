@@ -62,7 +62,7 @@
 
     function renderChildCard(c) {
         const meta = [c.circleName, c.teacherName ? 'المحفّظ: ' + c.teacherName : null].filter(Boolean).map(escapeHtml).join(' • ');
-        const progressTitle = c.memorizedVerses ? `${c.memorizedVerses} آية من 6214` : '';
+        const progressTitle = c.memorizedJuz ? `${c.memorizedJuz} جزء من 30` : '';
         return `<div class="parent-child-card">
             <div class="parent-child-head">
                 <div class="student-avatar-lg" style="background:var(--gradient)">${escapeHtml(c.fullName).slice(0, 2)}</div>

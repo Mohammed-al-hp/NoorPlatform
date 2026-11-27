@@ -81,6 +81,43 @@ public class StudentRestorationTests : IClassFixture<WebApplicationFactory<Progr
     }
 
     [Fact]
+    public async Task Level_IsComputedFromMemorizedJuz_NotFromTheForm()
+    {
+        var client = await AdminClientAsync();
+
+        // المستوى المُرسل في النموذج يُتجاهل: الطالب الجديد مبتدئ
+        var create = await client.PostAsJsonAsync("/api/students",
+            StudentPayload("0943333333", "0923333333", new { level = "متقدم", fullName = "يوسف سالم الفيتوري" }));
+        create.StatusCode.Should().Be(HttpStatusCode.OK, await create.Content.ReadAsStringAsync());
+        var studentId = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("studentId").GetInt32();
+
+        async Task<string?> LevelAsync() =>
+            (await client.GetFromJsonAsync<JsonElement>($"/api/students/{studentId}")).GetProperty("level").GetString();
+
+        (await LevelAsync()).Should().Be("مبتدئ");
+
+        // الأحقاف كاملة = الأجزاء 26–30 (5 أجزاء) ← متوسط
+        var add = await client.PostAsJsonAsync("/api/hifz", new
+        {
+            studentId, surahName = "الأحقاف", verses = "1-34", type = "Memorization", evaluation = "ممتاز"
+        });
+        add.StatusCode.Should().Be(HttpStatusCode.OK);
+        var recordId = (await add.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        (await LevelAsync()).Should().Be("متوسط");
+
+        // تعديل الجلسة إلى الإسراء كاملة = 16 جزءاً ← متقدم
+        (await client.PutAsJsonAsync($"/api/hifz/{recordId}", new
+        {
+            studentId, surahName = "الإسراء", verses = "1-110", type = "Memorization", evaluation = "ممتاز"
+        })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await LevelAsync()).Should().Be("متقدم");
+
+        // حذف الجلسة ← يعود مبتدئاً
+        (await client.DeleteAsync($"/api/hifz/{recordId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await LevelAsync()).Should().Be("مبتدئ");
+    }
+
+    [Fact]
     public async Task ArchivedStudent_IsDetected_ThenRestored_KeepingHistory()
     {
         var client = await AdminClientAsync();
@@ -116,8 +153,9 @@ public class StudentRestorationTests : IClassFixture<WebApplicationFactory<Progr
         var hifz = await client.GetFromJsonAsync<JsonElement>($"/api/hifz/student/{studentId}");
         hifz.GetArrayLength().Should().Be(1);
 
+        // المستوى لا يُؤخذ من الطلب: يُحسب من المحفوظ السابق (الفاتحة بالترتيب العكسي = القرآن كاملاً)
         var details = await client.GetFromJsonAsync<JsonElement>($"/api/students/{studentId}");
-        details.GetProperty("level").GetString().Should().Be("متوسط");
+        details.GetProperty("level").GetString().Should().Be("متقدم");
     }
 
     [Fact]
