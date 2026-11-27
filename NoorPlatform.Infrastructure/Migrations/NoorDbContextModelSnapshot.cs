@@ -218,86 +218,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("CircleEnrollments");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleStarAward", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("AwardedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("AwardedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CircleId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("MonthStart")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Points")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reward")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AwardedByUserId");
-
-                    b.HasIndex("StudentId")
-                        .HasDatabaseName("IX_CircleStarAward_Student");
-
-                    b.HasIndex("CircleId", "MonthStart")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CircleStarAward_Circle_Month");
-
-                    b.ToTable("CircleStarAwards");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.DressRecord", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsCompliant")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Note")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("RecordedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<double>("ScoreOutOf10")
-                        .HasColumnType("float");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StudentId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Dress_Student_Date");
-
-                    b.ToTable("DressRecords");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.EvaluationPeriod", b =>
                 {
                     b.Property<int>("Id")
@@ -568,45 +488,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("Parents");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.ParentHomeFeedback", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ParentId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Rating")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("SubmittedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("WeekStartDate")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ParentId");
-
-                    b.HasIndex("StudentId", "WeekStartDate")
-                        .IsUnique()
-                        .HasDatabaseName("IX_ParentHome_Student_Week");
-
-                    b.ToTable("ParentHomeFeedbacks");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -651,97 +532,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasDatabaseName("IX_Payment_ParentId_Status");
 
                     b.ToTable("Payments");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerDailyLog", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsLocked")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("MosquePrayerCount")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("OnTime")
-                        .HasColumnType("bit");
-
-                    b.Property<int?>("OnTimeCount")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("OverriddenAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("OverriddenByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("PrayedCount")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("PrayedInMosque")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("SheikhOverrideNote")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("StudentNote")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("SubmittedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StudentId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Prayer_Student_Date");
-
-                    b.ToTable("PrayerDailyLogs");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerEntry", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("InMosque")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("OnTime")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("Prayed")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("Prayer")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PrayerDailyLogId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("RecordedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PrayerDailyLogId", "Prayer")
-                        .IsUnique()
-                        .HasDatabaseName("IX_PrayerEntry_Log_Prayer");
-
-                    b.ToTable("PrayerEntries");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.RecitationRecord", b =>
@@ -865,7 +655,7 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("Students");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentMonthlyTarget", b =>
+            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentEvaluation", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -873,114 +663,21 @@ namespace NoorPlatform.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AchievedAthmanCount")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsSpecialMode")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("Month")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("ProgressScoreOutOf10")
-                        .HasColumnType("float");
-
-                    b.Property<int?>("SetByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("SpecialModeNote")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TargetAthmanCount")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StudentId", "Year", "Month")
-                        .IsUnique()
-                        .HasDatabaseName("IX_MonthlyTarget_Student_YearMonth");
-
-                    b.ToTable("StudentMonthlyTargets");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentPeriodEvaluation", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<double>("AttendanceScore")
-                        .HasColumnType("float");
-
-                    b.Property<double>("DressScore")
-                        .HasColumnType("float");
-
-                    b.Property<DateTime>("EvaluatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("EvaluatedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("GradeLabel")
+                    b.Property<string>("EvaluationKind")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("HifzScore")
-                        .HasColumnType("float");
-
-                    b.Property<bool>("IncludeAdvisoryInOverall")
-                        .HasColumnType("bit");
-
-                    b.Property<double>("MatnScore")
-                        .HasColumnType("float");
-
-                    b.Property<double>("OverallScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("ParentHomeAdvisoryScore")
-                        .HasColumnType("float");
-
-                    b.Property<int>("PeriodId")
-                        .HasColumnType("int");
-
-                    b.Property<double?>("PrayerAdvisoryScore")
-                        .HasColumnType("float");
-
-                    b.Property<double>("ProgressScore")
-                        .HasColumnType("float");
-
-                    b.Property<double>("RevisionScore")
-                        .HasColumnType("float");
-
-                    b.Property<string>("SheikhNotes")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentId");
+                    b.ToTable("StudentEvaluations", (string)null);
 
-                    b.HasIndex("PeriodId", "StudentId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_PeriodEval_Period_Student");
+                    b.HasDiscriminator<string>("EvaluationKind").HasValue("StudentEvaluation");
 
-                    b.ToTable("StudentPeriodEvaluations");
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Teacher", b =>
@@ -1385,6 +1082,297 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.HasDiscriminator().HasValue("OralExam");
                 });
 
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleStarAward", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentEvaluation");
+
+                    b.Property<DateTime>("AwardedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RecordedAt");
+
+                    b.Property<int>("AwardedByUserId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("int")
+                        .HasColumnName("RecordedByUserId");
+
+                    b.Property<int>("CircleId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("MonthStart")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("Date");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reward")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasIndex("AwardedByUserId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("CircleId", "MonthStart")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Eval_CircleStar_Circle_Month")
+                        .HasFilter("[EvaluationKind] = N'CircleStar'");
+
+                    b.HasDiscriminator().HasValue("CircleStar");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.DressRecord", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentEvaluation");
+
+                    b.Property<DateTime>("Date")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("Date");
+
+                    b.Property<bool>("IsCompliant")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Notes");
+
+                    b.Property<int>("RecordedByUserId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("int")
+                        .HasColumnName("RecordedByUserId");
+
+                    b.Property<double>("ScoreOutOf10")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("float")
+                        .HasColumnName("Score");
+
+                    b.HasIndex("StudentId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Eval_Dress_Student_Date")
+                        .HasFilter("[EvaluationKind] = N'Dress'");
+
+                    b.HasDiscriminator().HasValue("Dress");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.ParentHomeFeedback", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentEvaluation");
+
+                    b.Property<string>("Notes")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Notes");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Grade");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RecordedAt");
+
+                    b.Property<DateTime>("WeekStartDate")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("Date");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("StudentId", "WeekStartDate")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Eval_ParentHome_Student_Week")
+                        .HasFilter("[EvaluationKind] = N'ParentHome'");
+
+                    b.HasDiscriminator().HasValue("ParentHome");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerDailyLog", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentEvaluation");
+
+                    b.Property<DateTime>("Date")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("Date");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MosquePrayerCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("OnTime")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("OnTimeCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OverriddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OverriddenByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PrayedCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PrayedInMosque")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SheikhOverrideNote")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StudentNote")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Notes");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RecordedAt");
+
+                    b.HasIndex("StudentId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Eval_Prayer_Student_Date")
+                        .HasFilter("[EvaluationKind] = N'Prayer'");
+
+                    b.HasDiscriminator().HasValue("Prayer");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentMonthlyTarget", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentEvaluation");
+
+                    b.Property<int>("AchievedAthmanCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsSpecialMode")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Notes");
+
+                    b.Property<double>("ProgressScoreOutOf10")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("float")
+                        .HasColumnName("Score");
+
+                    b.Property<int?>("SetByUserId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("int")
+                        .HasColumnName("RecordedByUserId");
+
+                    b.Property<string>("SpecialModeNote")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TargetAthmanCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RecordedAt");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasIndex("StudentId", "Year", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Eval_MonthlyTarget_Student_Month")
+                        .HasFilter("[EvaluationKind] = N'MonthlyTarget'");
+
+                    b.HasDiscriminator().HasValue("MonthlyTarget");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentPeriodEvaluation", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentEvaluation");
+
+                    b.Property<double>("AttendanceScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("DressScore")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("EvaluatedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RecordedAt");
+
+                    b.Property<int>("EvaluatedByUserId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("int")
+                        .HasColumnName("RecordedByUserId");
+
+                    b.Property<string>("GradeLabel")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Grade");
+
+                    b.Property<double>("HifzScore")
+                        .HasColumnType("float");
+
+                    b.Property<bool>("IncludeAdvisoryInOverall")
+                        .HasColumnType("bit");
+
+                    b.Property<double>("MatnScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("OverallScore")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("float")
+                        .HasColumnName("Score");
+
+                    b.Property<double?>("ParentHomeAdvisoryScore")
+                        .HasColumnType("float");
+
+                    b.Property<int>("PeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("PrayerAdvisoryScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("ProgressScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("RevisionScore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("SheikhNotes")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Notes");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("PeriodId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Eval_Period_Student")
+                        .HasFilter("[EvaluationKind] = N'Period'");
+
+                    b.HasDiscriminator().HasValue("Period");
+                });
+
             modelBuilder.Entity("NoorPlatform.Core.Entities.Announcement", b =>
                 {
                     b.HasOne("NoorPlatform.Core.Entities.Teacher", "Teacher")
@@ -1445,44 +1433,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Circle");
-
-                    b.Navigation("Student");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleStarAward", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.User", "AwardedByUser")
-                        .WithMany()
-                        .HasForeignKey("AwardedByUserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
-                        .WithMany()
-                        .HasForeignKey("CircleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany()
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("AwardedByUser");
-
-                    b.Navigation("Circle");
-
-                    b.Navigation("Student");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.DressRecord", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany("DressRecords")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
 
                     b.Navigation("Student");
                 });
@@ -1586,25 +1536,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.ParentHomeFeedback", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Parent", "Parent")
-                        .WithMany()
-                        .HasForeignKey("ParentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany("ParentHomeFeedbacks")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Parent");
-
-                    b.Navigation("Student");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.Payment", b =>
                 {
                     b.HasOne("NoorPlatform.Core.Entities.Parent", "Parent")
@@ -1622,28 +1553,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Parent");
 
                     b.Navigation("Student");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerDailyLog", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany("PrayerLogs")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Student");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerEntry", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.PrayerDailyLog", "PrayerDailyLog")
-                        .WithMany("Entries")
-                        .HasForeignKey("PrayerDailyLogId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("PrayerDailyLog");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
@@ -1669,36 +1578,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Parent");
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentMonthlyTarget", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany("MonthlyTargets")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Student");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentPeriodEvaluation", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.EvaluationPeriod", "Period")
-                        .WithMany("StudentEvaluations")
-                        .HasForeignKey("PeriodId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany()
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Period");
-
-                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Teacher", b =>
@@ -1823,6 +1702,140 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleStarAward", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.User", "AwardedByUser")
+                        .WithMany()
+                        .HasForeignKey("AwardedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
+                        .WithMany()
+                        .HasForeignKey("CircleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AwardedByUser");
+
+                    b.Navigation("Circle");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.DressRecord", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany("DressRecords")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.ParentHomeFeedback", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Parent", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany("ParentHomeFeedbacks")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Parent");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerDailyLog", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany("PrayerLogs")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("NoorPlatform.Core.Entities.PrayerEntry", "Entries", b1 =>
+                        {
+                            b1.Property<int>("PrayerDailyLogId")
+                                .HasColumnType("int");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            b1.Property<bool>("InMosque")
+                                .HasColumnType("bit");
+
+                            b1.Property<bool>("OnTime")
+                                .HasColumnType("bit");
+
+                            b1.Property<bool>("Prayed")
+                                .HasColumnType("bit");
+
+                            b1.Property<int>("Prayer")
+                                .HasColumnType("int");
+
+                            b1.Property<DateTime>("RecordedAt")
+                                .HasColumnType("datetime2");
+
+                            b1.HasKey("PrayerDailyLogId", "__synthesizedOrdinal");
+
+                            b1.ToTable("StudentEvaluations");
+
+                            b1.ToJson("EntriesJson");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PrayerDailyLogId");
+                        });
+
+                    b.Navigation("Entries");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentMonthlyTarget", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany("MonthlyTargets")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentPeriodEvaluation", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.EvaluationPeriod", "Period")
+                        .WithMany("StudentEvaluations")
+                        .HasForeignKey("PeriodId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Period");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
                 {
                     b.Navigation("Enrollments");
@@ -1838,11 +1851,6 @@ namespace NoorPlatform.Infrastructure.Migrations
             modelBuilder.Entity("NoorPlatform.Core.Entities.Parent", b =>
                 {
                     b.Navigation("Children");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.PrayerDailyLog", b =>
-                {
-                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>

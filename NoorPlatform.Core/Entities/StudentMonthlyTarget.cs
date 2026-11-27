@@ -1,10 +1,8 @@
 namespace NoorPlatform.Core.Entities;
 
 /// <summary>هدف شهري فردي بعدد الأثمان المطلوبة من الطالب.</summary>
-public class StudentMonthlyTarget
+public class StudentMonthlyTarget : StudentEvaluation
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
     public int Year { get; set; }
     public int Month { get; set; }

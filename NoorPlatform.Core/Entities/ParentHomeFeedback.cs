@@ -10,10 +10,8 @@ public enum HomePracticeRating
 }
 
 /// <summary>ملاحظة أسبوعية من ولي الأمر عن متابعة الحفظ في البيت (استرشادية).</summary>
-public class ParentHomeFeedback
+public class ParentHomeFeedback : StudentEvaluation
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
     public int ParentId { get; set; }
     public Parent Parent { get; set; } = null!;

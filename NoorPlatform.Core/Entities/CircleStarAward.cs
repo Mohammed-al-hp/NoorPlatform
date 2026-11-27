@@ -4,9 +4,8 @@ namespace NoorPlatform.Core.Entities;
 /// مكافأة «نجم الشهر» في الحلقة. النجم نفسه يُحسب من نقاط الشهر ولا يُخزَّن؛
 /// يُخزَّن فقط ما لا يمكن اشتقاقه: أن المحفّظ سلّم المكافأة، وما هي.
 /// </summary>
-public class CircleStarAward
+public class CircleStarAward : StudentEvaluation
 {
-    public int Id { get; set; }
 
     public int CircleId { get; set; }
     public Circle Circle { get; set; } = null!;
@@ -14,7 +13,6 @@ public class CircleStarAward
     /// <summary>اليوم الأول من الشهر المكرَّم.</summary>
     public DateTime MonthStart { get; set; }
 
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
 
     /// <summary>نقاط الطالب في ذلك الشهر وقت التكريم (للسجل).</summary>

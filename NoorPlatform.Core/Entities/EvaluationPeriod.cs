@@ -16,12 +16,10 @@ public class EvaluationPeriod
 }
 
 /// <summary>تقييم طالب لفترة محددة — يجمع الحضور والحفظ والتقدم والمتون واللباس.</summary>
-public class StudentPeriodEvaluation
+public class StudentPeriodEvaluation : StudentEvaluation
 {
-    public int Id { get; set; }
     public int PeriodId { get; set; }
     public EvaluationPeriod Period { get; set; } = null!;
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
 
     // أبعاد التقييم الأساسي (من 100 أو نسب قابلة للوزن)

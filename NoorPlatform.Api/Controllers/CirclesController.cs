@@ -267,6 +267,8 @@ public class CirclesController : ControllerBase
             });
 
         _context.CircleEnrollments.RemoveRange(circle.Enrollments);
+        // مكافآت نجم الشهر تُحذف مع حلقتها (كانت Cascade قبل دمجها في جدول التقييمات)
+        _context.CircleStarAwards.RemoveRange(await _context.CircleStarAwards.Where(a => a.CircleId == id).ToListAsync());
         _context.Circles.Remove(circle);
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم حذف الحلقة" });

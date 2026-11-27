@@ -51,7 +51,7 @@ public class CircleStarService
         }));
 
         var award = await _db.CircleStarAwards.AsNoTracking()
-            .FirstOrDefaultAsync(a => a.CircleId == circleId && a.MonthStart == start);
+            .FirstOrDefaultAsync(a => a.CircleId == circleId && a.MonthStart == start && !a.Student.IsDeleted); // تكريم الطالب المؤرشف يختفي معه
 
         return new CircleMonth(circle.Id, circle.Name, start, ranks, CircleRanking.Stars(ranks), award);
     }

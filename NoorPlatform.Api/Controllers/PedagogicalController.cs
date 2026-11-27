@@ -1087,7 +1087,6 @@ public class PedagogicalController : ControllerBase
         var dayEnd = dayStart.AddDays(1);
 
         var log = await _context.PrayerDailyLogs
-            .Include(p => p.Entries)
             .FirstOrDefaultAsync(p => p.StudentId == studentId.Value && p.Date >= dayStart && p.Date < dayEnd);
 
         if (log != null && log.Entries.Count == 0 && log.IsLocked)

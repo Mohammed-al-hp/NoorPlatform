@@ -38,7 +38,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
     public DbSet<StudentPeriodEvaluation> StudentPeriodEvaluations => Set<StudentPeriodEvaluation>();
     public DbSet<DressRecord> DressRecords => Set<DressRecord>();
     public DbSet<PrayerDailyLog> PrayerDailyLogs => Set<PrayerDailyLog>();
-    public DbSet<PrayerEntry> PrayerEntries => Set<PrayerEntry>();
     public DbSet<ParentHomeFeedback> ParentHomeFeedbacks => Set<ParentHomeFeedback>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<MonthlyParentReport> MonthlyParentReports => Set<MonthlyParentReport>();
@@ -208,18 +207,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
         modelBuilder.Entity<Message>().Property(m => m.Kind).HasConversion<string>().HasMaxLength(20).HasDefaultValue(MessageKind.General);
         modelBuilder.Entity<Message>().Property(m => m.LeaveStatus).HasConversion<string>().HasMaxLength(20);
 
-        // نجم الشهر: مكافأة واحدة لكل حلقة في كل شهر
-        modelBuilder.Entity<CircleStarAward>(e =>
-        {
-            e.Property(a => a.Reward).HasMaxLength(200);
-            e.HasIndex(a => new { a.CircleId, a.MonthStart }).IsUnique().HasDatabaseName("UX_CircleStarAward_Circle_Month");
-            e.HasIndex(a => a.StudentId).HasDatabaseName("IX_CircleStarAward_Student");
-            // تكريم الطالب المؤرشف يختفي معه، كبقية سجلاته
-            e.HasQueryFilter(a => !a.Student.IsDeleted);
-            e.HasOne(a => a.Circle).WithMany().HasForeignKey(a => a.CircleId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(a => a.Student).WithMany().HasForeignKey(a => a.StudentId).OnDelete(DeleteBehavior.NoAction);
-            e.HasOne(a => a.AwardedByUser).WithMany().HasForeignKey(a => a.AwardedByUserId).OnDelete(DeleteBehavior.NoAction);
-        });
 
         // ─────────────────────────────────────────────
         // Indexes — لتسريع الاستعلامات الشائعة
@@ -390,16 +377,66 @@ public class NoorDbContext : IdentityUserContext<User, int>
         });
 
 
-        modelBuilder.Entity<StudentMonthlyTarget>()
-            .HasOne(t => t.Student)
-            .WithMany(s => s.MonthlyTargets)
-            .HasForeignKey(t => t.StudentId)
-            .OnDelete(DeleteBehavior.Cascade);
+        // ─── تقييمات الطالب الستة في جدول واحد (TPH) ───
+        modelBuilder.Entity<StudentEvaluation>(e =>
+        {
+            e.ToTable("StudentEvaluations");
+            e.HasDiscriminator<string>("EvaluationKind")
+                .HasValue<DressRecord>("Dress")
+                .HasValue<PrayerDailyLog>("Prayer")
+                .HasValue<ParentHomeFeedback>("ParentHome")
+                .HasValue<StudentMonthlyTarget>("MonthlyTarget")
+                .HasValue<StudentPeriodEvaluation>("Period")
+                .HasValue<CircleStarAward>("CircleStar");
+            e.Property("EvaluationKind").HasMaxLength(20);
+        });
 
-        modelBuilder.Entity<StudentMonthlyTarget>()
-            .HasIndex(t => new { t.StudentId, t.Year, t.Month })
-            .IsUnique()
-            .HasDatabaseName("IX_MonthlyTarget_Student_YearMonth");
+        // الأعمدة المشتركة: التاريخ، الدرجة، التقدير، الملاحظات، من سجّل ومتى
+        modelBuilder.Entity<DressRecord>(e =>
+        {
+            e.Property(d => d.Date).HasColumnName("Date");
+            e.Property(d => d.ScoreOutOf10).HasColumnName("Score");
+            e.Property(d => d.Note).HasColumnName("Notes");
+            e.Property(d => d.RecordedByUserId).HasColumnName("RecordedByUserId");
+            e.HasOne(d => d.Student).WithMany(s => s.DressRecords).HasForeignKey(d => d.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(d => new { d.StudentId, d.Date }).IsUnique()
+                .HasFilter("[EvaluationKind] = N'Dress'").HasDatabaseName("UX_Eval_Dress_Student_Date");
+        });
+
+        modelBuilder.Entity<PrayerDailyLog>(e =>
+        {
+            e.Property(p => p.Date).HasColumnName("Date");
+            e.Property(p => p.StudentNote).HasColumnName("Notes");
+            e.Property(p => p.SubmittedAt).HasColumnName("RecordedAt");
+            // الصلوات الخمس عمود JSON في سجل اليوم بدل جدول مستقل
+            e.OwnsMany(p => p.Entries, en => en.ToJson("EntriesJson"));
+            e.HasOne(p => p.Student).WithMany(s => s.PrayerLogs).HasForeignKey(p => p.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => new { p.StudentId, p.Date }).IsUnique()
+                .HasFilter("[EvaluationKind] = N'Prayer'").HasDatabaseName("UX_Eval_Prayer_Student_Date");
+        });
+
+        modelBuilder.Entity<ParentHomeFeedback>(e =>
+        {
+            e.Property(f => f.WeekStartDate).HasColumnName("Date");
+            e.Property(f => f.Rating).HasConversion<string>().HasMaxLength(50).HasColumnName("Grade");
+            e.Property(f => f.Notes).HasColumnName("Notes");
+            e.Property(f => f.SubmittedAt).HasColumnName("RecordedAt");
+            e.HasOne(f => f.Student).WithMany(s => s.ParentHomeFeedbacks).HasForeignKey(f => f.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(f => f.Parent).WithMany().HasForeignKey(f => f.ParentId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(f => new { f.StudentId, f.WeekStartDate }).IsUnique()
+                .HasFilter("[EvaluationKind] = N'ParentHome'").HasDatabaseName("UX_Eval_ParentHome_Student_Week");
+        });
+
+        modelBuilder.Entity<StudentMonthlyTarget>(e =>
+        {
+            e.Property(t => t.ProgressScoreOutOf10).HasColumnName("Score");
+            e.Property(t => t.Notes).HasColumnName("Notes");
+            e.Property(t => t.SetByUserId).HasColumnName("RecordedByUserId");
+            e.Property(t => t.UpdatedAt).HasColumnName("RecordedAt");
+            e.HasOne(t => t.Student).WithMany(s => s.MonthlyTargets).HasForeignKey(t => t.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(t => new { t.StudentId, t.Year, t.Month }).IsUnique()
+                .HasFilter("[EvaluationKind] = N'MonthlyTarget'").HasDatabaseName("UX_Eval_MonthlyTarget_Student_Month");
+        });
 
         // ─── فترات التقييم ───
         modelBuilder.Entity<EvaluationPeriod>()
@@ -408,57 +445,33 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasForeignKey(p => p.CircleId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        modelBuilder.Entity<StudentPeriodEvaluation>()
-            .HasOne(e => e.Period)
-            .WithMany(p => p.StudentEvaluations)
-            .HasForeignKey(e => e.PeriodId)
-            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<StudentPeriodEvaluation>(e =>
+        {
+            e.Property(x => x.OverallScore).HasColumnName("Score");
+            e.Property(x => x.GradeLabel).HasMaxLength(50).HasColumnName("Grade");
+            e.Property(x => x.SheikhNotes).HasColumnName("Notes");
+            e.Property(x => x.EvaluatedByUserId).HasColumnName("RecordedByUserId");
+            e.Property(x => x.EvaluatedAt).HasColumnName("RecordedAt");
+            e.HasOne(x => x.Period).WithMany(p => p.StudentEvaluations).HasForeignKey(x => x.PeriodId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.PeriodId, x.StudentId }).IsUnique()
+                .HasFilter("[EvaluationKind] = N'Period'").HasDatabaseName("UX_Eval_Period_Student");
+        });
 
-        modelBuilder.Entity<StudentPeriodEvaluation>()
-            .HasOne(e => e.Student)
-            .WithMany()
-            .HasForeignKey(e => e.StudentId)
-            .OnDelete(DeleteBehavior.Restrict);
+        // نجم الشهر: مكافأة واحدة لكل حلقة في كل شهر
+        modelBuilder.Entity<CircleStarAward>(e =>
+        {
+            e.Property(a => a.MonthStart).HasColumnName("Date");
+            e.Property(a => a.Reward).HasMaxLength(200);
+            e.Property(a => a.AwardedByUserId).HasColumnName("RecordedByUserId");
+            e.Property(a => a.AwardedAt).HasColumnName("RecordedAt");
+            e.HasOne(a => a.Circle).WithMany().HasForeignKey(a => a.CircleId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(a => a.Student).WithMany().HasForeignKey(a => a.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(a => a.AwardedByUser).WithMany().HasForeignKey(a => a.AwardedByUserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(a => new { a.CircleId, a.MonthStart }).IsUnique()
+                .HasFilter("[EvaluationKind] = N'CircleStar'").HasDatabaseName("UX_Eval_CircleStar_Circle_Month");
+        });
 
-        modelBuilder.Entity<StudentPeriodEvaluation>()
-            .HasIndex(e => new { e.PeriodId, e.StudentId })
-            .IsUnique()
-            .HasDatabaseName("IX_PeriodEval_Period_Student");
-
-        // ─── لباس + صلاة + ولي الأمر ───
-        modelBuilder.Entity<DressRecord>()
-            .HasOne(d => d.Student)
-            .WithMany(s => s.DressRecords)
-            .HasForeignKey(d => d.StudentId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<DressRecord>()
-            .HasIndex(d => new { d.StudentId, d.Date })
-            .IsUnique()
-            .HasDatabaseName("IX_Dress_Student_Date");
-
-        modelBuilder.Entity<PrayerDailyLog>()
-            .HasOne(p => p.Student)
-            .WithMany(s => s.PrayerLogs)
-            .HasForeignKey(p => p.StudentId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<PrayerDailyLog>()
-            .HasIndex(p => new { p.StudentId, p.Date })
-            .IsUnique()
-            .HasDatabaseName("IX_Prayer_Student_Date");
-
-        modelBuilder.Entity<PrayerEntry>()
-            .HasOne(e => e.PrayerDailyLog)
-            .WithMany(l => l.Entries)
-            .HasForeignKey(e => e.PrayerDailyLogId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // سجل واحد لكل صلاة في يوم الطالب
-        modelBuilder.Entity<PrayerEntry>()
-            .HasIndex(e => new { e.PrayerDailyLogId, e.Prayer })
-            .IsUnique()
-            .HasDatabaseName("IX_PrayerEntry_Log_Prayer");
 
         modelBuilder.Entity<WaitingListEntry>()
             .HasOne(e => e.PreferredCircle)
@@ -466,27 +479,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasForeignKey(e => e.PreferredCircleId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        modelBuilder.Entity<ParentHomeFeedback>()
-            .HasOne(f => f.Student)
-            .WithMany(s => s.ParentHomeFeedbacks)
-            .HasForeignKey(f => f.StudentId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<ParentHomeFeedback>()
-            .HasOne(f => f.Parent)
-            .WithMany()
-            .HasForeignKey(f => f.ParentId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<ParentHomeFeedback>()
-            .Property(f => f.Rating)
-            .HasConversion<string>()
-            .HasMaxLength(20);
-
-        modelBuilder.Entity<ParentHomeFeedback>()
-            .HasIndex(f => new { f.StudentId, f.WeekStartDate })
-            .IsUnique()
-            .HasDatabaseName("IX_ParentHome_Student_Week");
         // ─── الإشعارات داخل التطبيق: القراءة دائماً بالمستخدم ثم الأحدث ───
         modelBuilder.Entity<UserNotification>(e =>
         {

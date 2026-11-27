@@ -1,10 +1,8 @@
 namespace NoorPlatform.Core.Entities;
 
 /// <summary>التزام يومي باللباس المطلوب في الحلقة.</summary>
-public class DressRecord
+public class DressRecord : StudentEvaluation
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
     public DateTime Date { get; set; }
     public bool IsCompliant { get; set; } = true;

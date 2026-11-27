@@ -15,10 +15,8 @@ public enum PrayerName
 /// كل صلاة تُقفل بعد تسجيلها ولا يعدّلها إلا الشيخ، ويمكن للطالب إضافة الصلوات
 /// التي دخل وقتها لاحقاً في اليوم نفسه. نقاط استرشادية.
 /// </summary>
-public class PrayerDailyLog
+public class PrayerDailyLog : StudentEvaluation
 {
-    public int Id { get; set; }
-    public int StudentId { get; set; }
     public Student Student { get; set; } = null!;
     public DateTime Date { get; set; }
 
@@ -59,11 +57,9 @@ public class PrayerDailyLog
 }
 
 /// <summary>تسجيل صلاة واحدة من الصلوات الخمس.</summary>
+/// <remarks>يُحفظ ضمن عمود الصلوات (JSON) في سجل اليوم، لا في جدول مستقل.</remarks>
 public class PrayerEntry
 {
-    public int Id { get; set; }
-    public int PrayerDailyLogId { get; set; }
-    public PrayerDailyLog PrayerDailyLog { get; set; } = null!;
     public PrayerName Prayer { get; set; }
     /// <summary>هل صلّاها؟</summary>
     public bool Prayed { get; set; }
