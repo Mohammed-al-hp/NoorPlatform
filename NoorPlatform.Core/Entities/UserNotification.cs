@@ -1,9 +1,8 @@
 namespace NoorPlatform.Core.Entities;
 
 /// <summary>إشعار داخل التطبيق لمستخدم واحد (جرس الإشعارات في الويب والهاتف).</summary>
-public class UserNotification
+public class UserNotification : Notification
 {
-    public int Id { get; set; }
     public int UserId { get; set; }
     public User User { get; set; } = null!;
 
@@ -19,6 +18,5 @@ public class UserNotification
     public int? StudentId { get; set; }
 
     public bool IsRead { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ReadAt { get; set; }
 }

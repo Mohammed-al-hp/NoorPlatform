@@ -11,12 +11,10 @@ public enum ExpenseCategory
     Other         // أخرى
 }
 
-public class Expense
+/// <remarks>صف في جدول المعاملات المالية (انظر <see cref="FinancialTransaction"/>).</remarks>
+public class Expense : FinancialTransaction
 {
-    public int Id { get; set; }
-    public decimal Amount { get; set; }
     public string Title { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
     public DateTime Date { get; set; } = DateTime.UtcNow;
     
     public ExpenseCategory Category { get; set; }

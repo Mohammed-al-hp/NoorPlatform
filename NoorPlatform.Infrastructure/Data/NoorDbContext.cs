@@ -69,18 +69,24 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasIndex(a => a.Date)
             .HasDatabaseName("IX_Attendance_Date");
 
-        modelBuilder.Entity<Payment>()
-            .Property(p => p.Amount)
-            .HasPrecision(18, 2);
+        // ─── المعاملات المالية: الرسوم (إيراد) والمصروفات في جدول واحد (TPH) ───
+        modelBuilder.Entity<FinancialTransaction>(e =>
+        {
+            e.ToTable("FinancialTransactions");
+            e.HasDiscriminator<string>("Direction")
+                .HasValue<Payment>("Income")
+                .HasValue<Expense>("Expense");
+            e.Property("Direction").HasMaxLength(10);
+            e.Property(t => t.Amount).HasPrecision(18, 2);
+        });
+        // التاريخ عمود مشترك: تاريخ الاستحقاق للرسوم، وتاريخ الصرف للمصروف
+        modelBuilder.Entity<Payment>().Property(p => p.DueDate).HasColumnName("Date");
+        modelBuilder.Entity<Expense>().Property(e => e.Date).HasColumnName("Date");
 
         modelBuilder.Entity<Payment>()
             .Property(p => p.Status)
             .HasConversion<string>()
             .HasMaxLength(20);
-
-        modelBuilder.Entity<Expense>()
-            .Property(e => e.Amount)
-            .HasPrecision(18, 2);
 
         modelBuilder.Entity<Expense>()
             .Property(e => e.Category)
@@ -260,7 +266,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
 
         modelBuilder.Entity<Payment>()
             .HasIndex(p => p.DueDate)
-            .HasDatabaseName("IX_Payment_DueDate");
+            .HasDatabaseName("IX_Finance_Date"); // يغطي تاريخ الرسوم والمصروفات (عمود مشترك)
 
         modelBuilder.Entity<Circle>()
             .HasIndex(c => c.TeacherId)
@@ -273,10 +279,6 @@ public class NoorDbContext : IdentityUserContext<User, int>
         modelBuilder.Entity<AuditLog>()
             .HasIndex(a => new { a.Action, a.Timestamp })
             .HasDatabaseName("IX_AuditLog_Action_Timestamp");
-
-        modelBuilder.Entity<Expense>()
-            .HasIndex(e => e.Date)
-            .HasDatabaseName("IX_Expense_Date");
 
         // ─── حلقات إضافية + تسجيل الطلاب ───
         modelBuilder.Entity<Circle>()
@@ -480,11 +482,29 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .OnDelete(DeleteBehavior.SetNull);
 
         // ─── الإشعارات داخل التطبيق: القراءة دائماً بالمستخدم ثم الأحدث ───
+        // ─── الإشعارات والإعلانات والتقارير الشهرية في جدول واحد (TPH) ───
+        modelBuilder.Entity<Notification>(e =>
+        {
+            e.ToTable("Notifications");
+            e.HasDiscriminator<string>("NotificationType")
+                .HasValue<UserNotification>("User")
+                .HasValue<Announcement>("Announcement")
+                .HasValue<MonthlyParentReport>("MonthlyReport");
+            e.Property("NotificationType").HasMaxLength(20);
+        });
+        // العنوان والنص والطالب أعمدة مشتركة بين الأنواع
+        modelBuilder.Entity<Announcement>(e =>
+        {
+            e.Property(a => a.Title).HasColumnName("Title");
+            e.Property(a => a.Content).HasColumnName("Body");
+        });
+
         modelBuilder.Entity<UserNotification>(e =>
         {
             e.Property(n => n.Kind).HasMaxLength(30);
-            e.Property(n => n.Title).HasMaxLength(150);
-            e.Property(n => n.Body).HasMaxLength(1000);
+            e.Property(n => n.Title).HasColumnName("Title");
+            e.Property(n => n.Body).HasColumnName("Body");
+            e.Property(n => n.StudentId).HasColumnName("StudentId");
             e.Property(n => n.Link).HasMaxLength(100);
             e.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAt }).HasDatabaseName("IX_UserNotification_User_Read_Created");
             e.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
@@ -496,7 +516,8 @@ public class NoorDbContext : IdentityUserContext<User, int>
             e.Property(r => r.Phone).HasMaxLength(30);
             e.Property(r => r.Status).HasMaxLength(20);
             e.Property(r => r.Trigger).HasMaxLength(10);
-            e.Property(r => r.Content).HasMaxLength(4000);
+            e.Property(r => r.Content).HasColumnName("Body");
+            e.Property(r => r.StudentId).HasColumnName("StudentId");
             e.HasIndex(r => new { r.StudentId, r.Year, r.Month }).HasDatabaseName("IX_MonthlyParentReport_Student_Month");
             e.HasOne(r => r.Student).WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.Cascade);
         });
