@@ -4,7 +4,7 @@
 
 > **الغرض:** مرجع للنقاش مع المشرف. يصف قاعدة البيانات كما كانت قبل التقليص، أي الفرع `audit/p0-p4-hardening-redesign`.
 > **المصدر:** النسخة الاحتياطية للقاعدة المحلية قبل الترحيل (`db-backups/NoorPlatformDb_before_reduce_2026-11-27.bak`)، وكيانات الكود في ذلك الفرع.
-> **التصميم بعد التقليص:** في [DATABASE_REFACTORING_PLAN.md](DATABASE_REFACTORING_PLAN.md).
+> **التصميم بعد التقليص:** كل جدول وعمود في [DATABASE_SCHEMA_AFTER.md](DATABASE_SCHEMA_AFTER.md)، وما دُمج ولماذا في [DATABASE_REFACTORING_PLAN.md](DATABASE_REFACTORING_PLAN.md).
 > **الميزات التي يمكن الاستغناء عنها:** القسم 9 في آخر هذا الملف.
 
 ### كيف تقرأ هذا الملف
