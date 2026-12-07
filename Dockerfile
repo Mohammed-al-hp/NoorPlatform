@@ -30,22 +30,27 @@ RUN dotnet publish NoorPlatform.Api/NoorPlatform.Api.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 
+# curl لفحص الصحة (HEALTHCHECK) — غير موجود في صورة aspnet الأساسية
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # أمان: تشغيل التطبيق بمستخدم غير root
 RUN groupadd -r noor && useradd -r -g noor -s /sbin/nologin noor
 
 # نسخ مخرجات البناء فقط (بدون SDK أو كود مصدري)
 COPY --from=build /app/publish .
 
-# إنشاء مجلد المكتبة وضبط الصلاحيات
-RUN mkdir -p /app/wwwroot/library && chown -R noor:noor /app
+# مجلد ملفات المكتبة (يُركَّب عليه volume دائم في docker-compose) وضبط الصلاحيات
+RUN mkdir -p /app/wwwroot/uploads/library && chown -R noor:noor /app
 
 # ─── ضبط بيئة التشغيل ─────────────────────────────────────────
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENV ASPNETCORE_URLS=http://+:8080
 ENV DOTNET_RUNNING_IN_CONTAINER=true
-# تحسين أداء GC داخل الحاوية
-ENV DOTNET_gcServer=1
-ENV DOTNET_GCHeapHardLimit=0x10000000
+# GC: وضع محطة العمل أقل استهلاكاً للذاكرة على سيرفر صغير. لا حدّ ثابت للذاكرة هنا
+# (كان 256MB ويُسقط الخادم عند توليد PDF كبير)؛ .NET يتبع حدّ ذاكرة الحاوية إن وُضع.
+ENV DOTNET_gcServer=0
 
 EXPOSE 8080
 

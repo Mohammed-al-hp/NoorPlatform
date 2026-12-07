@@ -363,3 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 # Developer password reset files
 dev-pwd-reset
+
+# ── منصة نور: أسرار السيرفر والنسخ الاحتياطية ──
+.env
+backups/

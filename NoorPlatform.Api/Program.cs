@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Server.IIS;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -95,6 +96,22 @@ if (!builder.Environment.IsEnvironment("Testing"))
         options.AddInterceptors(interceptor);
     });
 }
+
+// الوكيل العكسي (Caddy/Nginx): عنوان الزائر الحقيقي والبروتوكول من X-Forwarded-*،
+// ومن عناوين موثوقة فقط (الجهاز نفسه + الشبكات في ReverseProxy:KnownNetworks) حتى لا يُزوَّر.
+// بدونه يرى حدّ الطلبات كل المستخدمين بعنوان البروكسي فيُمنع المركز كله معاً.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var cidr in builder.Configuration.GetSection("ReverseProxy:KnownNetworks").Get<string[]>() ?? [])
+    {
+        var parts = cidr.Split('/', 2, StringSplitOptions.TrimEntries);
+        if (parts.Length == 2 && System.Net.IPAddress.TryParse(parts[0], out var prefix) && int.TryParse(parts[1], out var length))
+            o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(prefix, length));
+        else
+            throw new InvalidOperationException($"ReverseProxy:KnownNetworks: قيمة غير صالحة «{cidr}» (المطلوب مثل 172.16.0.0/12)");
+    }
+});
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -235,6 +252,9 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+// أول وسيط: كل ما بعده (حدّ الطلبات، السجلات، HTTPS) يرى عنوان الزائر الحقيقي
+app.UseForwardedHeaders();
 
 // أداء: ضغط استجابات JSON والملفات الثابتة (index.html و app.css و JS) لتسريع فتح الصفحات خاصة على شبكات الجوال
 app.UseResponseCompression();

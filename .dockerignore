@@ -34,4 +34,8 @@ docker-compose.override.yml
 Thumbs.db
 
 # Any uploaded media or user data
-NoorPlatform.Api/wwwroot/library/*
+NoorPlatform.Api/wwwroot/uploads/
+
+# Not needed to build the server image
+NoorPlatform.Mobile/
+NoorPlatform.Tests/

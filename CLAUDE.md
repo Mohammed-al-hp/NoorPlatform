@@ -70,6 +70,7 @@ flutter test tool/generate_icons_test.dart     # إعادة توليد أيقو�
 ## خارطة طريق ما بعد التطوير وقبل المناقشة
 
 ### 1) الاستضافة السحابية واسم النطاق ونشر تطبيق الهاتف
+- **الدليل العملي في `deploy/README.md`** (الإعداد، Caddy، الجدار الناري، النسخ الاحتياطي `deploy/backup.sh` والاسترجاع `deploy/restore.sh`، التحديث). ثوابت النشر: قاعدة البيانات بلا منفذ منشور، والمنصة على `127.0.0.1:8080` خلف الوكيل، وملفات المكتبة في volume ‏`noor_uploads` على `wwwroot/uploads`، و`ReverseProxy:KnownNetworks` لعنوان الزائر الحقيقي (حدّ الطلبات).
 - **الخادم**: سيرفر VPS (مثل Hetzner أو DigitalOcean أو Azure for Students) بنظام Ubuntu + Docker.
   - تشغيل `docker compose up -d` (قاعدة SQL Server + الـ API) مع ملف `.env` يحوي: `DB_PASSWORD`، `JWT_SECRET_KEY`، `PUBLIC_ORIGIN`، `NOOR_ADMIN_PASSWORD`، `NOOR_ADMIN_PHONE`، وإعدادات واتساب.
   - وكيل عكسي (Caddy أو Nginx) أمام المنفذ 8080 مع شهادة HTTPS مجانية (Let's Encrypt).
