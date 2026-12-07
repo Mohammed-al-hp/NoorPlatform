@@ -312,6 +312,9 @@ class TeacherRepositoryImpl implements TeacherRepository {
       _run(() => remote.sendToParent(parentUserId, content));
 
   @override
+  Future<Either<Failure, String>> sendToAdmin(String content) => _run(() => remote.sendToAdmin(content));
+
+  @override
   Future<Either<Failure, String>> createAnnouncement({
     required String title,
     required String content,

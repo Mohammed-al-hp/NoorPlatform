@@ -53,42 +53,6 @@
         }
 
         /* ===== LOGIN SCREEN ===== */
-        .login-overlay {
-            position: fixed;
-            inset: 0;
-            background: var(--bg);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            transition: opacity 0.5s;
-        }
-
-        .login-card {
-            background: #fff;
-            width: 100%;
-            max-width: 400px;
-            padding: 40px;
-            border-radius: 24px;
-            box-shadow: var(--shadow-lg);
-            border: 1px solid var(--border);
-            text-align: center;
-        }
-
-            .login-card h2 {
-                font-size: 24px;
-                font-weight: 800;
-                margin-bottom: 8px;
-                color: var(--text);
-            }
-
-            .login-card p {
-                font-size: 14px;
-                color: var(--text-muted);
-                margin-bottom: 32px;
-            }
-
         .form-group {
             text-align: right;
             margin-bottom: 20px;
@@ -116,17 +80,7 @@
                 box-shadow: 0 0 0 3px rgba(26, 92, 58, 0.1);
             }
 
-        .login-footer {
-            margin-top: 24px;
-            font-size: 13px;
-            color: var(--text-muted);
-        }
 
-            .login-footer a {
-                color: var(--green);
-                font-weight: 700;
-                text-decoration: none;
-            }
 
         * {
             margin: 0;
@@ -202,24 +156,6 @@
         .noor-mark-sm { width: 48px; height: 48px; font-size: 26px; border-radius: 14px; }
         .noor-mark-lg { width: 84px; height: 84px; font-size: 40px; border-radius: 24px; margin-bottom: 12px; }
         .noor-mark-img { width: 82%; height: 82%; display: block; }
-        .login-brand {
-            font-family: var(--font-quran);
-            font-weight: 700;
-            font-size: 30px;
-            color: var(--green);
-            text-align: center;
-            line-height: 1.3;
-            margin-bottom: 4px;
-        }
-        .login-brand::after {
-            content: '';
-            display: block;
-            width: 48px;
-            height: 3px;
-            margin: 6px auto 0;
-            border-radius: 3px;
-            background: var(--gradient-gold);
-        }
 
 
         .logo-text h1 {
@@ -2721,15 +2657,7 @@ body.dark-mode .circle-chip {
         color: var(--green);
     }
 
-body.dark-mode .login-card {
-    background: #1e293b;
-    border-color: #334155;
-}
 
-    body.dark-mode .login-card h2,
-    body.dark-mode .login-card p {
-        color: #f1f5f9;
-    }
 
 body.dark-mode .icon-btn {
     background: #1e293b;
@@ -3255,10 +3183,6 @@ body.dark-mode .bottom-nav {
                 padding: 0;
             }
 
-            .login-card {
-                padding: 28px 20px;
-                max-width: 100%;
-            }
 
             .charts-row {
                 gap: 14px;
@@ -3271,33 +3195,6 @@ body.dark-mode .bottom-nav {
             .bar-chart {
                 min-height: 120px;
             }
-        }
-
-        /* ─── Login Enhancement ─── */
-        .login-overlay {
-            background: linear-gradient(135deg, #0F2A1D 0%, #064e3b 50%, #0F2A1D 100%);
-            background-size: 200% 200%;
-            animation: loginBg 8s ease-in-out infinite;
-        }
-
-        @keyframes loginBg {
-
-            0%, 100% {
-                background-position: 0% 50%
-            }
-
-            50% {
-                background-position: 100% 50%
-            }
-        }
-
-        .login-card {
-            backdrop-filter: blur(12px);
-            background: rgba(255, 255, 255, 0.95);
-        }
-
-        body.dark-mode .login-card {
-            background: rgba(30, 41, 59, 0.95);
         }
 
         /* ─── PDF Export Button ─── */

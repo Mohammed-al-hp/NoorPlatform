@@ -28,11 +28,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="منصة نور">
-    <link rel="stylesheet" href="/css/app.css?v=9">
-    <link rel="stylesheet" href="/css/enhancements.css?v=3">
+    <link rel="stylesheet" href="/css/app.css?v=11">
+    <link rel="stylesheet" href="/css/enhancements.css?v=5">
     <link rel="stylesheet" href="/css/smart-features.css?v=1">
     <link rel="stylesheet" href="/css/mobile.css?v=1">
-    <link rel="stylesheet" href="/css/ux.css?v=3">
+    <link rel="stylesheet" href="/css/ux.css?v=6">
 </head>
 
 <body>
@@ -44,39 +44,66 @@
         <div class="splash-loader"></div>
     </div>
 
-    <!-- Login Screen -->
+    <!-- Login Screen — خلفية مزخرفة + بطاقة مركزية، ولوح تعريف بجانبها على الشاشات العريضة -->
     <div id="loginScreen" class="login-overlay">
-        <div class="login-card">
-            <div class="noor-mark noor-mark-lg" style="margin: 0 auto 10px;" aria-hidden="true"><img src="/img/logo-mark.svg" alt="" class="noor-mark-img"></div>
-            <div class="login-brand">منصة نور</div>
-            <h2>تسجيل الدخول</h2>
-            <div class="login-tagline">لإدارة مركز وحلقات تحفيظ القرآن الكريم</div>
+        <div class="login-halo" aria-hidden="true"></div>
+        <div class="login-shell">
+            <section class="login-intro" aria-hidden="true">
+                <div class="login-hadith">«خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ»<small>رواه البخاري</small></div>
+                <p>منصة واحدة تجمع المحفّظ والطالب وولي الأمر: متابعة الحفظ والمراجعة، الحضور، التقييم التربوي، والتواصل مع الأسرة.</p>
+                <div class="login-chips">
+                    <span><span data-icon="book-open" data-icon-size="14"></span> الحفظ والمراجعة</span>
+                    <span><span data-icon="calendar" data-icon-size="14"></span> الحضور اليومي</span>
+                    <span><span data-icon="star" data-icon-size="14"></span> نجم الحلقة</span>
+                    <span><span data-icon="users" data-icon-size="14"></span> التواصل مع الأسرة</span>
+                </div>
+            </section>
 
-            <!-- بداية نموذج تسجيل الدخول -->
-            <form id="loginForm" onsubmit="event.preventDefault(); handleLogin()">
-                <div class="form-group">
-                    <label>رقم الهاتف أو اسم المستخدم</label>
-                    <input type="text" id="loginPhone" class="form-control" placeholder="09xxxxxxxx — أو اسم المستخدم للطالب" dir="ltr"
-                           autocomplete="username">
+            <div class="login-card">
+                <div class="login-badge" aria-hidden="true"><img src="/img/logo-mark.svg" alt=""></div>
+                <div class="login-head">
+                    <h1 class="login-brand">منصة نور</h1>
+                    <div class="login-tagline">لإدارة مركز وحلقات تحفيظ القرآن الكريم</div>
+                    <div class="login-divider" aria-hidden="true"><span data-icon="star" data-icon-size="12"></span></div>
+                    <h2>تسجيل الدخول</h2>
                 </div>
-                <div class="form-group">
-                    <label>كلمة المرور</label>
-                    <input type="password" id="loginPassword" class="form-control" placeholder="أدخل كلمة المرور"
-                           autocomplete="current-password">
-                </div>
-                <!-- الزر بنوع submit ليعمل مع Enter تلقائياً -->
-                <button class="btn btn-primary" style="width:100%; justify-content: center; height: 48px;"
-                        type="submit">
-                    دخول
-                </button>
-                <div id="loginError" style="color:var(--danger, #e74c3c); font-size:13px; text-align:center; display:none; margin-bottom:10px;"></div>
-                <div class="login-footer" style="font-size:12px; display:flex; justify-content:space-between; align-items:center;">
-                    <span>الحسابات تُنشأ من قبل إدارة المركز فقط.</span>
-                    <a href="#" onclick="event.preventDefault(); openForgotPasswordHelp()">نسيت كلمة المرور؟</a>
-                </div>
-            </form> <!-- تم تغيير الإغلاق هنا من </div> إلى </form> بنجاح -->
 
-        </div> <!-- إغلاق login-card -->
+                <form id="loginForm" onsubmit="event.preventDefault(); handleLogin()" novalidate>
+                    <div class="form-group">
+                        <label for="loginPhone">رقم الهاتف أو اسم المستخدم</label>
+                        <div class="login-input">
+                            <span class="login-input-icon" data-icon="user" data-icon-size="19"></span>
+                            <input type="text" id="loginPhone" class="form-control" placeholder="أدخل رقم الهاتف أو اسم المستخدم"
+                                   autocomplete="username" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">كلمة المرور</label>
+                        <div class="login-input">
+                            <span class="login-input-icon" data-icon="lock" data-icon-size="19"></span>
+                            <input type="password" id="loginPassword" class="form-control" placeholder="أدخل كلمة المرور"
+                                   autocomplete="current-password">
+                            <button type="button" class="login-eye" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور"
+                                    onclick="const p=document.getElementById('loginPassword');const show=p.type==='password';p.type=show?'text':'password';this.classList.toggle('on',show);this.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور');this.title=this.getAttribute('aria-label')">
+                                <span data-icon="eye" data-icon-size="19"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="login-row">
+                        <span>الطالب يدخل باسم المستخدم</span>
+                        <a href="#" onclick="event.preventDefault(); openForgotPasswordHelp()">نسيت كلمة المرور؟</a>
+                    </div>
+                    <!-- الزر بنوع submit ليعمل مع Enter تلقائياً -->
+                    <button class="btn btn-primary login-submit" type="submit">
+                        دخول <span data-icon="chevron-left" data-icon-size="18"></span>
+                    </button>
+                    <div id="loginError" class="login-error" role="alert" style="display:none"></div>
+                    <div class="login-footer">
+                        <span data-icon="lock" data-icon-size="13"></span> الحسابات تُنشأ من قِبل إدارة المركز فقط
+                    </div>
+                </form>
+            </div> <!-- إغلاق login-card -->
+        </div>
     </div> <!-- إغلاق loginScreen -->
 
     <!-- ===== SIDEBAR ===== -->
@@ -301,8 +328,6 @@
 
         <!-- ===== DASHBOARD ===== -->
         <div class="content active" id="page-dashboard">
-            <!-- نجم الشهر في الحلقات (المحفّظ والإدارة) -->
-            <section id="circleStarsPanel" class="star-panel" hidden></section>
             <!-- Stats -->
             <div class="stat-grid">
                 <div class="stat-card blue">
@@ -375,6 +400,9 @@
                     </div>
                 </div>
             </div>
+
+            <!-- نجم الشهر في الحلقات (المحفّظ والإدارة) — بعد الإحصاءات والرسوم -->
+            <section id="circleStarsPanel" class="star-panel" hidden style="margin-top:20px"></section>
 
             <!-- المتصدرون (Leaderboard Widget) -->
             <div class="table-card" style="margin-top: 20px;">
@@ -3136,7 +3164,7 @@
         <script src="/js/hifz.js?v=9"></script>
         <script src="/js/parents.js?v=2"></script>
         <script src="/js/users.js?v=5"></script>
-        <script src="/js/messages.js?v=4"></script>
+        <script src="/js/messages.js?v=5"></script>
 
         <!-- All inline scripts have been extracted into modular JS files -->
         <script src="/js/pedagogical.js?v=4"></script>

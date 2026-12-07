@@ -429,6 +429,8 @@ body.dark-mode .today-stat.is-points .today-stat-value { color: var(--gold-brigh
     border-radius: 999px; background: var(--bg-secondary);
     font-size: 11px; font-weight: 700; color: var(--text-muted);
 }
+.msg-role-tag.msg-role-staff { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold-dark, #8B6508); }
+body.dark-mode .msg-role-tag.msg-role-staff { color: var(--gold-bright); }
 .msg-thread-leave { border-inline-start: 4px solid var(--gold); }
 
 .leave-banner { margin: 6px 0 10px; padding: 12px; border-radius: 12px; background: var(--bg-secondary); }
@@ -508,3 +510,138 @@ body.dark-mode .child-today-stats strong { color: var(--gold-bright); }
 @media (prefers-reduced-motion: reduce) { .child-today-loading { animation: none; } }
 /* أزرار البطاقة في أسفلها دائماً حتى تتساوى البطاقات المتجاورة */
 .parent-child-card .parent-child-actions { margin-top: auto; }
+
+/* ═══════════ شاشة تسجيل الدخول ═══════════
+   خلفية خضراء بزخرفة النجمة الثُمانية + بطاقة مركزية بإطار ذهبي،
+   ولوح تعريف (حديث + ميزات) بجانبها على الشاشات العريضة فقط. */
+.login-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 64px 16px 32px; overflow-y: auto; overflow-x: hidden;
+    font-family: var(--font-body);
+    transition: opacity .5s;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23E3B341' stroke-width='1.1' opacity='.13'%3E%3Crect x='17' y='17' width='30' height='30'/%3E%3Crect x='17' y='17' width='30' height='30' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='7'/%3E%3Cpath d='M0 0L10.5 10.5M64 0L53.5 10.5M0 64L10.5 53.5M64 64L53.5 53.5M32 0V11M32 64V53M0 32H11M64 32H53'/%3E%3C/g%3E%3C/svg%3E"),
+        radial-gradient(circle at 50% -10%, rgba(227, 179, 65, .30), transparent 45%),
+        radial-gradient(ellipse at 85% 110%, rgba(45, 139, 87, .35), transparent 55%),
+        linear-gradient(170deg, #1A5C3A 0%, #0F3A24 45%, #0B2A1A 100%);
+}
+.login-halo {
+    position: absolute; top: -280px; left: 50%; width: 760px; height: 760px; border-radius: 50%;
+    transform: translateX(-50%); pointer-events: none; filter: blur(8px);
+    background: conic-gradient(from 0deg, transparent, rgba(227, 179, 65, .16), transparent 30%, rgba(227, 179, 65, .10), transparent 60%);
+    animation: loginHalo 40s linear infinite;
+}
+@keyframes loginHalo { to { transform: translateX(-50%) rotate(360deg); } }
+
+.login-shell { position: relative; width: 100%; max-width: 440px; margin: auto; display: flex; align-items: center; justify-content: center; gap: 72px; }
+.login-intro { display: none; }
+
+/* البطاقة */
+.login-card {
+    position: relative; width: 100%; max-width: 440px; flex: 0 0 auto;
+    padding: 62px 34px 28px; border-radius: 28px; text-align: right;
+    background: rgba(255, 253, 245, .97); color: #1F2A24;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .55), 0 0 0 1px rgba(227, 179, 65, .35), 0 0 0 7px rgba(255, 253, 245, .06);
+}
+.login-card::before {
+    content: ''; position: absolute; inset: 8px; border-radius: 22px; pointer-events: none;
+    border: 1px solid rgba(184, 134, 11, .22);
+}
+.login-badge {
+    position: absolute; top: -46px; left: 50%; transform: translateX(-50%);
+    width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center;
+    background: #FFFDF5; box-shadow: 0 12px 30px -6px rgba(0, 0, 0, .45), 0 0 0 5px rgba(227, 179, 65, .55);
+}
+.login-badge img { width: 70px; height: 70px; }
+
+.login-head { text-align: center; margin-bottom: 24px; }
+.login-brand { font-family: var(--font-quran); font-weight: 700; font-size: 32px; line-height: 1.3; color: var(--green); margin: 0; }
+.login-tagline { font-weight: 700; font-size: 14px; color: var(--gold); margin-top: 2px; }
+.login-divider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 10px; color: var(--gold); }
+.login-divider::before, .login-divider::after { content: ''; width: 70px; height: 1px; background: linear-gradient(90deg, transparent, rgba(184, 134, 11, .55)); }
+.login-divider::after { transform: scaleX(-1); }
+.login-head h2 { font-size: 19px; font-weight: 800; color: #1F2A24; margin: 0; }
+
+/* الحقول */
+.login-card .form-group { margin-bottom: 18px; }
+.login-card .form-group label { font-size: 13.5px; color: #1F2A24; }
+.login-input {
+    position: relative; display: flex; align-items: center;
+    background: #fff; border: 1.5px solid #E3E0D4; border-radius: 14px;
+    transition: border-color .2s, box-shadow .2s;
+}
+.login-input:focus-within { border-color: #2D8B57; box-shadow: 0 0 0 4px rgba(45, 139, 87, .13); }
+.login-input:has(.input-error) { border-color: var(--danger, #e74c3c); box-shadow: 0 0 0 4px rgba(231, 76, 60, .10); }
+.login-input-icon { display: grid; place-items: center; margin: 0 14px; color: #8A968F; transition: color .2s; }
+.login-input:focus-within .login-input-icon { color: var(--green); }
+.login-input .form-control {
+    flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+    font-family: var(--font-body); font-size: 15px; font-weight: 500; color: #1F2A24;
+}
+.login-input .form-control:focus { box-shadow: none; border: 0; }
+.login-input .form-control::placeholder { color: #A4ADA7; font-weight: 400; }
+/* الرقم واسم المستخدم يُكتبان من اليسار، والتلميح بالعربية من اليمين */
+#loginPhone:not(:placeholder-shown), #loginPassword:not(:placeholder-shown) { direction: ltr; text-align: right; }
+.login-eye {
+    display: grid; place-items: center; width: 46px; height: 46px; margin-inline-end: 3px;
+    background: none; border: 0; border-radius: 10px; cursor: pointer; color: #8A968F;
+}
+.login-eye:hover { color: var(--green); background: rgba(26, 92, 58, .06); }
+.login-eye.on { color: var(--gold); }
+.login-card .error-msg { margin-top: 6px; }
+
+.login-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #6B7A71; margin: -4px 0 20px; }
+.login-row a { color: var(--gold); font-weight: 700; text-decoration: none; }
+.login-row a:hover { text-decoration: underline; }
+
+.btn.login-submit {
+    width: 100%; height: 54px; justify-content: center; gap: 8px; border: 0; border-radius: 14px;
+    font-family: var(--font-body); font-size: 16px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #2D8B57, #1A5C3A 55%, #0F3A24);
+    box-shadow: 0 10px 24px -8px rgba(26, 92, 58, .55), inset 0 1px 0 rgba(255, 255, 255, .15);
+    transition: transform .15s, box-shadow .2s;
+}
+.btn.login-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 28px -8px rgba(26, 92, 58, .6); }
+.login-error {
+    margin-top: 14px; padding: 10px 12px; border-radius: 12px; text-align: center; font-size: 13px; font-weight: 600;
+    color: #B42318; background: #FEF3F2; border: 1px solid #FECDCA;
+}
+.login-footer { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 20px; font-size: 12.5px; color: #6B7A71; }
+.login-footer [data-icon] { color: var(--gold); }
+
+/* لوح التعريف على الشاشات العريضة */
+@media (min-width: 1100px) {
+    .login-shell { max-width: 1080px; justify-content: space-between; }
+    .login-intro { display: block; flex: 1; max-width: 520px; color: #fff; }
+    .login-hadith { font-family: var(--font-quran); font-size: 38px; line-height: 1.9; text-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+    .login-hadith::before { content: ''; display: block; width: 56px; height: 3px; border-radius: 3px; background: #E3B341; margin-bottom: 22px; }
+    .login-hadith small { display: block; font-family: var(--font-body); font-size: 12.5px; opacity: .7; margin-top: 2px; }
+    .login-intro p { margin: 22px 0 28px; font-size: 16px; line-height: 1.9; opacity: .85; max-width: 450px; }
+    .login-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .login-chips > span {
+        display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+        font-size: 12.5px; font-weight: 600; color: #F3EBD0;
+        background: rgba(255, 255, 255, .08); border: 1px solid rgba(227, 179, 65, .25);
+    }
+    .login-chips [data-icon] { color: #E3B341; }
+}
+@media (max-width: 480px) {
+    .login-overlay { padding-top: 60px; }
+    .login-card { padding: 58px 20px 24px; border-radius: 24px; }
+    .login-brand { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .login-halo { animation: none; } }
+
+/* الوضع الليلي: البطاقة خضراء داكنة بدل الكريمي */
+body.dark-mode .login-card { background: rgba(17, 36, 26, .97); color: #E8EDE9; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7), 0 0 0 1px rgba(227, 179, 65, .3); }
+body.dark-mode .login-brand { color: #7BC79A; }
+body.dark-mode .login-head h2, body.dark-mode .login-card .form-group label { color: #E8EDE9; }
+body.dark-mode .login-input { background: #0D1E15; border-color: #2A4536; }
+body.dark-mode .login-input .form-control { color: #E8EDE9; }
+body.dark-mode .login-input .form-control::placeholder { color: #6F8378; }
+body.dark-mode .login-row, body.dark-mode .login-footer { color: #9AABA1; }
+body.dark-mode .login-error { color: #FDA29B; background: rgba(180, 35, 24, .15); border-color: rgba(253, 162, 155, .3); }
+/* تعبئة المتصفح التلقائية: بلا خلفية زرقاء داخل الإطار */
+.login-input .form-control:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset !important; -webkit-text-fill-color: #1F2A24; caret-color: #1F2A24; }
+body.dark-mode .login-input .form-control:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #0D1E15 inset !important; -webkit-text-fill-color: #E8EDE9; caret-color: #E8EDE9; }

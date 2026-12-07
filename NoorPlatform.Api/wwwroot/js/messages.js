@@ -2,6 +2,7 @@
  * منصة نور — الرسائل وطلبات الإذن
  * الأسرة (ولي الأمر أو الطالب): تراسل المحفّظ أو الإدارة، وتطلب إذناً ليوم محدد، وترد داخل أي محادثة.
  * المحفّظ/الإدارة: يبدأ رسالة لولي أمر، يرد داخل المحادثة، ويوافق على طلب الإذن أو يرفضه.
+ * محادثات الفريق: المحفّظ يراسل الإدارة، والإدارة تراسل أي محفّظ.
  */
 (function (global) {
     'use strict';
@@ -65,7 +66,9 @@
         if (subtitle) {
             subtitle.textContent = family
                 ? (isStudent() ? 'راسل محفّظك أو الإدارة، أو اطلب إذناً بالغياب' : 'راسل محفّظ ابنك أو الإدارة، أو اطلب إذناً بالغياب')
-                : 'رسائل أولياء الأمور والطلاب وطلبات الإذن';
+                : (app().state.user?.role === 'Admin'
+                    ? 'رسائل أولياء الأمور والطلاب والمحفّظين وطلبات الإذن'
+                    : 'رسائل أولياء الأمور والطلاب والإدارة وطلبات الإذن');
         }
 
         list.innerHTML = '<div class="msg-empty"><span class="spin-icon">' + ic('loader', 14) + '</span> جاري التحميل...</div>';
@@ -107,7 +110,7 @@
                        <div class="empty-state-title">لا توجد رسائل بعد</div>
                        <p class="empty-state-desc">${family
                     ? 'تحتاج إذناً لغياب أو لديك سؤال؟ اضغط «طلب إذن» أو «رسالة جديدة».'
-                    : 'ستظهر هنا رسائل أولياء الأمور والطلاب وطلبات الإذن.'}</p>
+                    : 'ستظهر هنا رسائل أولياء الأمور والطلاب وطلبات الإذن، ومحادثاتك مع ' + (app().state.user?.role === 'Admin' ? 'المحفّظين.' : 'الإدارة.')}</p>
                    </div>`;
             return;
         }
@@ -151,6 +154,8 @@
     function roleTag(role) {
         if (role === 'Student') return '<span class="msg-role-tag">طالب</span>';
         if (role === 'Parent') return '<span class="msg-role-tag">ولي أمر</span>';
+        if (role === 'Teacher') return '<span class="msg-role-tag msg-role-staff">محفّظ</span>';
+        if (role === 'Admin') return '<span class="msg-role-tag msg-role-staff">الإدارة</span>';
         return '';
     }
 
@@ -314,19 +319,26 @@
                     if (dateEl && opts) global.NoorDatePickers?.setRange(dateEl, opts.leaveMinDate, opts.leaveMaxDate);
                 } catch (e) { /* يبقى خيار الإدارة متاحًا على الأقل */ }
             } else {
-                sel.innerHTML = '<option value="">— اختر ولي الأمر —</option>';
-                try {
-                    const parents = await apiFetch('/messages/parent-recipients');
-                    if (!parents || !parents.length) {
-                        sel.innerHTML = '<option value="">لا يوجد أولياء أمور مرتبطون بطلابك</option>';
-                    }
-                    (parents || []).forEach(p => {
-                        const kids = (p.children || []).join('، ');
-                        sel.innerHTML += `<option value="Parent|${Number(p.userId)}">${esc(p.fullName)}${kids ? ' — ولي أمر: ' + esc(kids) : ''}</option>`;
-                    });
-                } catch (e) {
-                    sel.innerHTML = '<option value="">تعذر تحميل أولياء الأمور</option>';
+                const isAdmin = app().state.user?.role === 'Admin';
+                // الإدارة: المحفّظون ثم أولياء الأمور. المحفّظ: الإدارة ثم أولياء أمور طلابه.
+                let staffPart = isAdmin ? '' : '<optgroup label="الفريق"><option value="ToAdmin|">إدارة المركز</option></optgroup>';
+                let parentPart = '';
+                const [teachers, parents] = await Promise.all([
+                    isAdmin ? apiFetch('/messages/teacher-recipients').catch(() => null) : Promise.resolve([]),
+                    apiFetch('/messages/parent-recipients').catch(() => null)
+                ]);
+                if (isAdmin && teachers && teachers.length) {
+                    staffPart = '<optgroup label="المحفّظون">' + teachers.map(t =>
+                        `<option value="ToTeacher|${Number(t.userId)}">المحفّظ: ${esc(t.fullName)}</option>`).join('') + '</optgroup>';
                 }
+                if (parents && parents.length) {
+                    parentPart = '<optgroup label="أولياء الأمور">' + parents.map(p => {
+                        const kids = (p.children || []).join('، ');
+                        return `<option value="Parent|${Number(p.userId)}">${esc(p.fullName)}${kids ? ' — ولي أمر: ' + esc(kids) : ''}</option>`;
+                    }).join('') + '</optgroup>';
+                }
+                sel.innerHTML = '<option value="">— اختر المستلم —</option>' + staffPart + parentPart;
+                if (!staffPart && !parentPart) sel.innerHTML = '<option value="">لا يوجد مستلمون متاحون</option>';
             }
         }
         document.getElementById('msgContent').value = '';
@@ -361,6 +373,10 @@
             let res;
             if (recipientType === 'Parent') {
                 res = await apiFetch('/messages/to-parent', 'POST', { parentUserId: parseInt(recipientId, 10), content });
+            } else if (recipientType === 'ToAdmin') {
+                res = await apiFetch('/messages/to-admin', 'POST', { content });
+            } else if (recipientType === 'ToTeacher') {
+                res = await apiFetch('/messages/to-teacher', 'POST', { teacherUserId: parseInt(recipientId, 10), content });
             } else {
                 const studentId = parseInt(document.getElementById('msgStudentSelect')?.value, 10);
                 res = await apiFetch('/messages', 'POST', {

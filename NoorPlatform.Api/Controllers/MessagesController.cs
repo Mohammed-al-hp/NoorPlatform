@@ -286,14 +286,20 @@ public class MessagesController : ControllerBase
             teacherId = teacher.Id;
         }
 
-        // صندوق الإدارة مشترك بين المشرفين: ما بدأه أي مشرف يظهر للجميع
+        // صندوق الإدارة مشترك بين المشرفين: ما بدأه أي مشرف يظهر للجميع.
+        // محادثات الفريق: المحفّظ ↔ الإدارة (المحفّظ يرسل للإدارة Admin، والإدارة ترسل لمحفّظ Teacher).
         var roots = isAdmin
             ? _context.Messages.Where(m => m.ParentMessageId == null &&
                 (m.RecipientType == MessageRecipientType.Admin ||
-                 (m.RecipientType == MessageRecipientType.Parent && m.SenderUser.Role == UserRole.Admin)))
+                 ((m.RecipientType == MessageRecipientType.Parent || m.RecipientType == MessageRecipientType.Teacher) &&
+                  m.SenderUser.Role == UserRole.Admin)))
             : _context.Messages.Where(m => m.ParentMessageId == null &&
                 ((m.RecipientType == MessageRecipientType.Teacher && m.RecipientTeacherId == teacherId) ||
-                 (m.RecipientType == MessageRecipientType.Parent && m.SenderUserId == userId)));
+                 ((m.RecipientType == MessageRecipientType.Parent || m.RecipientType == MessageRecipientType.Admin) &&
+                  m.SenderUserId == userId)));
+
+        // الرسالة الأصلية «صادرة» إذا كان المستلم الطرف الآخر (ولي الأمر، أو المحفّظ للإدارة، أو الإدارة للمحفّظ)
+        var outType = isAdmin ? MessageRecipientType.Teacher : MessageRecipientType.Admin;
 
         var messages = await roots
             .OrderByDescending(m => _context.Messages.Where(r => r.ParentMessageId == m.Id).Max(r => (DateTime?)r.CreatedAt) ?? m.CreatedAt)
@@ -303,19 +309,25 @@ public class MessagesController : ControllerBase
                 m.Content,
                 m.CreatedAt,
                 // مقروءة = لا توجد في المحادثة رسالة موجهة لي لم تُقرأ
-                IsRead = !((m.RecipientType != MessageRecipientType.Parent && !m.IsRead) ||
+                IsRead = !((!m.IsRead &&
+                        (isAdmin ? m.RecipientType == MessageRecipientType.Admin
+                                 : m.RecipientType == MessageRecipientType.Teacher && m.RecipientTeacherId == teacherId)) ||
                     _context.Messages.Any(r => r.ParentMessageId == m.Id && !r.IsRead &&
                         (isAdmin ? r.RecipientType == MessageRecipientType.Admin
                                  : r.RecipientType == MessageRecipientType.Teacher && r.RecipientTeacherId == teacherId))),
                 SenderName = m.SenderUser.FullName,
                 SenderRole = m.SenderUser.Role.ToString(),
-                Direction = m.RecipientType == MessageRecipientType.Parent ? "out" : "in",
+                Direction = m.RecipientType == MessageRecipientType.Parent || m.RecipientType == outType ? "out" : "in",
                 CounterpartName = m.RecipientType == MessageRecipientType.Parent
                     ? (m.RecipientUser != null ? m.RecipientUser.FullName : "ولي الأمر")
-                    : m.SenderUser.FullName,
+                    : m.RecipientType == outType
+                        ? (isAdmin ? (m.RecipientTeacher != null ? m.RecipientTeacher.FullName : "المحفّظ") : "إدارة المركز")
+                        : m.SenderUser.FullName,
                 CounterpartRole = m.RecipientType == MessageRecipientType.Parent
                     ? (m.RecipientUser != null ? m.RecipientUser.Role.ToString() : "Parent")
-                    : m.SenderUser.Role.ToString(),
+                    : m.RecipientType == outType
+                        ? (isAdmin ? "Teacher" : "Admin")
+                        : m.SenderUser.Role.ToString(),
                 Kind = m.Kind.ToString(),
                 m.StudentId,
                 StudentName = m.Student != null ? m.Student.User.FullName : null,
@@ -330,7 +342,8 @@ public class MessagesController : ControllerBase
                         r.Content,
                         r.CreatedAt,
                         SenderName = r.SenderUser.FullName,
-                        FromParent = r.SenderUser.Role == UserRole.Parent || r.SenderUser.Role == UserRole.Student
+                        // «من الطرف الآخر» (الاسم قديم: كان الطرف الآخر دائماً الأسرة)؛ في محادثات الفريق هو المحفّظ أو الإدارة
+                        FromParent = isAdmin ? r.SenderUser.Role != UserRole.Admin : r.SenderUserId != userId
                     })
                     .ToList()
             })
@@ -444,6 +457,9 @@ public class MessagesController : ControllerBase
         if (!await IsStaffParticipantAsync(root))
             return Forbid();
 
+        if (await IsStaffThreadAsync(root))
+            return await ReplyInStaffThreadAsync(root, content);
+
         var familyUserId = root.RecipientType == MessageRecipientType.Parent ? root.RecipientUserId : root.SenderUserId;
         if (familyUserId == null)
             return BadRequest(new { message = "تعذر تحديد الطرف الآخر في هذه المحادثة" });
@@ -495,6 +511,79 @@ public class MessagesController : ControllerBase
         await _notifications.NotifyUsersAsync(new[] { request.ParentUserId }, NotificationKinds.Message,
             $"رسالة جديدة من {senderName}", message.Content, "messages");
         return Ok(new { message = "تم إرسال الرسالة إلى ولي الأمر", messageId = message.Id });
+    }
+
+    // ═══════════════════════════ محادثات الفريق: المحفّظ ↔ الإدارة ═══════════════════════════
+
+    // POST /api/messages/to-admin — المحفّظ يبدأ رسالة للإدارة (تصل لكل المشرفين في صندوقهم المشترك)
+    [HttpPost("to-admin")]
+    [Authorize(Roles = "Teacher")]
+    public async Task<IActionResult> SendToAdmin([FromBody] SendStaffMessageRequest request)
+    {
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (ValidateContent(content) is { } invalid)
+            return invalid;
+
+        var userId = CurrentUserId;
+        if (!await _context.Teachers.AnyAsync(t => t.Id == userId))
+            return NotFound(new { message = "لم يُعثر على بيانات المحفّظ" });
+
+        var message = new Message
+        {
+            SenderUserId = userId,
+            RecipientType = MessageRecipientType.Admin,
+            Content = content
+        };
+        _context.Messages.Add(message);
+        await _context.SaveChangesAsync();
+
+        var senderName = await UserNameAsync(userId) ?? "المحفّظ";
+        await _notifications.NotifyUsersAsync(await StaffRecipientsAsync(null), NotificationKinds.Message,
+            $"رسالة جديدة من المحفّظ {senderName}", content, "messages");
+        return Ok(new { message = "تم إرسال الرسالة إلى الإدارة", messageId = message.Id });
+    }
+
+    // POST /api/messages/to-teacher — الإدارة تبدأ رسالة لمحفّظ
+    [HttpPost("to-teacher")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> SendToTeacher([FromBody] SendStaffMessageRequest request)
+    {
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (ValidateContent(content) is { } invalid)
+            return invalid;
+
+        var teacher = request.TeacherUserId is int tid
+            ? await _context.Teachers.FirstOrDefaultAsync(t => t.Id == tid && t.IsActive)
+            : null;
+        if (teacher == null)
+            return BadRequest(new { message = "المحفّظ غير موجود أو غير نشط" });
+
+        var message = new Message
+        {
+            SenderUserId = CurrentUserId,
+            RecipientType = MessageRecipientType.Teacher,
+            RecipientTeacherId = teacher.Id,
+            Content = content
+        };
+        _context.Messages.Add(message);
+        await _context.SaveChangesAsync();
+
+        await _notifications.NotifyUsersAsync(new[] { teacher.Id }, NotificationKinds.Message,
+            "رسالة جديدة من الإدارة", content, "messages");
+        return Ok(new { message = "تم إرسال الرسالة إلى المحفّظ", messageId = message.Id });
+    }
+
+    // GET /api/messages/teacher-recipients — المحفّظون النشطون (لرسالة من الإدارة)
+    [HttpGet("teacher-recipients")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetTeacherRecipients()
+    {
+        var teachers = await _context.Teachers.AsNoTracking()
+            .Where(t => t.IsActive)
+            .OrderBy(t => t.FullName)
+            .Select(t => new { userId = t.Id, fullName = t.FullName })
+            .ToListAsync();
+        return Ok(teachers);
     }
 
     // GET /api/messages/parent-recipients — أولياء الأمور الذين يمكن مراسلتهم (كلهم للإدارة، أولياء طلابه للمحفّظ)
@@ -663,13 +752,57 @@ public class MessagesController : ControllerBase
         if (User.IsInRole("Admin"))
         {
             if (root.RecipientType == MessageRecipientType.Admin) return true;
-            return root.RecipientType == MessageRecipientType.Parent &&
+            return root.RecipientType is MessageRecipientType.Parent or MessageRecipientType.Teacher &&
                    await _context.Users.AnyAsync(u => u.Id == root.SenderUserId && u.Role == UserRole.Admin);
         }
         var teacher = await _context.Teachers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == userId);
         if (teacher == null) return false;
         return (root.RecipientType == MessageRecipientType.Teacher && root.RecipientTeacherId == teacher.Id) ||
-               (root.RecipientType == MessageRecipientType.Parent && root.SenderUserId == userId);
+               (root.RecipientType is MessageRecipientType.Parent or MessageRecipientType.Admin && root.SenderUserId == userId);
+    }
+
+    /// <summary>محادثة فريق (محفّظ ↔ إدارة): بدأها محفّظ أو مشرف وليست موجهة لأسرة.</summary>
+    private async Task<bool> IsStaffThreadAsync(Message root) =>
+        root.RecipientType != MessageRecipientType.Parent &&
+        await _context.Users.AnyAsync(u => u.Id == root.SenderUserId && (u.Role == UserRole.Admin || u.Role == UserRole.Teacher));
+
+    /// <summary>رد داخل محادثة الفريق: من المحفّظ يذهب للإدارة، ومن الإدارة يذهب لمحفّظ المحادثة.</summary>
+    private async Task<IActionResult> ReplyInStaffThreadAsync(Message root, string content)
+    {
+        var reply = new Message { SenderUserId = CurrentUserId, ParentMessageId = root.Id, Content = content };
+        List<int> notify;
+        string title;
+        if (User.IsInRole("Admin"))
+        {
+            var teacherId = root.RecipientType == MessageRecipientType.Teacher ? root.RecipientTeacherId : root.SenderUserId;
+            if (teacherId == null)
+                return BadRequest(new { message = "تعذر تحديد الطرف الآخر في هذه المحادثة" });
+            reply.RecipientType = MessageRecipientType.Teacher;
+            reply.RecipientTeacherId = teacherId;
+            notify = new List<int> { teacherId.Value };
+            title = "رد جديد من الإدارة";
+        }
+        else
+        {
+            reply.RecipientType = MessageRecipientType.Admin;
+            notify = await StaffRecipientsAsync(null);
+            title = $"رد جديد من المحفّظ {await UserNameAsync(CurrentUserId)}";
+        }
+
+        _context.Messages.Add(reply);
+        await MarkConversationReadAsync(root.Id);
+        await _context.SaveChangesAsync();
+        await _notifications.NotifyUsersAsync(notify, NotificationKinds.MessageReply, title, content, "messages");
+        return Ok(new { message = "تم إرسال الرد" });
+    }
+
+    private IActionResult? ValidateContent(string content)
+    {
+        if (content.Length == 0)
+            return BadRequest(new { message = "نص الرسالة مطلوب" });
+        if (content.Length > MaxContentLength)
+            return BadRequest(new { message = $"الرسالة طويلة جداً (الحد {MaxContentLength} حرف)" });
+        return null;
     }
 
     /// <summary>شرط «الرسالة موجهة للمستخدم الحالي» (للإدارة أو لملف المحفّظ).</summary>
@@ -733,6 +866,13 @@ public class ReplyMessageRequest
 public class SendToParentRequest
 {
     public int ParentUserId { get; set; }
+    public string? Content { get; set; }
+}
+
+public class SendStaffMessageRequest
+{
+    /// <summary>للإدارة فقط: المحفّظ المستلم.</summary>
+    public int? TeacherUserId { get; set; }
     public string? Content { get; set; }
 }
 

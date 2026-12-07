@@ -84,6 +84,7 @@ abstract class TeacherRemoteDataSource {
   });
   Future<List<ParentContactModel>> getParentRecipients();
   Future<String> sendToParent(int parentUserId, String content);
+  Future<String> sendToAdmin(String content);
 
   Future<String> createAnnouncement({
     required String title,
@@ -509,6 +510,11 @@ class TeacherRemoteDataSourceImpl implements TeacherRemoteDataSource {
   Future<String> sendToParent(int parentUserId, String content) => _send(
       'POST', ApiConfig.messagesToParent, 'تم إرسال الرسالة', 'فشل إرسال الرسالة',
       data: {'parentUserId': parentUserId, 'content': content});
+
+  @override
+  Future<String> sendToAdmin(String content) => _send(
+      'POST', ApiConfig.messagesToAdmin, 'تم إرسال الرسالة إلى الإدارة', 'فشل إرسال الرسالة',
+      data: {'content': content});
 
   // ── الإعلانات والمكتبة ──
   @override

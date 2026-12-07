@@ -28,14 +28,9 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
   Future<void> _compose() async {
     final recipients = await teacherRepo.getParentRecipients();
     if (!mounted) return;
-    final parents = recipients.fold((f) {
-      showSnack(context, f.message, error: true);
-      return <ParentContactModel>[];
-    }, (v) => v);
-    if (parents.isEmpty) {
-      showSnack(context, 'لا يوجد أولياء أمور مرتبطون بطلابك');
-      return;
-    }
+    // تعذّر تحميل أولياء الأمور لا يمنع مراسلة الإدارة
+    final parents = recipients.fold((_) => <ParentContactModel>[], (v) => v);
+    const adminValue = 0; // معرّفات المستخدمين تبدأ من 1
     int? selected;
     final ctrl = TextEditingController();
     final sent = await showModalBottomSheet<bool>(
@@ -52,18 +47,26 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('رسالة إلى ولي أمر', style: Theme.of(ctx).textTheme.titleLarge),
+              Text('رسالة جديدة', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 initialValue: selected,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'ولي الأمر'),
-                items: parents
-                    .map((p) => DropdownMenuItem(
-                          value: p.userId,
-                          child: Text(p.label, overflow: TextOverflow.ellipsis),
-                        ))
-                    .toList(),
+                decoration: const InputDecoration(labelText: 'إلى'),
+                items: [
+                  const DropdownMenuItem(
+                    value: adminValue,
+                    child: Row(children: [
+                      Icon(Icons.admin_panel_settings_outlined, size: 18),
+                      SizedBox(width: 8),
+                      Text('إدارة المركز'),
+                    ]),
+                  ),
+                  ...parents.map((p) => DropdownMenuItem(
+                        value: p.userId,
+                        child: Text('ولي الأمر: ${p.label}', overflow: TextOverflow.ellipsis),
+                      )),
+                ],
                 onChanged: (v) => setModal(() => selected = v),
               ),
               const SizedBox(height: 8),
@@ -77,10 +80,13 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
               ElevatedButton.icon(
                 onPressed: () async {
                   if (selected == null || ctrl.text.trim().isEmpty) {
-                    showSnack(ctx, 'اختر ولي الأمر واكتب نص الرسالة', error: true);
+                    showSnack(ctx, 'اختر المستلم واكتب نص الرسالة', error: true);
                     return;
                   }
-                  final res = await teacherRepo.sendToParent(selected!, ctrl.text.trim());
+                  final text = ctrl.text.trim();
+                  final res = selected == adminValue
+                      ? await teacherRepo.sendToAdmin(text)
+                      : await teacherRepo.sendToParent(selected!, text);
                   if (!ctx.mounted) return;
                   res.fold(
                     (f) => showSnack(ctx, f.message, error: true),
@@ -198,7 +204,11 @@ class _TeacherInboxScreenState extends State<TeacherInboxScreen> {
                 maxLines: 3,
                 maxLength: 2000,
                 decoration: InputDecoration(
-                    labelText: m.counterpartRole == 'Student' ? 'اكتب ردك للطالب' : 'اكتب ردك لولي الأمر'),
+                    labelText: switch (m.counterpartRole) {
+                      'Student' => 'اكتب ردك للطالب',
+                      'Admin' => 'اكتب ردك للإدارة',
+                      _ => 'اكتب ردك لولي الأمر',
+                    }),
               ),
               ElevatedButton.icon(
                 onPressed: () async {

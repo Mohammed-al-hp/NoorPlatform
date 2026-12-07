@@ -272,6 +272,89 @@ public class BusinessLogicP1Tests : IClassFixture<WebApplicationFactory<Program>
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    // ─── محادثات الفريق: المحفّظ يراسل الإدارة وترد عليه ───
+    [Fact]
+    public async Task Teacher_MessagesAdmin_AdminReplies_InSameThread()
+    {
+        var teacher = await TeacherAsync();
+        var start = await teacher.PostAsJsonAsync("/api/messages/to-admin", new { content = "أحتاج مصاحف إضافية للحلقة" });
+        start.StatusCode.Should().Be(HttpStatusCode.OK);
+        var rootId = (await start.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("messageId").GetInt32();
+
+        // عند المحفّظ: صادرة إلى الإدارة ومقروءة (لا شيء موجّه إليه بعد)
+        var mine = (await teacher.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId);
+        mine.GetProperty("direction").GetString().Should().Be("out");
+        mine.GetProperty("counterpartRole").GetString().Should().Be("Admin");
+        mine.GetProperty("isRead").GetBoolean().Should().BeTrue();
+
+        // عند الإدارة: واردة من المحفّظ وغير مقروءة
+        var admin = await AdminAsync();
+        var inAdmin = (await admin.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId);
+        inAdmin.GetProperty("direction").GetString().Should().Be("in");
+        inAdmin.GetProperty("counterpartRole").GetString().Should().Be("Teacher");
+        inAdmin.GetProperty("isRead").GetBoolean().Should().BeFalse();
+
+        (await admin.PostAsJsonAsync($"/api/messages/{rootId}/reply", new { content = "تم، ستصلك غداً" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // الرد يصل للمحفّظ غير مقروء، ومن الطرف الآخر
+        var after = (await teacher.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId);
+        after.GetProperty("isRead").GetBoolean().Should().BeFalse();
+        var reply = after.GetProperty("replies").EnumerateArray().Single();
+        reply.GetProperty("content").GetString().Should().Be("تم، ستصلك غداً");
+        reply.GetProperty("fromParent").GetBoolean().Should().BeTrue();
+
+        // المحفّظ يرد بدوره فيصل الرد للإدارة
+        (await teacher.PostAsJsonAsync($"/api/messages/{rootId}/reply", new { content = "جزاكم الله خيراً" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        var adminThread = (await admin.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId);
+        adminThread.GetProperty("replies").GetArrayLength().Should().Be(2);
+        adminThread.GetProperty("isRead").GetBoolean().Should().BeFalse();
+    }
+
+    // ─── محادثات الفريق: الإدارة تبدأ رسالة لمحفّظ، ولا يراها غيره ───
+    [Fact]
+    public async Task Admin_MessagesTeacher_OnlyThatTeacherSeesIt()
+    {
+        var admin = await AdminAsync();
+        var teacherUserId = await Db(db => db.Users.Where(u => u.UserName == "218912345679").Select(u => u.Id).FirstAsync());
+
+        var recipients = await admin.GetFromJsonAsync<JsonElement>("/api/messages/teacher-recipients");
+        recipients.EnumerateArray().Select(t => t.GetProperty("userId").GetInt32()).Should().Contain(teacherUserId);
+
+        var start = await admin.PostAsJsonAsync("/api/messages/to-teacher", new { teacherUserId, content = "اجتماع المحفّظين يوم الخميس" });
+        start.StatusCode.Should().Be(HttpStatusCode.OK);
+        var rootId = (await start.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("messageId").GetInt32();
+
+        var outAdmin = (await admin.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId);
+        outAdmin.GetProperty("direction").GetString().Should().Be("out");
+        outAdmin.GetProperty("isRead").GetBoolean().Should().BeTrue();
+
+        var teacher = await TeacherAsync();
+        var inTeacher = (await teacher.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId);
+        inTeacher.GetProperty("direction").GetString().Should().Be("in");
+        inTeacher.GetProperty("isRead").GetBoolean().Should().BeFalse();
+
+        (await teacher.PatchAsync($"/api/messages/{rootId}/read", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await teacher.GetFromJsonAsync<JsonElement>("/api/messages/inbox"))
+            .EnumerateArray().First(t => t.GetProperty("id").GetInt32() == rootId)
+            .GetProperty("isRead").GetBoolean().Should().BeTrue();
+
+        // الأدوار الأخرى لا تصل لهذه النقاط ولا لهذه المحادثة
+        var parent = await ParentAsync();
+        (await parent.PostAsJsonAsync("/api/messages/to-admin", new { content = "x" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await parent.PostAsJsonAsync($"/api/messages/{rootId}/parent-reply", new { content = "x" })).StatusCode.Should().NotBe(HttpStatusCode.OK);
+        (await teacher.PostAsJsonAsync("/api/messages/to-teacher", new { teacherUserId, content = "x" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await admin.PostAsJsonAsync("/api/messages/to-teacher", new { teacherUserId = 999999, content = "x" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PostAsJsonAsync("/api/messages/to-teacher", new { teacherUserId, content = "  " })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     // ─── المتن: الجزء نفسه لا يُحتسب مرتين (نافذة التسميع + صفحة التقييم التربوي) ───
     [Fact]
     public async Task Matn_SamePortionMemorizedTwice_IsRejected_AndPointsCountedOnce()

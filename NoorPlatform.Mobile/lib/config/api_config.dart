@@ -141,6 +141,7 @@ class ApiConfig {
   static String messageReply(int id) => '/api/messages/$id/reply';
   static const String messagesParentRecipients = '/api/messages/parent-recipients';
   static const String messagesToParent = '/api/messages/to-parent';
+  static const String messagesToAdmin = '/api/messages/to-admin';
   static const String libraryUpload = '/api/library/upload';
   static String libraryItem(int id) => '/api/library/$id';
 }

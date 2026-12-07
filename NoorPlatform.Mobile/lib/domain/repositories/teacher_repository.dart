@@ -81,6 +81,8 @@ abstract class TeacherRepository {
   });
   Future<Either<Failure, List<ParentContactModel>>> getParentRecipients();
   Future<Either<Failure, String>> sendToParent(int parentUserId, String content);
+  /// رسالة من المحفّظ إلى إدارة المركز (تصل لكل المشرفين).
+  Future<Either<Failure, String>> sendToAdmin(String content);
 
   Future<Either<Failure, String>> createAnnouncement({
     required String title,
