@@ -20,9 +20,8 @@ public enum LeaveRequestStatus
     Rejected
 }
 
-public class Message
+public class Message : CommunicationRecord
 {
-    public int Id { get; set; }
 
     public int SenderUserId { get; set; }
     public User SenderUser { get; set; } = null!;

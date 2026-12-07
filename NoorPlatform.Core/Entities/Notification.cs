@@ -7,8 +7,7 @@ namespace NoorPlatform.Core.Entities;
 /// والتقرير الشهري المُرسل لولي الأمر (<see cref="MonthlyParentReport"/>).
 /// العنوان والنص والطالب المعني وتاريخ الإنشاء أعمدة مشتركة.
 /// </summary>
-public abstract class Notification
+public abstract class Notification : CommunicationRecord
 {
-    public int Id { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

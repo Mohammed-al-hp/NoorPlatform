@@ -203,8 +203,18 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasForeignKey(m => m.StudentId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.NoAction);
-        modelBuilder.Entity<Message>().Property(m => m.Kind).HasConversion<string>().HasMaxLength(20).HasDefaultValue(MessageKind.General);
-        modelBuilder.Entity<Message>().Property(m => m.LeaveStatus).HasConversion<string>().HasMaxLength(20);
+        modelBuilder.Entity<Message>().Property(m => m.Kind).HasConversion<string>().HasMaxLength(30).HasColumnName("Kind");
+        modelBuilder.Entity<Message>().Property(m => m.LeaveStatus).HasConversion<string>().HasMaxLength(20).HasColumnName("Status");
+        // أعمدة مشتركة مع الإشعارات والإعلانات والتقارير في جدول التواصل الواحد
+        modelBuilder.Entity<Message>(e =>
+        {
+            e.Property(m => m.SenderUserId).HasColumnName("SenderUserId");
+            e.Property(m => m.RecipientUserId).HasColumnName("RecipientUserId");
+            e.Property(m => m.StudentId).HasColumnName("StudentId");
+            e.Property(m => m.Content).HasColumnName("Content");
+            e.Property(m => m.IsRead).HasColumnName("IsRead");
+            e.Property(m => m.CreatedAt).HasColumnName("CreatedAt");
+        });
 
 
         // ─────────────────────────────────────────────
@@ -225,11 +235,12 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasForeignKey(m => m.RecipientUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // المحفّظ ناشر الإعلان هو «المرسل» في جدول التواصل (فارغ = إعلان الإدارة)
         modelBuilder.Entity<Announcement>()
             .HasOne(a => a.Teacher)
             .WithMany()
             .HasForeignKey(a => a.TeacherId)
-            .OnDelete(DeleteBehavior.NoAction); // مسار حذف واحد من المستخدمين إلى الإشعارات (UserId)
+            .OnDelete(DeleteBehavior.Restrict); // مثل مرسل الرسالة: قيد واحد على العمود المشترك
 
 
         // الطلاب: بحث متكرر بالحلقة
@@ -483,43 +494,54 @@ public class NoorDbContext : IdentityUserContext<User, int>
 
         // ─── الإشعارات داخل التطبيق: القراءة دائماً بالمستخدم ثم الأحدث ───
         // ─── الإشعارات والإعلانات والتقارير الشهرية في جدول واحد (TPH) ───
-        modelBuilder.Entity<Notification>(e =>
+        // ─── جدول التواصل الواحد (Messages): رسائل، إشعارات، إعلانات، تقارير شهرية (TPH) ───
+        modelBuilder.Entity<CommunicationRecord>(e =>
         {
-            e.ToTable("Notifications");
-            e.HasDiscriminator<string>("NotificationType")
-                .HasValue<UserNotification>("User")
+            e.ToTable("Messages");
+            e.HasDiscriminator<string>("EntryType")
+                .HasValue<Message>("Message")
+                .HasValue<UserNotification>("Notification")
                 .HasValue<Announcement>("Announcement")
                 .HasValue<MonthlyParentReport>("MonthlyReport");
-            e.Property("NotificationType").HasMaxLength(20);
+            e.Property("EntryType").HasMaxLength(20);
         });
-        // العنوان والنص والطالب أعمدة مشتركة بين الأنواع
+        // وقت الإنشاء عمود مشترك مع الرسائل
+        modelBuilder.Entity<Notification>().Property(n => n.CreatedAt).HasColumnName("CreatedAt");
+
+        // العنوان والنص والمرسل أعمدة مشتركة
         modelBuilder.Entity<Announcement>(e =>
         {
             e.Property(a => a.Title).HasColumnName("Title");
-            e.Property(a => a.Content).HasColumnName("Body");
+            e.Property(a => a.Content).HasColumnName("Content");
+            e.Property(a => a.TeacherId).HasColumnName("SenderUserId");
         });
 
         modelBuilder.Entity<UserNotification>(e =>
         {
-            e.Property(n => n.Kind).HasMaxLength(30);
+            e.Property(n => n.Kind).HasMaxLength(30).HasColumnName("Kind");
             e.Property(n => n.Title).HasColumnName("Title");
-            e.Property(n => n.Body).HasColumnName("Body");
+            e.Property(n => n.Body).HasColumnName("Content");
             e.Property(n => n.StudentId).HasColumnName("StudentId");
+            e.Property(n => n.UserId).HasColumnName("RecipientUserId");
+            e.Property(n => n.IsRead).HasColumnName("IsRead");
             e.Property(n => n.Link).HasMaxLength(100);
-            e.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAt }).HasDatabaseName("IX_UserNotification_User_Read_Created");
-            e.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAt }).HasDatabaseName("IX_Messages_Recipient_Read_Created");
+            // المستخدمون لا يُحذفون نهائياً (أرشفة)، والعمود مشترك مع مستلم الرسالة (Restrict)
+            e.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // ─── سجل التقارير الشهرية لأولياء الأمور: تقرير واحد تلقائي لكل طالب وشهر ───
         modelBuilder.Entity<MonthlyParentReport>(e =>
         {
             e.Property(r => r.Phone).HasMaxLength(30);
-            e.Property(r => r.Status).HasMaxLength(20);
+            e.Property(r => r.Status).HasMaxLength(20).HasColumnName("Status");
             e.Property(r => r.Trigger).HasMaxLength(10);
-            e.Property(r => r.Content).HasColumnName("Body");
+            e.Property(r => r.Content).HasColumnName("Content");
             e.Property(r => r.StudentId).HasColumnName("StudentId");
+            e.Property(r => r.SentByUserId).HasColumnName("SenderUserId");
             e.HasIndex(r => new { r.StudentId, r.Year, r.Month }).HasDatabaseName("IX_MonthlyParentReport_Student_Month");
-            e.HasOne(r => r.Student).WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.Cascade);
+            // الطلاب لا يُحذفون نهائياً (أرشفة)، والعمود مشترك مع طالب طلب الإذن (NoAction)
+            e.HasOne(r => r.Student).WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.NoAction);
         });
 
         // ─── المزامنة دون اتصال: معرّف العملية فريد عند وجوده ───
