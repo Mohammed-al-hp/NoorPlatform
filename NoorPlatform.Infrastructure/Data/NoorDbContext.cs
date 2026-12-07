@@ -59,12 +59,41 @@ public class NoorDbContext : IdentityUserContext<User, int>
         modelBuilder.Ignore<IdentityUserLogin<int>>();
         modelBuilder.Ignore<IdentityUserToken<int>>();
 
-        // 🟢 Global Query Filter for Soft Delete
-        modelBuilder.Entity<Student>()
-            .HasIndex(s => s.IsDeleted)
-            .HasDatabaseName("IX_Student_IsDeleted");
+        // ─── الطلاب وقائمة الانتظار في جدول واحد (TPH) ───
+        modelBuilder.Entity<StudentRecord>(e =>
+        {
+            e.ToTable("Students");
+            e.HasDiscriminator<string>("StudentType")
+                .HasValue<Student>("Student")
+                .HasValue<WaitingListEntry>("WaitingList");
+            e.Property("StudentType").HasMaxLength(12);
+            // 🟢 فلتر الأرشفة العام (الحذف الناعم) — على أساس التسلسل كما يتطلب TPH
+            e.HasQueryFilter(s => !s.IsDeleted);
+            e.HasIndex(s => s.IsDeleted).HasDatabaseName("IX_Student_IsDeleted");
+        });
 
-        modelBuilder.Entity<Student>().HasQueryFilter(s => !s.IsDeleted);
+        // الأعمدة المشتركة بين الطالب والمتقدّم في قائمة الانتظار
+        modelBuilder.Entity<Student>(e =>
+        {
+            e.Property(s => s.StudentPhone).HasMaxLength(450).HasColumnName("StudentPhone");
+            e.Property(s => s.GuardianName).HasColumnName("GuardianName");
+            e.Property(s => s.ParentPhone).HasColumnName("ParentPhone");
+            e.Property(s => s.Level).HasColumnName("Level");
+            e.Property(s => s.CircleId).HasColumnName("CircleId");
+            e.Property(s => s.RegistrationDate).HasColumnName("RegistrationDate");
+            e.Property(s => s.CreatedAt).HasColumnName("CreatedAt");
+        });
+        modelBuilder.Entity<WaitingListEntry>(e =>
+        {
+            e.Property(w => w.Phone).HasMaxLength(450).HasColumnName("StudentPhone");
+            e.Property(w => w.ParentName).HasColumnName("GuardianName");
+            e.Property(w => w.ParentPhone).HasColumnName("ParentPhone");
+            e.Property(w => w.RequestedLevel).HasColumnName("Level");
+            e.Property(w => w.PreferredCircleId).HasColumnName("CircleId");
+            e.Property(w => w.RegistrationDate).HasColumnName("RegistrationDate");
+            e.Property(w => w.CreatedAt).HasColumnName("CreatedAt");
+            e.Property(w => w.Notes).HasColumnName("Notes");
+        });
         // ⚡ Performance Indexes
         modelBuilder.Entity<Student>()
             .HasIndex(s => s.ParentId)

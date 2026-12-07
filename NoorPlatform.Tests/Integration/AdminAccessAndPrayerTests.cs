@@ -196,6 +196,20 @@ public class AdminAccessAndPrayerTests : IClassFixture<WebApplicationFactory<Pro
         entry.GetProperty("preferredCircleId").GetInt32().Should().Be(circle.Id);
         entry.GetProperty("preferredCircleName").GetString().Should().Be(circle.Name);
 
+        // المتقدّم صف في جدول الطلاب لكنه لا يظهر بين الطلاب المسجّلين، ولا يُعدّ في الحلقة
+        var entryId = entry.GetProperty("id").GetInt32();
+        var studentsBefore = await WithDbAsync(db => db.Students.CountAsync());
+        (await super.GetFromJsonAsync<JsonElement>("/api/students")).ToString().Should().NotContain("طالب منتظر");
+        (await WithDbAsync(db => db.Students.AnyAsync(s => s.Id == entryId))).Should().BeFalse();
+        (await WithDbAsync(db => db.WaitingListEntries.AnyAsync(w => w.Id == entryId))).Should().BeTrue();
+
+        // تحويله إلى طالب يضيف طالباً جديداً ويغيّر حالة الطلب
+        var convert = await super.PostAsJsonAsync($"/api/waiting-list/{entryId}/convert-to-student", new { circleId = circle.Id });
+        convert.StatusCode.Should().Be(HttpStatusCode.OK, await convert.Content.ReadAsStringAsync());
+        (await WithDbAsync(db => db.Students.CountAsync())).Should().Be(studentsBefore + 1);
+        (await WithDbAsync(db => db.WaitingListEntries.Where(w => w.Id == entryId).Select(w => w.Status).FirstAsync()))
+            .Should().Be(WaitingListStatus.Accepted);
+
         var bad = await super.PostAsJsonAsync("/api/waiting-list", new
         {
             fullName = "طالب آخر", parentName = "ولي", parentPhone = "0925550002", preferredCircleId = 999999

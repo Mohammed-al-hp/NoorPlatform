@@ -1,8 +1,8 @@
 namespace NoorPlatform.Core.Entities;
 
-public class WaitingListEntry
+/// <remarks>صف من نوع WaitingList في جدول الطلاب (انظر <see cref="StudentRecord"/>).</remarks>
+public class WaitingListEntry : StudentRecord
 {
-    public int Id { get; set; }
     public string FullName { get; set; } = string.Empty;
     /// <summary>هاتف الطالب — اختياري (كثير من الطلاب الصغار لا يملكون هاتفاً).</summary>
     public string? Phone { get; set; }

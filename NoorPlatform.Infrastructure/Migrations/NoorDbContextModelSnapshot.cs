@@ -255,7 +255,7 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("Settings");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
+            modelBuilder.Entity("NoorPlatform.Core.Entities.StudentRecord", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -263,68 +263,24 @@ namespace NoorPlatform.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Badges")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("CircleId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("DateOfBirth")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("GuardianName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("GuardianRelationship")
-                        .HasColumnType("int");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Level")
+                    b.Property<string>("StudentType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("ParentId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ParentPhone")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Points")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("RegistrationDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Residence")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("StudentPhone")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CircleId")
-                        .HasDatabaseName("IX_Student_CircleId");
 
                     b.HasIndex("IsDeleted")
                         .HasDatabaseName("IX_Student_IsDeleted");
 
-                    b.HasIndex("ParentId")
-                        .HasDatabaseName("IX_Student_ParentId");
+                    b.ToTable("Students", (string)null);
 
-                    b.HasIndex("UserId");
+                    b.HasDiscriminator<string>("StudentType").HasValue("StudentRecord");
 
-                    b.ToTable("Students");
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.User", b =>
@@ -436,72 +392,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasDatabaseName("IX_User_UserName");
 
                     b.ToTable("AspNetUsers", (string)null);
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.WaitingListEntry", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("Age")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Notes")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ParentName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ParentPhone")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Phone")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int?>("PreferredCircleId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("PreferredTime")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("RegistrationDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RequestedLevel")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Phone")
-                        .HasDatabaseName("IX_WaitingList_Phone");
-
-                    b.HasIndex("PreferredCircleId");
-
-                    b.HasIndex("RegistrationDate")
-                        .HasDatabaseName("IX_WaitingList_RegistrationDate");
-
-                    b.ToTable("WaitingListEntries");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
@@ -1272,6 +1162,157 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.HasDiscriminator().HasValue("OralExam");
                 });
 
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentRecord");
+
+                    b.Property<string>("Badges")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("CircleId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("int")
+                        .HasColumnName("CircleId");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreatedAt");
+
+                    b.Property<DateTime?>("DateOfBirth")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GuardianName")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("GuardianName");
+
+                    b.Property<int?>("GuardianRelationship")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Level");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ParentPhone")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ParentPhone");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RegistrationDate")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RegistrationDate");
+
+                    b.Property<string>("Residence")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StudentPhone")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("StudentPhone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasIndex("CircleId")
+                        .HasDatabaseName("IX_Student_CircleId");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("IX_Student_ParentId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasDiscriminator().HasValue("Student");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.WaitingListEntry", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.StudentRecord");
+
+                    b.Property<int?>("Age")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreatedAt");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Notes");
+
+                    b.Property<string>("ParentName")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("GuardianName");
+
+                    b.Property<string>("ParentPhone")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ParentPhone");
+
+                    b.Property<string>("Phone")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("StudentPhone");
+
+                    b.Property<int?>("PreferredCircleId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("int")
+                        .HasColumnName("CircleId");
+
+                    b.Property<string>("PreferredTime")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("RegistrationDate")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RegistrationDate");
+
+                    b.Property<string>("RequestedLevel")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Level");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasIndex("Phone")
+                        .HasDatabaseName("IX_WaitingList_Phone");
+
+                    b.HasIndex("PreferredCircleId");
+
+                    b.HasIndex("RegistrationDate")
+                        .HasDatabaseName("IX_WaitingList_RegistrationDate");
+
+                    b.HasDiscriminator().HasValue("WaitingList");
+                });
+
             modelBuilder.Entity("NoorPlatform.Core.Entities.Announcement", b =>
                 {
                     b.HasBaseType("NoorPlatform.Core.Entities.Notification");
@@ -1442,41 +1483,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Circle");
 
                     b.Navigation("UploadedByUser");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
-                        .WithMany("Students")
-                        .HasForeignKey("CircleId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("NoorPlatform.Core.Entities.User", "Parent")
-                        .WithMany("Children")
-                        .HasForeignKey("ParentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("NoorPlatform.Core.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Circle");
-
-                    b.Navigation("Parent");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.WaitingListEntry", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Circle", "PreferredCircle")
-                        .WithMany()
-                        .HasForeignKey("PreferredCircleId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("PreferredCircle");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
@@ -1817,6 +1823,41 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
+                        .WithMany("Students")
+                        .HasForeignKey("CircleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("NoorPlatform.Core.Entities.User", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NoorPlatform.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Circle");
+
+                    b.Navigation("Parent");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.WaitingListEntry", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Circle", "PreferredCircle")
+                        .WithMany()
+                        .HasForeignKey("PreferredCircleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("PreferredCircle");
+                });
+
             modelBuilder.Entity("NoorPlatform.Core.Entities.Announcement", b =>
                 {
                     b.HasOne("NoorPlatform.Core.Entities.User", "Teacher")
@@ -1849,6 +1890,25 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("NoorPlatform.Core.Entities.User", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Circles");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
+                {
+                    b.Navigation("Enrollments");
+
+                    b.Navigation("Students");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.EvaluationPeriod", b =>
+                {
+                    b.Navigation("StudentEvaluations");
+                });
+
             modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
                 {
                     b.Navigation("Attendances");
@@ -1868,25 +1928,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("ParentHomeFeedbacks");
 
                     b.Navigation("PrayerLogs");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.User", b =>
-                {
-                    b.Navigation("Children");
-
-                    b.Navigation("Circles");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
-                {
-                    b.Navigation("Enrollments");
-
-                    b.Navigation("Students");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.EvaluationPeriod", b =>
-                {
-                    b.Navigation("StudentEvaluations");
                 });
 #pragma warning restore 612, 618
         }

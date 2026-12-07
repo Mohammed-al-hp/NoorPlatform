@@ -1,8 +1,7 @@
 namespace NoorPlatform.Core.Entities;
 
-public class Student
+public class Student : StudentRecord
 {
-    public int Id { get; set; }
     public int UserId { get; set; }
     public User User { get; set; } = null!;
     
@@ -21,7 +20,6 @@ public class Student
     public string? StudentPhone { get; set; }
     public string? Residence { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public bool IsDeleted { get; set; } = false;
 
     public int Points { get; set; }
     public string? Badges { get; set; }
