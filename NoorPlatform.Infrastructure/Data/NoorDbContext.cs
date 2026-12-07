@@ -40,6 +40,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
     public DbSet<OralExamSession> OralExamSessions => Set<OralExamSession>();
     public DbSet<MatnRecord> MatnRecords => Set<MatnRecord>();
     public DbSet<StudentMonthlyTarget> StudentMonthlyTargets => Set<StudentMonthlyTarget>();
+    /// <summary>فترات التقييم: صفوف من نوع PeriodDefinition في جدول التقييمات.</summary>
     public DbSet<EvaluationPeriod> EvaluationPeriods => Set<EvaluationPeriod>();
     public DbSet<StudentPeriodEvaluation> StudentPeriodEvaluations => Set<StudentPeriodEvaluation>();
     public DbSet<DressRecord> DressRecords => Set<DressRecord>();
@@ -372,7 +373,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
 
 
         // ─── تقييمات الطالب الستة في جدول واحد (TPH) ───
-        modelBuilder.Entity<StudentEvaluation>(e =>
+        modelBuilder.Entity<EvaluationRecord>(e =>
         {
             e.ToTable("StudentEvaluations");
             e.HasDiscriminator<string>("EvaluationKind")
@@ -381,6 +382,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
                 .HasValue<ParentHomeFeedback>("ParentHome")
                 .HasValue<StudentMonthlyTarget>("MonthlyTarget")
                 .HasValue<StudentPeriodEvaluation>("Period")
+                .HasValue<EvaluationPeriod>("PeriodDefinition")
                 .HasValue<CircleStarAward>("CircleStar");
             e.Property("EvaluationKind").HasMaxLength(20);
         });
@@ -433,11 +435,16 @@ public class NoorDbContext : IdentityUserContext<User, int>
         });
 
         // ─── فترات التقييم ───
-        modelBuilder.Entity<EvaluationPeriod>()
-            .HasOne(p => p.Circle)
-            .WithMany()
-            .HasForeignKey(p => p.CircleId)
-            .OnDelete(DeleteBehavior.SetNull);
+        // الفترة نفسها صف في جدول التقييمات (PeriodDefinition): الاسم وتاريخ النهاية عمودان خاصان بها
+        modelBuilder.Entity<EvaluationPeriod>(e =>
+        {
+            e.Property(p => p.StartDate).HasColumnName("Date");
+            e.Property(p => p.Notes).HasColumnName("Notes");
+            e.Property(p => p.CreatedAt).HasColumnName("RecordedAt");
+            e.Property(p => p.CircleId).HasColumnName("CircleId");
+            e.Property(p => p.Name).HasMaxLength(200);
+            e.HasOne(p => p.Circle).WithMany().HasForeignKey(p => p.CircleId).OnDelete(DeleteBehavior.NoAction);
+        });
 
         modelBuilder.Entity<StudentPeriodEvaluation>(e =>
         {
@@ -456,6 +463,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
         modelBuilder.Entity<CircleStarAward>(e =>
         {
             e.Property(a => a.MonthStart).HasColumnName("Date");
+            e.Property(a => a.CircleId).HasColumnName("CircleId");
             e.Property(a => a.Reward).HasMaxLength(200);
             e.Property(a => a.AwardedByUserId).HasColumnName("RecordedByUserId");
             e.Property(a => a.AwardedAt).HasColumnName("RecordedAt");

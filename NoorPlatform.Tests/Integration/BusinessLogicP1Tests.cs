@@ -298,6 +298,32 @@ public class BusinessLogicP1Tests : IClassFixture<WebApplicationFactory<Program>
         (await PointsAsync(studentId)).Should().Be(afterFirst, "الجلسة الراسبة لا تمنح نقاطاً");
     }
 
+    // ─── فترة التقييم صف في جدول التقييمات، وتقييم الطالب فيها يشير إليها ───
+    [Fact]
+    public async Task EvaluationPeriod_InEvaluationsTable_StudentEvaluationLinksToIt()
+    {
+        var studentId = await SeedStudentIdAsync();
+        var admin = await AdminAsync();
+        var create = await admin.PostAsJsonAsync("/api/pedagogical/periods",
+            new { name = "الفصل التجريبي", startDate = "2026-09-01", endDate = "2026-12-31", notes = "اختبار" });
+        create.StatusCode.Should().Be(HttpStatusCode.OK, await create.Content.ReadAsStringAsync());
+        var periodId = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var periods = await admin.GetFromJsonAsync<JsonElement>("/api/pedagogical/periods");
+        periods.ToString().Should().Contain("الفصل التجريبي");
+
+        (await admin.PostAsJsonAsync($"/api/pedagogical/periods/{periodId}/evaluations", new
+        {
+            studentId, attendanceScore = 90, hifzScore = 85, revisionScore = 80, progressScore = 70, matnScore = 60, dressScore = 100
+        })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var evals = await admin.GetFromJsonAsync<JsonElement>($"/api/pedagogical/periods/{periodId}/evaluations");
+        evals.ToString().Should().Contain($"{studentId}");
+        (await Db(db => db.StudentPeriodEvaluations.CountAsync(e => e.PeriodId == periodId && e.StudentId == studentId))).Should().Be(1);
+        // صف الفترة لا يظهر ضمن تقييمات أي طالب
+        (await Db(db => db.EvaluationPeriods.CountAsync(p => p.Id == periodId))).Should().Be(1);
+    }
+
     // ─── جدول التسميع الواحد: الحفظ والمتن والاختبار الشفوي صفوف في HifzRecords ولا يختلط بعضها ببعض ───
     [Fact]
     public async Task RecitationTable_OralExamQuestionsRoundTrip_AndKindsStaySeparate()

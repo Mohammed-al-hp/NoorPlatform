@@ -1,9 +1,12 @@
 namespace NoorPlatform.Core.Entities;
 
-/// <summary>فترة تقييم عامة (مثلاً 3–4 أشهر مثل فترات المدرسة).</summary>
-public class EvaluationPeriod
+/// <summary>
+/// فترة تقييم عامة (مثلاً 3–4 أشهر مثل فترات المدرسة) مشتركة بين طلاب كثيرين.
+/// صف في جدول التقييمات (EvaluationKind = PeriodDefinition) لا يخص طالباً بعينه؛
+/// وتقييمات الطلاب فيها صفوف من نوع <see cref="StudentPeriodEvaluation"/> تشير إليه.
+/// </summary>
+public class EvaluationPeriod : EvaluationRecord
 {
-    public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
@@ -14,6 +17,7 @@ public class EvaluationPeriod
 
     public List<StudentPeriodEvaluation> StudentEvaluations { get; set; } = new();
 }
+
 
 /// <summary>تقييم طالب لفترة محددة — يجمع الحضور والحفظ والتقدم والمتون واللباس.</summary>
 public class StudentPeriodEvaluation : StudentEvaluation

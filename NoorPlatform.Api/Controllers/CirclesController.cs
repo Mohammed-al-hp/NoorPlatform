@@ -269,6 +269,9 @@ public class CirclesController : ControllerBase
         _context.CircleEnrollments.RemoveRange(circle.Enrollments);
         // مكافآت نجم الشهر تُحذف مع حلقتها (كانت Cascade قبل دمجها في جدول التقييمات)
         _context.CircleStarAwards.RemoveRange(await _context.CircleStarAwards.Where(a => a.CircleId == id).ToListAsync());
+        // فترة التقييم الخاصة بالحلقة تبقى وتصبح عامة للمركز (كانت SetNull قبل دمجها في جدول التقييمات)
+        foreach (var p in await _context.EvaluationPeriods.Where(p => p.CircleId == id).ToListAsync())
+            p.CircleId = null;
         _context.Circles.Remove(circle);
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم حذف الحلقة" });
