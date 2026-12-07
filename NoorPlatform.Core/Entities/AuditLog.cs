@@ -1,6 +1,4 @@
 using System;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace NoorPlatform.Core.Entities
 {
@@ -13,30 +11,25 @@ namespace NoorPlatform.Core.Entities
         Activity
     }
 
-    public class AuditLog
+    /// <summary>
+    /// سجل التدقيق: كل إضافة أو تعديل أو حذف (يُملأ تلقائياً عبر AuditInterceptor)، ونشاطات لوحة التحكم.
+    /// صف في جدول التواصل والسجلات (EntryType = Audit)؛ الإجراء في عمود Kind والوقت في CreatedAt.
+    /// </summary>
+    public class AuditLog : CommunicationRecord
     {
-        [Key]
-        public Guid Id { get; set; } = Guid.NewGuid();
-
-        [MaxLength(450)]
+        /// <summary>من قام بالعملية: رقم المستخدم، أو «System» للعمليات الآلية.</summary>
         public string UserId { get; set; } = string.Empty;
 
-        [Required]
-        [MaxLength(50)]
-        [Column(TypeName = "nvarchar(50)")]
         public AuditAction Action { get; set; }
 
-        [Required]
-        [MaxLength(100)]
+        /// <summary>الجدول المعدَّل، أو نوع النشاط (حضور، تسميع، شهادة...).</summary>
         public string EntityName { get; set; } = string.Empty;
 
-        [MaxLength(100)]
         public string EntityId { get; set; } = string.Empty;
 
-        public string? OldValues { get; set; } // Stored as JSON string
-        public string? NewValues { get; set; } // Stored as JSON string
+        public string? OldValues { get; set; } // JSON
+        public string? NewValues { get; set; } // JSON
 
-        [Required]
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     }
 }

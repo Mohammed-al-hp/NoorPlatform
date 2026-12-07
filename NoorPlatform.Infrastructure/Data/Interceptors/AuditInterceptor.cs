@@ -168,7 +168,6 @@ namespace NoorPlatform.Infrastructure.Data.Interceptors
         {
             return new AuditLog
             {
-                Id = Guid.NewGuid(),
                 UserId = UserId,
                 Action = Action,
                 EntityName = EntityName,

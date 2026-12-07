@@ -98,9 +98,15 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasConversion<string>()
             .HasMaxLength(30);
 
-        modelBuilder.Entity<AuditLog>()
-            .Property(a => a.Action)
-            .HasConversion<string>();
+        // سجل التدقيق صف في جدول التواصل والسجلات: الإجراء في Kind والوقت في CreatedAt
+        modelBuilder.Entity<AuditLog>(e =>
+        {
+            e.Property(a => a.Action).HasConversion<string>().HasMaxLength(30).HasColumnName("Kind");
+            e.Property(a => a.Timestamp).HasColumnName("CreatedAt");
+            e.Property(a => a.UserId).HasMaxLength(450).HasColumnName("ActorId");
+            e.Property(a => a.EntityName).HasMaxLength(100);
+            e.Property(a => a.EntityId).HasMaxLength(100);
+        });
 
         modelBuilder.Entity<Payment>()
             .HasOne(p => p.Student)
@@ -282,7 +288,7 @@ public class NoorDbContext : IdentityUserContext<User, int>
 
         modelBuilder.Entity<AuditLog>()
             .HasIndex(a => new { a.Action, a.Timestamp })
-            .HasDatabaseName("IX_AuditLog_Action_Timestamp");
+            .HasDatabaseName("IX_Messages_Audit_Kind_Created");
 
         // ─── حلقات إضافية + تسجيل الطلاب ───
         modelBuilder.Entity<Circle>()
@@ -502,7 +508,8 @@ public class NoorDbContext : IdentityUserContext<User, int>
                 .HasValue<Message>("Message")
                 .HasValue<UserNotification>("Notification")
                 .HasValue<Announcement>("Announcement")
-                .HasValue<MonthlyParentReport>("MonthlyReport");
+                .HasValue<MonthlyParentReport>("MonthlyReport")
+                .HasValue<AuditLog>("Audit");
             e.Property("EntryType").HasMaxLength(20);
         });
         // وقت الإنشاء عمود مشترك مع الرسائل

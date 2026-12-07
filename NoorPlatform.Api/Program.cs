@@ -247,7 +247,10 @@ using (var scope = app.Services.CreateScope())
     var userManager = services.GetRequiredService<UserManager<User>>();
     if (!app.Environment.IsEnvironment("Testing"))
     {
+        // ترحيلات نقل البيانات (مثل نسخ سجل التدقيق) قد تتجاوز المهلة الافتراضية 30 ثانية على قاعدة كبيرة
+        context.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
         await context.Database.MigrateAsync();
+        context.Database.SetCommandTimeout((int?)null);
     }
     await DbInitializer.SeedAsync(context, userManager, app.Environment.IsProduction());
     // المستوى يُحسب من الأجزاء المحفوظة: تصحيح مستويات الطلاب المُدخلة يدوياً سابقاً (لا يغيّر إلا المختلف)
