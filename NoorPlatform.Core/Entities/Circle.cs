@@ -1,8 +1,7 @@
 namespace NoorPlatform.Core.Entities;
 
-public class Circle
+public class Circle : CircleRecord
 {
-    public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public int? TeacherId { get; set; }
     public User? Teacher { get; set; } // حساب المحفّظ

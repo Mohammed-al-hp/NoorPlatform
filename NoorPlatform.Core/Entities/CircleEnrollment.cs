@@ -1,11 +1,10 @@
 namespace NoorPlatform.Core.Entities;
 
 /// <summary>
-/// تسجيل طالب في حلقة إضافية (غير حلقته الرسمية).
+/// تسجيل طالب في حلقة إضافية (غير حلقته الرسمية). صف من نوع Enrollment في جدول الحلقات نفسه.
 /// </summary>
-public class CircleEnrollment
+public class CircleEnrollment : CircleRecord
 {
-    public int Id { get; set; }
     public int CircleId { get; set; }
     public Circle Circle { get; set; } = null!;
     public int StudentId { get; set; }

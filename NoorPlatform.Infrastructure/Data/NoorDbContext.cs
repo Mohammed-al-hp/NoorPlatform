@@ -297,21 +297,34 @@ public class NoorDbContext : IdentityUserContext<User, int>
             .HasForeignKey(c => c.ParentCircleId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // ─── الحلقات وتسجيلات الحلقات الإضافية في جدول واحد (TPH) ───
+        modelBuilder.Entity<CircleRecord>(e =>
+        {
+            e.ToTable("Circles");
+            e.HasDiscriminator<string>("RowType")
+                .HasValue<Circle>("Circle")
+                .HasValue<CircleEnrollment>("Enrollment");
+            e.Property("RowType").HasMaxLength(12);
+        });
+
+        // التسجيل يشير إلى صف الحلقة في الجدول نفسه. الحذف يتم في الكود (حذف الحلقة يحذف تسجيلاتها)
+        // لأن SQL Server يمنع الحذف المتتابع داخل الجدول نفسه، والطلاب لا يُحذفون نهائياً (أرشفة)
         modelBuilder.Entity<CircleEnrollment>()
             .HasOne(e => e.Circle)
             .WithMany(c => c.Enrollments)
             .HasForeignKey(e => e.CircleId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.NoAction);
 
         modelBuilder.Entity<CircleEnrollment>()
             .HasOne(e => e.Student)
             .WithMany(s => s.ExtraEnrollments)
             .HasForeignKey(e => e.StudentId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.NoAction);
 
         modelBuilder.Entity<CircleEnrollment>()
             .HasIndex(e => new { e.CircleId, e.StudentId })
             .IsUnique()
+            .HasFilter("[RowType] = N'Enrollment'")
             .HasDatabaseName("IX_CircleEnrollment_Circle_Student");
 
         modelBuilder.Entity<Attendance>()

@@ -62,7 +62,7 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.ToTable("Attendances");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleRecord", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -70,70 +70,18 @@ namespace NoorPlatform.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Icon")
+                    b.Property<string>("RowType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsExtra")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Location")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("ParentCircleId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("SessionDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("TeacherId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Time")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ParentCircleId");
+                    b.ToTable("Circles", (string)null);
 
-                    b.HasIndex("TeacherId")
-                        .HasDatabaseName("IX_Circle_TeacherId");
+                    b.HasDiscriminator<string>("RowType").HasValue("CircleRecord");
 
-                    b.ToTable("Circles");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleEnrollment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CircleId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("EnrolledAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StudentId");
-
-                    b.HasIndex("CircleId", "StudentId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_CircleEnrollment_Circle_Student");
-
-                    b.ToTable("CircleEnrollments");
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.CommunicationRecord", b =>
@@ -554,6 +502,69 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .HasDatabaseName("IX_WaitingList_RegistrationDate");
 
                     b.ToTable("WaitingListEntries");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.CircleRecord");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsExtra")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ParentCircleId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SessionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("TeacherId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Time")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasIndex("ParentCircleId");
+
+                    b.HasIndex("TeacherId")
+                        .HasDatabaseName("IX_Circle_TeacherId");
+
+                    b.HasDiscriminator().HasValue("Circle");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleEnrollment", b =>
+                {
+                    b.HasBaseType("NoorPlatform.Core.Entities.CircleRecord");
+
+                    b.Property<int>("CircleId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EnrolledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("CircleId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CircleEnrollment_Circle_Student")
+                        .HasFilter("[RowType] = N'Enrollment'");
+
+                    b.HasDiscriminator().HasValue("Enrollment");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.AuditLog", b =>
@@ -1415,42 +1426,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Circle", "ParentCircle")
-                        .WithMany()
-                        .HasForeignKey("ParentCircleId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("NoorPlatform.Core.Entities.User", "Teacher")
-                        .WithMany("Circles")
-                        .HasForeignKey("TeacherId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("ParentCircle");
-
-                    b.Navigation("Teacher");
-                });
-
-            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleEnrollment", b =>
-                {
-                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
-                        .WithMany("Enrollments")
-                        .HasForeignKey("CircleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
-                        .WithMany("ExtraEnrollments")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Circle");
-
-                    b.Navigation("Student");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.LibraryItem", b =>
                 {
                     b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
@@ -1502,6 +1477,42 @@ namespace NoorPlatform.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("PreferredCircle");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Circle", "ParentCircle")
+                        .WithMany()
+                        .HasForeignKey("ParentCircleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NoorPlatform.Core.Entities.User", "Teacher")
+                        .WithMany("Circles")
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ParentCircle");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.CircleEnrollment", b =>
+                {
+                    b.HasOne("NoorPlatform.Core.Entities.Circle", "Circle")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("CircleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NoorPlatform.Core.Entities.Student", "Student")
+                        .WithMany("ExtraEnrollments")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Circle");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.Message", b =>
@@ -1838,13 +1849,6 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
-                {
-                    b.Navigation("Enrollments");
-
-                    b.Navigation("Students");
-                });
-
             modelBuilder.Entity("NoorPlatform.Core.Entities.Student", b =>
                 {
                     b.Navigation("Attendances");
@@ -1871,6 +1875,13 @@ namespace NoorPlatform.Infrastructure.Migrations
                     b.Navigation("Children");
 
                     b.Navigation("Circles");
+                });
+
+            modelBuilder.Entity("NoorPlatform.Core.Entities.Circle", b =>
+                {
+                    b.Navigation("Enrollments");
+
+                    b.Navigation("Students");
                 });
 
             modelBuilder.Entity("NoorPlatform.Core.Entities.EvaluationPeriod", b =>

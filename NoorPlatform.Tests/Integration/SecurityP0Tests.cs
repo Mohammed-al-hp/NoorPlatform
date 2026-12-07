@@ -113,6 +113,22 @@ public class SecurityP0Tests : IClassFixture<WebApplicationFactory<Program>>
         var ownId = await SeedStudentIdAsync();
         var enrollOwn = await teacher.PostAsJsonAsync($"/api/circles/{circleId}/enrollments", new { studentIds = new[] { ownId } });
         enrollOwn.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // التسجيل صف في جدول الحلقات: يظهر في الحلقة، ولا يُعدّ حلقةً في قائمة الحلقات
+        var detail = await teacher.GetFromJsonAsync<JsonElement>($"/api/circles/{circleId}");
+        detail.ToString().Should().Contain($"{ownId}");
+        var circles = await teacher.GetFromJsonAsync<JsonElement>("/api/circles");
+        circles.EnumerateArray().Count(c => c.GetProperty("id").GetInt32() == circleId).Should().Be(1);
+        (await teacher.DeleteAsync($"/api/circles/{circleId}/enrollments/{ownId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await teacher.PostAsJsonAsync($"/api/circles/{circleId}/enrollments", new { studentIds = new[] { ownId } }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // حذف الحلقة الإضافية يحذف تسجيلاتها
+        var (admin, _) = await AdminAsync();
+        (await admin.DeleteAsync($"/api/circles/{circleId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<NoorDbContext>();
+        db.CircleEnrollments.Count(e => e.CircleId == circleId).Should().Be(0);
     }
 
     // ─── 2) نص الإنجاز المخصص في الشهادة للمحفّظ/المشرف فقط ───
