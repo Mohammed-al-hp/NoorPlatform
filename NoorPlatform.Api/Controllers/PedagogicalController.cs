@@ -847,7 +847,7 @@ public class PedagogicalController : ControllerBase
         }
         else if (!User.IsInRole("Admin") && !User.IsInRole("Teacher"))
         {
-            return BadRequest(new { message = "studentId مطلوب" });
+            return BadRequest(new { message = "اختر الطالب أولاً" });
         }
         else if (User.IsInRole("Teacher") && !User.IsInRole("Admin"))
         {

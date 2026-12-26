@@ -369,7 +369,7 @@
         } catch (err) {
             const loginErrorBox2 = document.getElementById('loginError');
             if (loginErrorBox2) {
-                loginErrorBox2.textContent = err.message || 'بيانات الدخول غير صحيحة';
+                loginErrorBox2.textContent = global.arabicError(err);
                 loginErrorBox2.style.display = 'block';
             }
             handleApiError(err, { skipLogout: true, silent: true });
@@ -406,7 +406,7 @@
             ui().showToast('تم تغيير كلمة المرور', 'success');
             checkAuth();
         } catch (e) {
-            showErr(e.message || 'حدث خطأ أثناء تغيير كلمة المرور');
+            showErr(global.arabicError(e));
         }
     }
 

@@ -7,22 +7,67 @@
     const app = () => global.NoorApp;
     const U = () => app().utils;
 
-    function messageFromApiPayload(payload, status) {
-        if (!payload || typeof payload !== 'object') return 'HTTP ' + status;
-        if (payload.message) return payload.message;
-        if (payload.title && payload.title !== 'One or more validation errors occurred.') return payload.title;
-        const errs = payload.errors;
-        if (errs && typeof errs === 'object') {
-            const parts = Object.values(errs).flat().filter(Boolean);
-            if (parts.length) return parts.join(' — ');
+    const STATUS_MESSAGES = {
+        400: 'البيانات المرسلة ناقصة أو غير صحيحة. راجع الحقول وأعد المحاولة',
+        401: 'انتهت الجلسة، يرجى تسجيل الدخول مجدداً',
+        403: 'عذراً، لا تملك صلاحية تنفيذ هذه العملية',
+        404: 'العنصر المطلوب غير موجود أو تم حذفه',
+        405: 'هذه العملية غير مدعومة في الخادم. حدّث الصفحة وأعد المحاولة',
+        409: 'تتعارض هذه العملية مع بيانات موجودة مسبقاً',
+        413: 'حجم الملف أو البيانات أكبر من الحد المسموح',
+        415: 'نوع الملف أو البيانات غير مدعوم',
+        429: 'طلبات كثيرة جداً. يرجى المحاولة بعد قليل',
+        500: 'حدث خطأ داخلي في الخادم. حاول لاحقاً، وإن تكرر فأبلغ مسؤول النظام',
+        502: 'الخادم غير متوفر حالياً. حاول لاحقاً',
+        503: 'الخادم غير متوفر حالياً. حاول لاحقاً',
+        504: 'تأخر الخادم في الرد. حاول لاحقاً'
+    };
+
+    /**
+     * يحوّل أي خطأ (نصاً أو Error) إلى رسالة عربية تبيّن السبب. الرسائل العربية تمر كما هي،
+     * والنص التقني الأصلي يُذكر في آخر الرسالة ليسهل تتبعه.
+     */
+    function arabicError(error, status) {
+        const raw = String((typeof error === 'string' ? error : error?.message) || '').trim();
+        if (/[\u0600-\u06FF]/.test(raw)) return raw;
+
+        const code = status || error?.status || parseInt((raw.match(/^HTTP (\d{3})$/) || [])[1], 10) || 0;
+        if (code) {
+            const known = STATUS_MESSAGES[code] || (code >= 500 ? STATUS_MESSAGES[500] : 'رفض الخادم تنفيذ العملية');
+            return `${known} (رمز الخطأ: ${code})`;
         }
-        return payload.title || ('HTTP ' + status);
+        if (!raw) return 'حدث خطأ غير متوقع';
+        if (/failed to fetch|networkerror|load failed|network request failed/i.test(raw)) {
+            return 'لا يوجد اتصال بالإنترنت أو الخادم غير متاح';
+        }
+
+        const tech = ` (تفاصيل تقنية: ${raw.slice(0, 120)})`;
+        if (/JSON/.test(raw)) return 'وصل من الخادم رد غير مفهوم. حدّث الصفحة وأعد المحاولة' + tech;
+        if (/quota/i.test(raw)) return 'مساحة التخزين في المتصفح ممتلئة' + tech;
+        const advice = 'قد تكون العملية نُفّذت فعلاً، فحدّث الصفحة وتحقق قبل إعادة المحاولة';
+        if (/maximum call stack|too much recursion/i.test(raw)) {
+            return 'خطأ برمجي في الصفحة: خطوة تكرر نفسها بلا نهاية فأوقفها المتصفح. ' + advice + tech;
+        }
+        if (/is not a function|is not defined|undefined|null|can't access|before initialization/i.test(raw)) {
+            return 'خطأ برمجي في الصفحة: عنصر أو بيان ناقص. ' + advice + tech;
+        }
+        return 'حدث خطأ غير متوقع. ' + advice + tech;
+    }
+
+    function messageFromApiPayload(payload, status) {
+        const isArabic = (v) => typeof v === 'string' && /[\u0600-\u06FF]/.test(v);
+        if (isArabic(payload?.message)) return payload.message;
+        const parts = Object.values(payload?.errors || {}).flat().filter(isArabic);
+        if (parts.length) return parts.join(' — ');
+        if (payload?.message || payload?.title) console.error('API ' + status, payload); // النص الإنجليزي للمطوّر فقط
+        return arabicError('', status);
     }
 
     function handleApiError(error, options) {
         const opts = options || {};
         const status = error?.status;
-        let message = error?.message || 'حدث خطأ غير متوقع';
+        let message = arabicError(error);
+        if (!status && error instanceof Error) console.error(error); // المسار الكامل للخطأ البرمجي في أدوات المطوّر
 
         if (status === 401) {
             message = 'انتهت الجلسة، يرجى تسجيل الدخول مجدداً';
@@ -33,13 +78,9 @@
             }
         } else if (status === 403) {
             // ─── إصلاح: رسالة واضحة عند رفض الوصول (403 Forbidden) ───
-            message = error.message || 'عذراً، لا تملك صلاحية الوصول لهذا المحتوى';
+            message = arabicError(error, 403);
         } else if (status === 404) {
-            message = error.message || 'العنصر المطلوب غير موجود';
-        } else if (status === 500 || status === 502 || status === 503) {
-            message = 'الخادم غير متوفر حالياً. حاول لاحقاً';
-        } else if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
-            message = 'لا يوجد اتصال بالإنترنت أو الخادم غير متاح';
+            message = arabicError(error, 404);
         }
 
         if (!opts.silent && !error?.mustChangePassword && app().ui?.showToast) {
@@ -146,7 +187,7 @@
 
         if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
-            const err = new Error(payload.message || 'HTTP ' + res.status);
+            const err = new Error(messageFromApiPayload(payload, res.status));
             err.status = res.status;
             throw err;
         }
@@ -165,9 +206,10 @@
         }
     }
 
-    const api = { apiFetch, apiFetchSafe, handleApiError, apiFetchBlob, openPdfInNewTab };
+    const api = { arabicError, apiFetch, apiFetchSafe, handleApiError, apiFetchBlob, openPdfInNewTab };
     app().api = api;
 
+    global.arabicError = arabicError;
     global.apiFetch = apiFetch;
     global.handleApiError = handleApiError;
     global.openPdfInNewTab = openPdfInNewTab;

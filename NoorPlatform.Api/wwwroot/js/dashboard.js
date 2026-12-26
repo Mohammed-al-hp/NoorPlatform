@@ -601,7 +601,7 @@
         } catch (e) {
             app().api.handleApiError(e);
             if (e?.status === 403) applySettingsEditability(false, e.message);
-            else setSettingsStatus('error', 'لم تُحفظ الإعدادات: ' + (e?.message || 'حدث خطأ غير متوقع'));
+            else setSettingsStatus('error', 'لم تُحفظ الإعدادات: ' + global.arabicError(e));
         } finally {
             if (global.setBtnLoading) global.setBtnLoading(btn, false, icon('save', { size: 16 }) + ' حفظ التغييرات');
             if (btn && !canEditSettings()) btn.disabled = true;

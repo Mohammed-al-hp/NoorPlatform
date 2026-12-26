@@ -68,6 +68,7 @@ builder.Services.Configure<NoorPlatform.Api.Services.WhatsAppSettings>(
     builder.Configuration.GetSection(NoorPlatform.Api.Services.WhatsAppSettings.SectionName));
 
 builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ArabicValidationErrors.CreateResponse)
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddHttpContextAccessor();
@@ -148,6 +149,7 @@ builder.Services.AddIdentityCore<User>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
 .AddSignInManager()
+.AddErrorDescriber<ArabicIdentityErrorDescriber>()
 .AddEntityFrameworkStores<NoorDbContext>()
 .AddDefaultTokenProviders();
 

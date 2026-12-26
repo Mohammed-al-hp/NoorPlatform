@@ -102,7 +102,7 @@
                 </tr>`;
             }).join('');
         } catch (e) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:#dc2626">${esc(e.message || 'تعذر تحميل التقرير')}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:#dc2626">${esc(global.arabicError(e))}</td></tr>`;
         }
     }
 

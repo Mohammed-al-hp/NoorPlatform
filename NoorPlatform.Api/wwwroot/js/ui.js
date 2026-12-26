@@ -53,6 +53,10 @@
         // الحاوية يجب أن تكون ابناً مباشراً لـ body حتى لا تحصرها أي stacking context تحت النوافذ
         if (c.parentElement !== document.body) document.body.appendChild(c);
         const resolvedType = type || 'success';
+        // كل رسائل الخطأ تمر من هنا: لا يصل المستخدم نص إنجليزي تقني مهما كان مصدره
+        if (resolvedType === 'error' && typeof global.arabicError === 'function') msg = global.arabicError(msg);
+        // الرسائل الطويلة تبقى مدة تكفي لقراءتها
+        const duration = resolvedType === 'error' ? Math.min(12000, Math.max(3200, String(msg).length * 70)) : 3200;
         if (resolvedType === 'error' || resolvedType === 'warning') {
             const overlay = getTopOpenModal();
             if (overlay) showModalAlert(overlay, msg, resolvedType);
@@ -82,14 +86,14 @@
         progress.className = 'toast-progress';
         const progressFill = document.createElement('div');
         progressFill.className = 'toast-progress-fill';
-        progressFill.style.animationDuration = '3.2s';
+        progressFill.style.animationDuration = duration + 'ms';
         progress.appendChild(progressFill);
 
         t.appendChild(body);
         t.appendChild(closeBtn);
         t.appendChild(progress);
         c.appendChild(t);
-        setTimeout(() => t.remove(), 3200);
+        setTimeout(() => t.remove(), duration);
     }
 
     function openModal(id) {

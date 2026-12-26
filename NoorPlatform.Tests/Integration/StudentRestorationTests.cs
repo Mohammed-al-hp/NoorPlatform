@@ -202,6 +202,21 @@ public class StudentRestorationTests : IClassFixture<WebApplicationFactory<Progr
         second.StatusCode.Should().Be(HttpStatusCode.OK, await second.Content.ReadAsStringAsync());
     }
 
+    [Theory]
+    [InlineData("/api/students", "{\"fullName\":null}", "حقل «الاسم الثلاثي» مطلوب")]
+    [InlineData("/api/students", "{\"fullName\":\"عمر\",\"dateOfBirth\":\"08/12/2010\"}", "قيمة حقل «تاريخ الميلاد» غير صحيحة")]
+    [InlineData("/api/students", "{ bad json", "البيانات المرسلة ناقصة أو صيغتها غير صحيحة")]
+    [InlineData("/api/teachers", "{\"fullName\":\"علي\",\"phone\":null}", "حقل «رقم الهاتف» مطلوب")]
+    [InlineData("/api/auth/change-password", "{\"currentPassword\":\"Admin123!\",\"newPassword\":\"a1\"}", "حقل «كلمة المرور الجديدة» يجب ألا يقل عن 8 أحرف")]
+    [InlineData("/api/auth/change-password", "{\"currentPassword\":\"Admin123!\",\"newPassword\":\"abcdefgh\"}", "كلمة المرور يجب أن تحتوي على رقم واحد على الأقل")]
+    public async Task InvalidPayload_ReturnsArabicMessageNamingTheField(string url, string json, string expected)
+    {
+        var client = await AdminClientAsync();
+        var res = await client.PostAsync(url, new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString().Should().Be(expected);
+    }
+
     private async Task<T> WithDbAsync<T>(Func<NoorDbContext, Task<T>> action)
     {
         using var scope = _factory.Services.CreateScope();

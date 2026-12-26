@@ -393,7 +393,7 @@
             }
             if (typeof showToast === 'function') showToast('تم إرسال إشعار الغياب', 'success');
         } catch (e) {
-            if (typeof showToast === 'function') showToast('' + (e.message || 'تعذر إرسال إشعار الغياب', 'error'));
+            if (typeof showToast === 'function') showToast(e.message || 'تعذر إرسال إشعار الغياب', 'error');
         }
     }
 

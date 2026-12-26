@@ -177,7 +177,7 @@ public class AttendanceController : ControllerBase
         var cid = circleId ?? body?.CircleId;
 
         if (sid == null || string.IsNullOrEmpty(sText))
-            return BadRequest(new { message = "studentId و status مطلوبان" });
+            return BadRequest(new { message = "الطالب وحالة الحضور مطلوبان" });
 
         if (!Enum.TryParse<AttendanceStatus>(sText, true, out var parsedStatus))
             return BadRequest(new { message = $"قيمة status غير صالحة: {sText}" });
