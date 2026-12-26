@@ -7,6 +7,18 @@
     const app = () => global.NoorApp;
     const U = () => app().utils;
 
+    function messageFromApiPayload(payload, status) {
+        if (!payload || typeof payload !== 'object') return 'HTTP ' + status;
+        if (payload.message) return payload.message;
+        if (payload.title && payload.title !== 'One or more validation errors occurred.') return payload.title;
+        const errs = payload.errors;
+        if (errs && typeof errs === 'object') {
+            const parts = Object.values(errs).flat().filter(Boolean);
+            if (parts.length) return parts.join(' — ');
+        }
+        return payload.title || ('HTTP ' + status);
+    }
+
     function handleApiError(error, options) {
         const opts = options || {};
         const status = error?.status;
@@ -86,7 +98,7 @@
 
         if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
-            const err = new Error(payload.message || 'HTTP ' + res.status);
+            const err = new Error(messageFromApiPayload(payload, res.status));
             err.status = res.status;
             err.data = payload; // مثل 409 ARCHIVED_STUDENT_FOUND مع بيانات الطالب السابق
             throw err;

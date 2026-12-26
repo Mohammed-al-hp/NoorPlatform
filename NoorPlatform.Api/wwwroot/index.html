@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="/css/enhancements.css?v=5">
     <link rel="stylesheet" href="/css/smart-features.css?v=1">
     <link rel="stylesheet" href="/css/mobile.css?v=1">
-    <link rel="stylesheet" href="/css/ux.css?v=6">
+    <link rel="stylesheet" href="/css/ux.css?v=7">
 </head>
 
 <body>
@@ -3140,11 +3140,11 @@
 
         <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js"></script>
-        <script src="/js/datepicker-init.js?v=2"></script>
+        <script src="/js/datepicker-init.js?v=3"></script>
         <script src="/js/app.js"></script>
         <script src="/js/utils.js"></script>
         <script>if (typeof syncNoorUtils === 'function') syncNoorUtils();</script>
-        <script src="/js/api.js?v=3"></script>
+        <script src="/js/api.js?v=4"></script>
         <script src="/js/ui.js?v=11"></script>
         <script>
             // شبكة أمان: إن وُجدت الدالة على NoorApp فقط انقلها لـ window (لحماية onclick)
@@ -3168,12 +3168,12 @@
 
         <!-- All inline scripts have been extracted into modular JS files -->
         <script src="/js/pedagogical.js?v=4"></script>
-        <script src="/js/teachers.js?v=5"></script>
+        <script src="/js/teachers.js?v=6"></script>
         <script src="/js/reports.js?v=3"></script>
         <script src="/js/app-ui-extensions.js?v=9"></script>
         <script src="/js/payments.js?v=4"></script>
         <script src="/js/monthly-rating.js?v=2"></script>
-        <script src="/js/page-controller.js?v=11"></script>
+        <script src="/js/page-controller.js?v=12"></script>
         <script src="/js/account-menu.js?v=3"></script>
         <script src="/js/list-tools.js?v=1"></script>
         <script src="/js/reminders.js?v=1"></script>
@@ -3381,14 +3381,45 @@
                     }
                 });
             }
+            // زر "عين" لإظهار/إخفاء كلمة المرور في كل حقول كلمة المرور (حقل الدخول له زره الخاص)
+            function addPasswordEyes(root) {
+                (root || document).querySelectorAll('input[type="password"]').forEach(function (input) {
+                    if (input.dataset.pwEye || input.closest('.login-input')) return;
+                    input.dataset.pwEye = '1';
+                    var wrap = document.createElement('div');
+                    wrap.className = 'pw-wrap';
+                    input.parentNode.insertBefore(wrap, input);
+                    wrap.appendChild(input);
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'pw-eye';
+                    btn.tabIndex = -1;
+                    btn.title = 'إظهار كلمة المرور';
+                    btn.setAttribute('aria-label', btn.title);
+                    btn.innerHTML = '<span data-icon="eye" data-icon-size="18"></span>';
+                    btn.addEventListener('click', function () {
+                        var show = input.type === 'password';
+                        input.type = show ? 'text' : 'password';
+                        btn.classList.toggle('on', show);
+                        btn.title = show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور';
+                        btn.setAttribute('aria-label', btn.title);
+                    });
+                    wrap.appendChild(btn);
+                });
+            }
+            // عند إغلاق/فتح النموذج من جديد يجب أن تعود الحقول مخفية
+            document.addEventListener('reset', function (e) {
+                e.target.querySelectorAll && e.target.querySelectorAll('.pw-eye.on').forEach(function (b) { b.click(); });
+            }, true);
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', function () { renderNoorIcons(); });
+                document.addEventListener('DOMContentLoaded', function () { renderNoorIcons(); addPasswordEyes(); renderNoorIcons(); });
             } else {
+                addPasswordEyes();
                 renderNoorIcons();
             }
             // مراقبة أي عناصر data-icon تُضاف لاحقًا ديناميكيًا (مودالات جديدة، محتوى مُحمّل بـ innerHTML)
             if (window.MutationObserver) {
-                new MutationObserver(function () { renderNoorIcons(); })
+                new MutationObserver(function () { addPasswordEyes(); renderNoorIcons(); })
                     .observe(document.body, { childList: true, subtree: true });
             }
         </script>

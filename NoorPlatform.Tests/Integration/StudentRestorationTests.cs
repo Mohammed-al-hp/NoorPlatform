@@ -179,6 +179,36 @@ public class StudentRestorationTests : IClassFixture<WebApplicationFactory<Progr
     }
 
     [Fact]
+    public async Task CreateStudent_WithExistingParentId_DoesNotRequireGuardianFields()
+    {
+        var client = await AdminClientAsync();
+        var first = await client.PostAsJsonAsync("/api/students", StudentPayload("0944444444", "0924444444"));
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+        var firstId = (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("studentId").GetInt32();
+
+        var parentId = await WithDbAsync(db => db.Students.Where(s => s.Id == firstId).Select(s => s.ParentId).FirstAsync());
+        parentId.Should().NotBeNull();
+
+        var second = await client.PostAsJsonAsync("/api/students", new
+        {
+            fullName = "حسن خالد المبروك",
+            dateOfBirth = "2018-05-01",
+            registrationDate = "2026-01-10",
+            parentId = parentId,
+            guardianName = (string?)null,
+            parentPhone = (string?)null,
+            guardianRelationship = (string?)null
+        });
+        second.StatusCode.Should().Be(HttpStatusCode.OK, await second.Content.ReadAsStringAsync());
+    }
+
+    private async Task<T> WithDbAsync<T>(Func<NoorDbContext, Task<T>> action)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<NoorDbContext>());
+    }
+
+    [Fact]
     public async Task PhoneOfActiveAccount_ReturnsClearConflictMessage()
     {
         var client = await AdminClientAsync();

@@ -59,10 +59,15 @@
             set(v) {
                 nativeValue.set.call(this, v);
                 const fp = this._flatpickr;
-                if (!fp) return;
+                if (!fp || input._fpSyncing) return;
                 const current = fp.selectedDates[0] ? fp.formatDate(fp.selectedDates[0], fp.config.dateFormat) : '';
                 if ((v || '') === current) return; // الكتابة صادرة من التقويم نفسه
-                if (v) fp.setDate(v, false); else fp.clear(false);
+                input._fpSyncing = true;
+                try {
+                    if (v) fp.setDate(v, false); else fp.clear(false);
+                } finally {
+                    input._fpSyncing = false;
+                }
             }
         });
     }

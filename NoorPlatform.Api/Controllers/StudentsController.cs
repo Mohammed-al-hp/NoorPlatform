@@ -237,8 +237,8 @@ public class StudentsController : ControllerBase
         else if (!string.IsNullOrWhiteSpace(request.ParentPhone))
         {
             var (p, pPass, pErr) = await _accounts.EnsureParentAsync(
-                request.GuardianName,
-                request.ParentPhone);
+                request.GuardianName ?? string.Empty,
+                request.ParentPhone ?? string.Empty);
             if (pErr != null)
                 return BadRequest(new { message = pErr });
             parent = p;
@@ -259,8 +259,8 @@ public class StudentsController : ControllerBase
             
             Level = StudentLevels.Beginner, // يُحسب تلقائياً من الأجزاء المحفوظة عند تسجيل جلسات التسميع
             CircleId = request.CircleId,
-            ParentPhone = linkingExistingParent ? (parent?.PhoneNumber ?? string.Empty) : AccountProvisioningService.NormalizePhone(request.ParentPhone),
-            GuardianName = linkingExistingParent ? (parent?.FullName ?? string.Empty) : request.GuardianName.Trim(),
+            ParentPhone = linkingExistingParent ? (parent?.PhoneNumber ?? string.Empty) : AccountProvisioningService.NormalizePhone(request.ParentPhone ?? string.Empty),
+            GuardianName = linkingExistingParent ? (parent?.FullName ?? string.Empty) : (request.GuardianName ?? string.Empty).Trim(),
             GuardianRelationship = relationship,
             DateOfBirth = request.DateOfBirth,
             RegistrationDate = request.RegistrationDate ?? LibyaTime.Today,
@@ -362,7 +362,7 @@ public class StudentsController : ControllerBase
         }
         else
         {
-            var (p, pPass, pErr) = await _accounts.EnsureParentAsync(request.GuardianName, request.ParentPhone);
+            var (p, pPass, pErr) = await _accounts.EnsureParentAsync(request.GuardianName ?? string.Empty, request.ParentPhone ?? string.Empty);
             if (pErr != null)
                 return BadRequest(new { message = pErr });
             parent = p;
@@ -389,7 +389,7 @@ public class StudentsController : ControllerBase
         {
             student.Parent = parent;
             student.ParentPhone = parent.PhoneNumber ?? string.Empty;
-            student.GuardianName = linkingExistingParent ? parent.FullName : request.GuardianName.Trim();
+            student.GuardianName = linkingExistingParent ? parent.FullName : (request.GuardianName ?? string.Empty).Trim();
         }
 
         var (tempPassword, rErr) = await _restoration.ReactivateAsync(student, User.FindFirstValue(ClaimTypes.NameIdentifier));
@@ -631,9 +631,9 @@ public class CreateStudentRequest
 {
     public string FullName { get; set; } = string.Empty;
     public string? Phone { get; set; }
-    public string GuardianName { get; set; } = string.Empty;
-    public string ParentPhone { get; set; } = string.Empty;
-    public string GuardianRelationship { get; set; } = string.Empty;
+    public string? GuardianName { get; set; }
+    public string? ParentPhone { get; set; }
+    public string? GuardianRelationship { get; set; }
     public DateTime? DateOfBirth { get; set; }
     public DateTime? RegistrationDate { get; set; }
     public string? Residence { get; set; }

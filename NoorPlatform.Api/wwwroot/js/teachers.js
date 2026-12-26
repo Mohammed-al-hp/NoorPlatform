@@ -165,12 +165,13 @@
             ui().showToast('تم إضافة المحفظ بنجاح', 'success');
             global.closeModal('addTeacherModal');
 
-            ['teacherFullName', 'teacherPhone', 'teacherQualification', 'teacherBirthDate']
-                .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-
             if (res?.credentials && typeof global.showAccountCredentialsModal === 'function') {
-                global.showAccountCredentialsModal(res.credentials, res.credentials.phone);
+                global.showAccountCredentialsModal(res.credentials, res.credentials.displayPhone || res.credentials.phone);
             }
+            try {
+                ['teacherFullName', 'teacherPhone', 'teacherQualification', 'teacherBirthDate']
+                    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            } catch { /* تفريغ حقل التاريخ لا يمنع عرض بيانات الدخول */ }
             fetchTeachers();
         } catch (e) {
             global.NoorApp.api.handleApiError(e);

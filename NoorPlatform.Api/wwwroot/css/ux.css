@@ -645,3 +645,14 @@ body.dark-mode .login-error { color: #FDA29B; background: rgba(180, 35, 24, .15)
 /* تعبئة المتصفح التلقائية: بلا خلفية زرقاء داخل الإطار */
 .login-input .form-control:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset !important; -webkit-text-fill-color: #1F2A24; caret-color: #1F2A24; }
 body.dark-mode .login-input .form-control:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #0D1E15 inset !important; -webkit-text-fill-color: #E8EDE9; caret-color: #E8EDE9; }
+
+/* زر العين لإظهار كلمة المرور في باقي النماذج (تغيير كلمة المرور، الاستعادة، الإعدادات) */
+.pw-wrap { position: relative; }
+.pw-wrap > input { padding-inline-end: 44px; }
+.pw-eye {
+    position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%);
+    display: grid; place-items: center; width: 36px; height: 36px;
+    background: none; border: 0; border-radius: 8px; cursor: pointer; color: #8A968F;
+}
+.pw-eye:hover { color: var(--green); background: rgba(26, 92, 58, .06); }
+.pw-eye.on { color: var(--gold); }

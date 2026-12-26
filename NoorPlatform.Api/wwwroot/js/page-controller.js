@@ -313,17 +313,27 @@
             return;
         }
 
+        if (phone && !/^09\d{8}$/.test(phone.replace(/\D/g, ''))) {
+            showToast('رقم هاتف الطالب غير صالح. يجب أن يبدأ بـ 09 ويتكون من 10 أرقام', 'error');
+            return;
+        }
         showToast('جاري حفظ البيانات...', 'info');
+        const isoDate = (v) => {
+            const s = String(v || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s;
+        };
         const submit = (extra) => apiFetch('/students', 'POST', {
                 ...(extra || {}),
                 fullName,
                 phone: phone || null,
                 parentId: existingParentId ? parseInt(existingParentId, 10) : null,
-                parentPhone: existingParentId ? null : parentPhone,
-                guardianName: existingParentId ? null : guardianName,
-                guardianRelationship: existingParentId ? null : guardianRelationship,
-                dateOfBirth: birthDate,
-                registrationDate,
+                parentPhone: existingParentId ? '' : parentPhone,
+                guardianName: existingParentId ? '' : guardianName,
+                guardianRelationship: existingParentId ? '' : guardianRelationship,
+                dateOfBirth: isoDate(birthDate),
+                registrationDate: isoDate(registrationDate),
                 residence: residence || null,
                 circleId: parseInt(halaqa, 10) || null
             });
