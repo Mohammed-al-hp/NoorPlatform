@@ -742,7 +742,8 @@
                     <button class="btn btn-primary btn-lg" id="jlwm2x" onclick="markAllPresent()"><span data-icon="check-circle" data-icon-size="16"></span> الكل حاضر</button>
                     <button class="btn btn-gold btn-lg" id="btnSaveAttendance" onclick="saveAttendance()" style="display:none"><span data-icon="save" data-icon-size="16"></span> حفظ الحضور</button>
                     <button class="btn btn-outline" id="jlwm5q" onclick="searchAttendanceReports()"><span data-icon="search" data-icon-size="14"></span> بحث</button>
-                    <button class="btn btn-outline" id="jlwm6k" onclick="printAttendance()"><span data-icon="printer" data-icon-size="14"></span> طباعة</button>
+                    <button class="btn btn-outline" id="jlwm6k" onclick="printAttendance()"><span data-icon="printer" data-icon-size="14"></span> طباعة اليوم</button>
+                    <button class="btn btn-outline" id="btnMonthlySheet" onclick="NoorAttendance.exportMonthlySheet()" title="كشف PDF بحضور الحلقة طوال الشهر المعروض"><span data-icon="calendar" data-icon-size="14"></span> كشف الشهر</button>
                 </div>
             </div>
 
@@ -3158,7 +3159,7 @@
         <script src="/js/auth.js?v=12"></script>
         <script src="/js/dashboard.js?v=9"></script>
         <script src="/js/students.js?v=7"></script>
-        <script src="/js/attendance.js?v=7"></script>
+        <script src="/js/attendance.js?v=8"></script>
         <script src="/js/quran-text.js?v=2"></script>
         <script src="/js/mushaf-viewer.js?v=1"></script>
         <script src="/js/hifz.js?v=9"></script>

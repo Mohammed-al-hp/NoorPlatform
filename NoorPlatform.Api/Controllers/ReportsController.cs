@@ -271,6 +271,71 @@ public class ReportsController : ControllerBase
         return File(pdfBytes, "application/pdf", $"تقرير_{reportType}_{fromStr}_{toStr}.pdf");
     }
 
+    /// <summary>كشف الحضور الشهري لحلقة (رسمية أو إضافية) — الافتراضي الشهر الحالي بتوقيت ليبيا.</summary>
+    [HttpGet("attendance-sheet/{circleId:int}")]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> GetAttendanceSheet(int circleId, [FromQuery] int? year, [FromQuery] int? month)
+    {
+        if (!await AuthorizationHelpers.CanAccessCircleAsync(_context, User, circleId))
+            return Forbid();
+
+        var y = year ?? LibyaTime.Today.Year;
+        var m = month ?? LibyaTime.Today.Month;
+        if (m is < 1 or > 12 || y is < 2000 or > 2100)
+            return BadRequest(new { message = "الشهر أو السنة غير صالحين" });
+
+        var circle = await _context.Circles.AsNoTracking()
+            .Include(c => c.Teacher)
+            .FirstOrDefaultAsync(c => c.Id == circleId);
+        if (circle == null)
+            return NotFound(new { message = "الحلقة غير موجودة" });
+
+        // نفس نطاق شاشة الحضور اليومي: طلاب الحلقة الرسمية أو المسجّلون في الحلقة الإضافية
+        var studentsQuery = _context.Students.AsNoTracking();
+        studentsQuery = circle.IsExtra
+            ? studentsQuery.Where(s => s.ExtraEnrollments.Any(e => e.CircleId == circleId))
+            : studentsQuery.Where(s => s.CircleId == circleId);
+        var students = await studentsQuery
+            .Select(s => new { s.Id, s.User.FullName })
+            .ToListAsync();
+        if (students.Count == 0)
+            return BadRequest(new { message = "لا يوجد طلاب في هذه الحلقة" });
+
+        var start = new DateTime(y, m, 1);
+        var end = start.AddMonths(1);
+        var studentIds = students.Select(s => s.Id).ToList();
+        var isExtra = circle.IsExtra;
+        var records = await _context.Attendances.AsNoTracking()
+            .Where(a => a.Date >= start && a.Date < end && studentIds.Contains(a.StudentId) &&
+                        (a.CircleId == circleId || (!isExtra && a.CircleId == null)))
+            .Select(a => new { a.Id, a.StudentId, a.Date, a.Status, a.CircleId })
+            .ToListAsync();
+
+        // سجل الحلقة يُقدَّم على سجل قديم بلا حلقة في اليوم نفسه
+        var byStudent = records.ToLookup(a => a.StudentId);
+        var rows = students
+            .OrderBy(s => s.FullName, StringComparer.Create(new System.Globalization.CultureInfo("ar"), false))
+            .Select(s => new MonthlyAttendanceSheet.Row(s.FullName, byStudent[s.Id]
+                .GroupBy(a => a.Date.Day)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.CircleId != null).ThenByDescending(a => a.Id).First().Status)))
+            .ToList();
+
+        var settings = await _context.LoadSettingsAsync();
+        var pdfBytes = new MonthlyAttendanceSheet
+        {
+            CenterName = settings?.CenterName ?? string.Empty,
+            CircleName = circle.Name,
+            TeacherName = circle.Teacher?.FullName ?? "—",
+            MonthName = GetArabicMonth(m),
+            Year = y,
+            Month = m,
+            WorkDays = settings?.WorkDays ?? string.Empty,
+            Rows = rows
+        }.GeneratePdf();
+
+        return File(pdfBytes, "application/pdf", $"كشف_حضور_{circle.Name}_{y}-{m:00}.pdf");
+    }
+
     private static byte[] GenerateSummaryReportPdf(string title, string from, string to, List<(string Label, string Value)> rows)
     {
         ArabicPdfFonts.EnsureRegistered();

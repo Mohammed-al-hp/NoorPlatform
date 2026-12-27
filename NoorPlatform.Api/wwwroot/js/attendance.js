@@ -274,6 +274,48 @@
         }
     }
 
+    /** كشف الحضور الشهري (PDF) للحلقة المختارة، لشهر التاريخ المعروض. */
+    async function exportMonthlySheet() {
+        const { circleId, date } = getState();
+        if (!circleId) {
+            app().ui.showToast('اختر حلقة أولاً', 'info');
+            return;
+        }
+        const hasUnsaved = Object.keys(getPending()).length > 0;
+        const year = date.getFullYear();
+        const month = date.getMonth() + 1;
+        const btn = document.getElementById('btnMonthlySheet');
+        try {
+            if (global.setBtnLoading) global.setBtnLoading(btn, true);
+            const res = await fetch(`${API_URL}/reports/attendance-sheet/${circleId}?year=${year}&month=${month}`, {
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            if (res.status === 401) {
+                if (typeof logout === 'function') logout();
+                throw new Error('انتهت الجلسة، يرجى تسجيل الدخول مجدداً');
+            }
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.message || 'تعذر إنشاء كشف الحضور');
+            }
+            const url = URL.createObjectURL(await res.blob());
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `كشف_حضور_${year}-${String(month).padStart(2, '0')}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            app().ui.showToast(hasUnsaved
+                ? 'تم إنشاء الكشف دون الحضور غير المحفوظ — احفظ الحضور ثم أعد إنشاءه'
+                : 'تم إنشاء كشف الحضور الشهري', hasUnsaved ? 'info' : 'success');
+        } catch (e) {
+            app().ui.showToast(e.message || 'تعذر إنشاء كشف الحضور', 'error');
+        } finally {
+            if (global.setBtnLoading) global.setBtnLoading(btn, false);
+        }
+    }
+
     /**
      * «الكل حاضر»: يضع «حاضر» لكل من لم تُحدَّد حالته بعد، ولا يغيّر من سُجّل غائباً أو متأخراً
      * (مثل غياب بإذن وافق عليه المحفّظ مسبقاً). بعدها يعدّل المحفّظ الاستثناءات فقط ثم يحفظ.
@@ -342,6 +384,7 @@
         fetchAttendanceForDate,
         renderAttendanceTable,
         savePendingAttendance,
+        exportMonthlySheet,
         markAllPresentLocal,
         updateAttendanceCounts,
         onAttendanceDatePicked,
