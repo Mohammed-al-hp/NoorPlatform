@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NoorPlatform.Api.Security;
 using NoorPlatform.Api.Services;
+using NoorPlatform.Api.Services.Printing;
 using NoorPlatform.Core.Entities;
 using NoorPlatform.Core.Services;
 using NoorPlatform.Infrastructure.Data;
@@ -17,6 +18,7 @@ namespace NoorPlatform.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[EmbeddedFile]
 public class ReportsController : ControllerBase
 {
     private readonly NoorDbContext _context;
@@ -60,7 +62,7 @@ public class ReportsController : ControllerBase
             circleName,
             achievement,
             progress,
-            DateTime.UtcNow.ToString("yyyy/MM/dd")
+            await CenterNameAsync()
         );
 
         return File(pdfBytes, "application/pdf", $"شهادة_{student.User.FullName}.pdf");
@@ -144,7 +146,8 @@ public class ReportsController : ControllerBase
             monthAttendances.Count(a => a.Status == AttendanceStatus.ExcusedAbsence || a.Status == AttendanceStatus.UnexcusedAbsence),
             totalVerses,
             monthHifz.Count,
-            monthHifz
+            monthHifz.OrderBy(r => r.Date).ThenBy(r => r.Id).ToList(),
+            await CenterNameAsync()
         );
 
         return File(pdfBytes, "application/pdf", $"تقرير_{student.User.FullName}_{targetMonth}_{targetYear}.pdf");
@@ -199,11 +202,14 @@ public class ReportsController : ControllerBase
             teacherUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         var reportType = (type ?? "attendance").Trim().ToLowerInvariant();
+        if (reportType == "center" && isTeacher)
+            return Forbid();
         object payload = reportType switch
         {
             "hifz" => await BuildHifzSummaryAsync(fromDt, toExclusive, circleId, teacherUserId),
             "payments" => await BuildPaymentsSummaryAsync(fromDt, toExclusive, circleId, teacherUserId),
             "students" => await BuildStudentsSummaryAsync(circleId, teacherUserId),
+            "center" => await BuildCenterSummaryAsync(fromDt, toExclusive),
             _ => await BuildAttendanceSummaryAsync(fromDt, toExclusive, circleId, teacherUserId)
         };
 
@@ -212,6 +218,7 @@ public class ReportsController : ControllerBase
             "hifz" => "حفظ وتسميع",
             "payments" => "مالية",
             "students" => "طلاب",
+            "center" => "التقرير الشامل",
             _ => "حضور وغياب"
         };
         return Ok(new
@@ -225,7 +232,7 @@ public class ReportsController : ControllerBase
         });
     }
 
-    /// <summary>تصدير ملخص التقرير (نفس بيانات GetSummary) كملف PDF.</summary>
+    /// <summary>تصدير التقرير (نفس بيانات GetSummary: الملخص وجدول الأسماء) كملف PDF.</summary>
     [HttpGet("summary/pdf")]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> GetSummaryPdf(
@@ -234,47 +241,87 @@ public class ReportsController : ControllerBase
         [FromQuery] DateTime? to = null,
         [FromQuery] int? circleId = null)
     {
-        var summaryResult = await GetSummary(type, from, to, circleId);
-        if (summaryResult is not OkObjectResult ok)
-            return summaryResult;
+        var (report, error) = await LoadReportAsync(type, from, to, circleId);
+        if (report == null) return error!;
 
-        var reportTypeLabels = new Dictionary<string, string>
+        var pdfBytes = new TableReportDocument
         {
-            ["attendance"] = "تقرير الحضور",
-            ["hifz"] = "تقرير الحفظ",
-            ["payments"] = "تقرير المدفوعات",
-            ["students"] = "تقرير الطلاب"
-        };
+            CenterName = await CenterNameAsync(),
+            Title = report.Title,
+            Subtitle = report.Subtitle,
+            Summary = report.Summary,
+            Tables = report.Tables,
+            SignatureTitles = ["اعتماد إدارة المركز"],
+            Landscape = report.Type == "students"
+        }.GeneratePdf();
+        return File(pdfBytes, "application/pdf", $"{report.FileName}.pdf");
+    }
+
+    /// <summary>جدول التقرير نفسه كملف Excel.</summary>
+    [HttpGet("summary/excel")]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> GetSummaryExcel(
+        [FromQuery] string type = "attendance",
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? to = null,
+        [FromQuery] int? circleId = null)
+    {
+        var (report, error) = await LoadReportAsync(type, from, to, circleId);
+        if (report == null) return error!;
+        if (report.Tables.Count == 0 || report.Tables[0].Rows.Count == 0)
+            return BadRequest(new { message = "لا توجد بيانات لتصديرها في هذه الفترة" });
+
+        var bytes = XlsxWriter.Write(report.Title, $"{await CenterNameAsync()} — {report.Title} — {report.Subtitle}", report.Tables[0]);
+        return File(bytes, XlsxWriter.ContentType, $"{report.FileName}.xlsx");
+    }
+
+    private record LoadedReport(string Type, string Title, string Subtitle, string FileName,
+        List<(string Label, string Value)> Summary, IReadOnlyList<PrintTable> Tables);
+
+    private async Task<(LoadedReport? Report, IActionResult? Error)> LoadReportAsync(string type, DateTime? from, DateTime? to, int? circleId)
+    {
+        var summaryResult = await GetSummary(type, from, to, circleId);
+        if (summaryResult is not OkObjectResult ok) return (null, summaryResult);
 
         var payload = ok.Value!;
-        var payloadType = payload.GetType();
-        var reportType = (payloadType.GetProperty("type")?.GetValue(payload) as string) ?? type;
-        var fromStr = (payloadType.GetProperty("from")?.GetValue(payload) as string) ?? "";
-        var toStr = (payloadType.GetProperty("to")?.GetValue(payload) as string) ?? "";
-        var data = payloadType.GetProperty("data")?.GetValue(payload);
+        object? Read(string name) => payload.GetType().GetProperty(name)?.GetValue(payload);
+        var reportType = (string)Read("type")!;
+        var title = reportType switch
+        {
+            "hifz" => "تقرير الحفظ والمراجعة",
+            "payments" => "التقرير المالي",
+            "students" => "تقرير الطلاب",
+            "center" => "التقرير الشامل عن المركز",
+            _ => "تقرير الحضور والغياب"
+        };
 
         var rows = new List<(string Label, string Value)>();
-        if (data != null)
+        IReadOnlyList<PrintTable> tables = [];
+        var data = Read("data")!;
+        foreach (var prop in data.GetType().GetProperties())
         {
-            foreach (var prop in data.GetType().GetProperties())
-            {
-                var val = prop.GetValue(data);
-                if (val == null || val is System.Collections.IEnumerable and not string) continue;
-                rows.Add((ArabicSummaryLabel(prop.Name), val.ToString() ?? ""));
-            }
+            var value = prop.GetValue(data);
+            if (value is IReadOnlyList<PrintTable> found) tables = found;
+            else if (value is not null && value is not (System.Collections.IEnumerable and not string))
+                rows.Add((ArabicSummaryLabel(prop.Name), prop.Name == "attendanceRate" ? $"{value}%" : value.ToString() ?? ""));
         }
 
-        var pdfBytes = GenerateSummaryReportPdf(
-            reportTypeLabels.GetValueOrDefault(reportType, reportType),
-            fromStr, toStr, rows);
-
-        return File(pdfBytes, "application/pdf", $"تقرير_{reportType}_{fromStr}_{toStr}.pdf");
+        var subtitle = $"الفترة: {((string)Read("from")!).Replace('-', '/')} إلى {((string)Read("to")!).Replace('-', '/')}";
+        if (reportType != "center" && circleId is { } id && await AuthorizationHelpers.CanAccessCircleAsync(_context, User, id))
+        {
+            var circleName = await _context.Circles.Where(c => c.Id == id).Select(c => c.Name).FirstOrDefaultAsync();
+            if (circleName != null) subtitle += $" — {circleName}";
+        }
+        return (new LoadedReport(reportType, title, subtitle, $"{title.Replace(' ', '_')}_{Read("from")}_{Read("to")}", rows, tables), null);
     }
+
+    private async Task<string> CenterNameAsync() =>
+        PrintLayout.CenterOrDefault((await _context.LoadSettingsAsync())?.CenterName);
 
     /// <summary>كشف الحضور الشهري لحلقة (رسمية أو إضافية) — الافتراضي الشهر الحالي بتوقيت ليبيا.</summary>
     [HttpGet("attendance-sheet/{circleId:int}")]
     [Authorize(Roles = "Admin,Teacher")]
-    public async Task<IActionResult> GetAttendanceSheet(int circleId, [FromQuery] int? year, [FromQuery] int? month)
+    public async Task<IActionResult> GetAttendanceSheet(int circleId, [FromQuery] int? year, [FromQuery] int? month, [FromQuery] bool blank = false)
     {
         if (!await AuthorizationHelpers.CanAccessCircleAsync(_context, User, circleId))
             return Forbid();
@@ -315,7 +362,7 @@ public class ReportsController : ControllerBase
         var byStudent = records.ToLookup(a => a.StudentId);
         var rows = students
             .OrderBy(s => s.FullName, StringComparer.Create(new System.Globalization.CultureInfo("ar"), false))
-            .Select(s => new MonthlyAttendanceSheet.Row(s.FullName, byStudent[s.Id]
+            .Select(s => new MonthlyAttendanceSheet.Row(s.FullName, (blank ? [] : byStudent[s.Id])
                 .GroupBy(a => a.Date.Day)
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.CircleId != null).ThenByDescending(a => a.Id).First().Status)))
             .ToList();
@@ -323,7 +370,8 @@ public class ReportsController : ControllerBase
         var settings = await _context.LoadSettingsAsync();
         var pdfBytes = new MonthlyAttendanceSheet
         {
-            CenterName = settings?.CenterName ?? string.Empty,
+            CenterName = PrintLayout.CenterOrDefault(settings?.CenterName),
+            Blank = blank,
             CircleName = circle.Name,
             TeacherName = circle.Teacher?.FullName ?? "—",
             MonthName = GetArabicMonth(m),
@@ -334,43 +382,6 @@ public class ReportsController : ControllerBase
         }.GeneratePdf();
 
         return File(pdfBytes, "application/pdf", $"كشف_حضور_{circle.Name}_{y}-{m:00}.pdf");
-    }
-
-    private static byte[] GenerateSummaryReportPdf(string title, string from, string to, List<(string Label, string Value)> rows)
-    {
-        ArabicPdfFonts.EnsureRegistered();
-        return Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4);
-                page.Margin(1.5f, Unit.Centimetre);
-                page.PageColor(Colors.White);
-                page.ContentFromRightToLeft();
-                page.DefaultTextStyle(ArabicPdfFonts.DefaultStyle(12));
-
-                page.Header().Background("#1a5c3a").Padding(15).Column(col =>
-                {
-                    col.Item().AlignCenter().Text(title).FontSize(22).FontColor(Colors.White).Bold();
-                    col.Item().AlignCenter().Text($"الفترة: {from} إلى {to}").FontSize(13).FontColor("#e8f5e9");
-                });
-
-                page.Content().PaddingVertical(20).Column(col =>
-                {
-                    col.Spacing(10);
-                    foreach (var (label, value) in rows)
-                    {
-                        col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(10).Row(row =>
-                        {
-                            row.RelativeItem().Text(label).FontColor(Colors.Grey.Darken1);
-                            row.RelativeItem().AlignRight().Text(value).Bold();
-                        });
-                    }
-                });
-
-                page.Footer().AlignCenter().Text($"تم إنشاء هذا التقرير تلقائياً بواسطة منصة نور — {DateTime.UtcNow:yyyy/MM/dd}").FontSize(10).FontColor(Colors.Grey.Medium);
-            });
-        }).GeneratePdf();
     }
 
     private IQueryable<Student> ScopedStudents(int? circleId, int? teacherUserId)
@@ -385,52 +396,116 @@ public class ReportsController : ControllerBase
 
     private async Task<object> BuildAttendanceSummaryAsync(DateTime fromDt, DateTime toExclusive, int? circleId, int? teacherUserId)
     {
-        var studentIds = await ScopedStudents(circleId, teacherUserId).Select(s => s.Id).ToListAsync();
-        var rows = await _context.Attendances.AsNoTracking()
-            .Where(a => a.Date >= fromDt && a.Date < toExclusive && studentIds.Contains(a.StudentId))
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                Total = g.Count(),
-                Present = g.Count(a => a.Status == AttendanceStatus.Present),
-                Late = g.Count(a => a.Status == AttendanceStatus.Late),
-                Excused = g.Count(a => a.Status == AttendanceStatus.ExcusedAbsence),
-                Unexcused = g.Count(a => a.Status == AttendanceStatus.UnexcusedAbsence)
-            })
-            .FirstOrDefaultAsync();
+        var students = await NamedStudentsAsync(circleId, teacherUserId);
+        var ids = students.Select(s => s.Id).ToList();
+        var byStudent = (await _context.Attendances.AsNoTracking()
+                .Where(a => a.Date >= fromDt && a.Date < toExclusive && ids.Contains(a.StudentId))
+                .Select(a => new { a.StudentId, a.Status })
+                .ToListAsync())
+            .ToLookup(a => a.StudentId, a => a.Status);
+        var all = byStudent.SelectMany(g => g).ToList();
+        int Count(IEnumerable<AttendanceStatus> list, AttendanceStatus status) => list.Count(s => s == status);
 
-        var total = rows?.Total ?? 0;
-        var present = rows?.Present ?? 0;
-        var late = rows?.Late ?? 0;
         return new
         {
-            studentsInScope = studentIds.Count,
-            totalRecords = total,
-            present,
-            late,
-            excusedAbsence = rows?.Excused ?? 0,
-            unexcusedAbsence = rows?.Unexcused ?? 0,
-            attendanceRate = total == 0 ? 0 : (int)Math.Round((double)(present + late) / total * 100)
+            studentsInScope = students.Count,
+            totalRecords = all.Count,
+            present = Count(all, AttendanceStatus.Present),
+            late = Count(all, AttendanceStatus.Late),
+            excusedAbsence = Count(all, AttendanceStatus.ExcusedAbsence),
+            unexcusedAbsence = Count(all, AttendanceStatus.UnexcusedAbsence),
+            // نفس وزن نسبة الحضور في بطاقات الطلاب والكشف الشهري (AttendanceScore)
+            attendanceRate = (int)Math.Round(AttendanceScore.Percent(all)),
+            tables = Tables(new PrintTable("سجل الحضور حسب الطالب",
+                [new("اسم الطالب", 2.6f, false), new("الحلقة", 1.8f), new("حاضر"), new("متأخر"), new("غائب بإذن", 1.1f), new("غائب بدون إذن", 1.3f), new("النسبة")],
+                students.Select(s =>
+                {
+                    var days = byStudent[s.Id].ToList();
+                    return new[]
+                    {
+                        s.Name, s.Circle,
+                        Count(days, AttendanceStatus.Present).ToString(), Count(days, AttendanceStatus.Late).ToString(),
+                        Count(days, AttendanceStatus.ExcusedAbsence).ToString(), Count(days, AttendanceStatus.UnexcusedAbsence).ToString(),
+                        days.Count == 0 ? "—" : $"{(int)Math.Round(AttendanceScore.Percent(days))}%"
+                    };
+                }).ToList()))
+        };
+    }
+
+    private record NamedStudent(int Id, string Name, string Circle);
+
+    private async Task<List<NamedStudent>> NamedStudentsAsync(int? circleId, int? teacherUserId) =>
+        (await ScopedStudents(circleId, teacherUserId)
+            .Select(s => new { s.Id, s.User.FullName, Circle = s.Circle != null ? s.Circle.Name : "بدون حلقة" })
+            .ToListAsync())
+        .Select(s => new NamedStudent(s.Id, s.FullName, s.Circle))
+        .OrderBy(s => s.Name, PrintingController.ArabicNames)
+        .ToList();
+
+    private static IReadOnlyList<PrintTable> Tables(params PrintTable[] tables) => tables;
+
+    /// <summary>التقرير الشامل (المشرف): أعداد المركز ونسبة الحضور في الفترة، وقائمة الحلقات.</summary>
+    private async Task<object> BuildCenterSummaryAsync(DateTime fromDt, DateTime toExclusive)
+    {
+        var circles = await _context.Circles.AsNoTracking()
+            .Select(c => new
+            {
+                c.Name, c.IsExtra, c.Time,
+                Teacher = c.Teacher != null ? c.Teacher.FullName : "—",
+                Count = c.IsExtra ? c.Enrollments.Count : c.Students.Count
+            })
+            .ToListAsync();
+        var statuses = await _context.Attendances.AsNoTracking()
+            .Where(a => a.Date >= fromDt && a.Date < toExclusive).Select(a => a.Status).ToListAsync();
+
+        return new
+        {
+            totalActive = await _context.Students.CountAsync(),
+            totalTeachers = await _context.Teachers.CountAsync(),
+            totalCircles = circles.Count,
+            withoutCircle = await _context.Students.CountAsync(s => s.CircleId == null),
+            sessions = await _context.HifzRecords.CountAsync(r => r.Date >= fromDt && r.Date < toExclusive),
+            attendanceRate = (int)Math.Round(AttendanceScore.Percent(statuses)),
+            tables = Tables(new PrintTable("الحلقات القرآنية",
+                [new("اسم الحلقة", 2, false), new("المحفّظ", 2), new("النوع"), new("الموعد", 1.6f), new("عدد الطلاب")],
+                circles.OrderBy(c => c.IsExtra).ThenBy(c => c.Name, PrintingController.ArabicNames)
+                    .Select(c => new[] { c.Name, c.Teacher, c.IsExtra ? "إضافية" : "رسمية", string.IsNullOrWhiteSpace(c.Time) ? "—" : c.Time, c.Count.ToString() })
+                    .ToList()))
         };
     }
 
     private async Task<object> BuildHifzSummaryAsync(DateTime fromDt, DateTime toExclusive, int? circleId, int? teacherUserId)
     {
-        var studentIds = await ScopedStudents(circleId, teacherUserId).Select(s => s.Id).ToListAsync();
+        var students = await NamedStudentsAsync(circleId, teacherUserId);
+        var ids = students.Select(s => s.Id).ToList();
         var records = await _context.HifzRecords.AsNoTracking()
-            .Where(r => r.Date >= fromDt && r.Date < toExclusive && studentIds.Contains(r.StudentId))
-            .Select(r => new { r.Type, r.VerseCount, r.Verses, r.Evaluation })
+            .Where(r => r.Date >= fromDt && r.Date < toExclusive && ids.Contains(r.StudentId))
+            .Select(r => new { r.Id, r.StudentId, r.Date, r.Type, r.VerseCount, r.Verses, r.SurahName, r.ToSurahName })
             .ToListAsync();
-
+        var byStudent = records.ToLookup(r => r.StudentId);
         var mem = records.Where(r => r.Type == RecordType.Memorization).ToList();
-        var verses = mem.Sum(r => r.VerseCount > 0 ? r.VerseCount : HifzRecord.ParseVerseCount(r.Verses));
         return new
         {
-            studentsInScope = studentIds.Count,
+            studentsInScope = students.Count,
             sessions = records.Count,
             memorizationSessions = mem.Count,
             reviewSessions = records.Count - mem.Count,
-            versesMemorized = verses
+            versesMemorized = mem.Sum(r => r.VerseCount > 0 ? r.VerseCount : HifzRecord.ParseVerseCount(r.Verses)),
+            tables = Tables(new PrintTable("الحفظ والمراجعة حسب الطالب",
+                [new("اسم الطالب", 2.6f, false), new("الحلقة", 1.8f), new("جلسات الحفظ", 1.1f), new("جلسات المراجعة", 1.2f), new("آيات محفوظة", 1.1f), new("آخر محفوظ", 1.3f), new("آخر جلسة", 1.2f)],
+                students.Select(s =>
+                {
+                    var list = byStudent[s.Id].OrderByDescending(r => r.Date).ThenByDescending(r => r.Id).ToList();
+                    var memorized = list.Where(r => r.Type == RecordType.Memorization).ToList();
+                    var last = memorized.FirstOrDefault();
+                    return new[]
+                    {
+                        s.Name, s.Circle, memorized.Count.ToString(), (list.Count - memorized.Count).ToString(),
+                        memorized.Sum(r => r.VerseCount > 0 ? r.VerseCount : HifzRecord.ParseVerseCount(r.Verses)).ToString(),
+                        last == null ? "—" : string.IsNullOrWhiteSpace(last.ToSurahName) ? last.SurahName : last.ToSurahName,
+                        PrintLayout.Date(list.FirstOrDefault()?.Date)
+                    };
+                }).ToList()))
         };
     }
 
@@ -444,7 +519,7 @@ public class ReportsController : ControllerBase
             .Where(p => studentIds.Contains(p.StudentId) &&
                         ((p.PaidDate != null && p.PaidDate >= fromDt && p.PaidDate < toExclusive) ||
                          (p.PaidDate == null && p.DueDate >= fromDt && p.DueDate < toExclusive)))
-            .Select(p => new { p.Status, p.Amount })
+            .Select(p => new { p.Status, p.Amount, p.Description, p.DueDate, p.PaidDate, Name = p.Student.User.FullName })
             .ToListAsync();
 
         return new
@@ -454,7 +529,19 @@ public class ReportsController : ControllerBase
             paid = payments.Count(p => p.Status == PaymentStatus.Paid),
             unpaid = payments.Count(p => p.Status != PaymentStatus.Paid),
             amountPaid = payments.Where(p => p.Status == PaymentStatus.Paid).Sum(p => p.Amount),
-            amountDue = payments.Where(p => p.Status != PaymentStatus.Paid).Sum(p => p.Amount)
+            amountDue = payments.Where(p => p.Status != PaymentStatus.Paid).Sum(p => p.Amount),
+            tables = Tables(new PrintTable("الفواتير",
+                [new("اسم الطالب", 2.4f, false), new("البيان", 2.2f), new("المبلغ"), new("الاستحقاق", 1.2f), new("تاريخ الدفع", 1.2f), new("الحالة", 1.1f)],
+                payments.OrderBy(p => p.Name, PrintingController.ArabicNames).ThenBy(p => p.DueDate)
+                    .Select(p => new[]
+                    {
+                        p.Name, string.IsNullOrWhiteSpace(p.Description) ? "—" : p.Description, p.Amount.ToString("0.##"),
+                        PrintLayout.Date(p.DueDate), PrintLayout.Date(p.PaidDate), p.Status switch
+                        {
+                            PaymentStatus.Paid => "مدفوعة", PaymentStatus.Overdue => "متأخرة",
+                            PaymentStatus.Cancelled => "ملغاة", _ => "غير مدفوعة"
+                        }
+                    }).ToList()))
         };
     }
 
@@ -472,7 +559,8 @@ public class ReportsController : ControllerBase
             byLevel = students.GroupBy(s => s.Level ?? "غير محدد")
                 .Select(g => new { level = g.Key, count = g.Count() })
                 .OrderByDescending(x => x.count)
-                .ToList()
+                .ToList(),
+            tables = Tables(await PrintingController.BuildStudentsTableAsync(ScopedStudents(circleId, teacherUserId)))
         };
     }
 
@@ -482,7 +570,7 @@ public class ReportsController : ControllerBase
 
     private static byte[] GenerateCertificatePdf(
         string studentName, string teacherName, string circleName,
-        string achievement, int progress, string date)
+        string achievement, int progress, string centerName)
     {
         ArabicPdfFonts.EnsureRegistered();
         return Document.Create(container =>
@@ -490,35 +578,35 @@ public class ReportsController : ControllerBase
             container.Page(page =>
             {
                 page.Size(PageSizes.A4.Landscape());
-                page.Margin(2, Unit.Centimetre);
+                page.Margin(1.2f, Unit.Centimetre);
                 page.PageColor(Colors.White);
                 page.ContentFromRightToLeft();
                 page.DefaultTextStyle(ArabicPdfFonts.DefaultStyle(14));
 
-                page.Content().Border(5).BorderColor("#b8860b").Padding(30).Column(col =>
+                page.Content().Border(4).BorderColor("#b8860b").Padding(5).Border(1).BorderColor("#1a5c3a").PaddingHorizontal(18).PaddingVertical(12).Column(col =>
                 {
-                    col.Spacing(20);
-                    col.Item().AlignCenter().Text("📚").FontSize(40);
-                    col.Item().AlignCenter().Text("مركز نور لتحفيظ القرآن الكريم").FontSize(22).FontColor("#1a5c3a").Bold();
+                    col.Spacing(5);
+                    col.Item().AlignCenter().Width(64).Height(64).Element(PrintLayout.LogoMark);
+                    col.Item().AlignCenter().Text(centerName).FontSize(22).FontColor("#1a5c3a").Bold();
                     col.Item().AlignCenter().Text("شهـادة تقـدير").FontSize(36).FontColor("#b8860b").Bold();
                     
-                    col.Item().PaddingTop(20).AlignCenter().Text("يُشهد المركز بأن الطالب/ة").FontSize(18).FontColor("#444");
+                    col.Item().PaddingTop(8).AlignCenter().Text("يشهد المركز بأن الطالب/ة").FontSize(18).FontColor("#444");
                     col.Item().AlignCenter().Text(studentName).FontSize(32).FontColor("#1a3a2a").Bold();
                     
                     col.Item().PaddingTop(10).AlignCenter().Text("قد أتم/أتمت بعون الله تعالى").FontSize(18);
                     col.Item().AlignCenter().Text(achievement).FontSize(24).Bold();
                     
                     col.Item().PaddingTop(10).AlignCenter().Text($"نسبة الحفظ الإجمالية: {progress}%").FontSize(22).FontColor("#1a5c3a").Bold();
-                    col.Item().AlignCenter().Text($"في حلقة {circleName}").FontSize(16).FontColor("#555");
+                    col.Item().AlignCenter().Text(circleName.StartsWith("حلقة") ? $"في {circleName}" : $"في حلقة {circleName}").FontSize(16).FontColor("#555");
 
-                    col.Item().PaddingTop(40).Row(row =>
+                    col.Item().PaddingTop(14).Row(row =>
                     {
                         row.RelativeItem().AlignCenter().Column(c =>
                         {
                             c.Item().LineHorizontal(1).LineColor(Colors.Black);
                             c.Item().PaddingTop(5).Text($"المحفظ: {teacherName}");
                         });
-                        row.RelativeItem().AlignCenter().PaddingTop(10).Text($"التاريخ: {date}").FontColor("#888").FontSize(12);
+                        row.RelativeItem().AlignCenter().PaddingTop(10).Text($"التاريخ: {PrintLayout.Date(LibyaTime.Today)}").FontColor("#888").FontSize(12);
                         row.RelativeItem().AlignCenter().Column(c =>
                         {
                             c.Item().LineHorizontal(1).LineColor(Colors.Black);
@@ -534,26 +622,17 @@ public class ReportsController : ControllerBase
         string studentName, string teacherName, string circleName,
         string month, string year, int attendanceRate,
         int presentDays, int absentDays, int totalVerses,
-        int sessionsCount, List<HifzRecord> hifzRecords)
+        int sessionsCount, List<HifzRecord> hifzRecords, string centerName)
     {
         ArabicPdfFonts.EnsureRegistered();
         return Document.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(1.5f, Unit.Centimetre);
-                page.PageColor(Colors.White);
-                page.ContentFromRightToLeft();
-                page.DefaultTextStyle(ArabicPdfFonts.DefaultStyle(12));
+                PrintLayout.Setup(page, fontSize: 11);
+                page.Header().Element(c => PrintLayout.Header(c, centerName, "التقرير الشهري للطالب", $"{month} {year}", PrintLayout.IssuedLine));
 
-                page.Header().Background("#1a5c3a").Padding(15).Column(col =>
-                {
-                    col.Item().AlignCenter().Text("التقرير الشهري").FontSize(24).FontColor(Colors.White).Bold();
-                    col.Item().AlignCenter().Text($"مركز نور لتحفيظ القرآن الكريم — {month} {year}").FontSize(14).FontColor("#e8f5e9");
-                });
-
-                page.Content().PaddingVertical(20).Column(col =>
+                page.Content().PaddingVertical(4).Column(col =>
                 {
                     col.Spacing(15);
                     
@@ -570,49 +649,27 @@ public class ReportsController : ControllerBase
                     col.Item().Row(row =>
                     {
                         row.Spacing(10);
-                        row.RelativeItem().Background("#f0fdf4").Border(1).BorderColor("#bbf7d0").Padding(10).AlignCenter().Column(c => { c.Item().Text($"{attendanceRate}%").FontSize(20).FontColor("#16a34a").Bold(); c.Item().Text("نسبة الحضور").FontSize(10).FontColor("#166534"); });
-                        row.RelativeItem().Background("#f0fdf4").Border(1).BorderColor("#bbf7d0").Padding(10).AlignCenter().Column(c => { c.Item().Text($"{sessionsCount}").FontSize(20).FontColor("#16a34a").Bold(); c.Item().Text("جلسات التسميع").FontSize(10).FontColor("#166534"); });
-                        row.RelativeItem().Background("#f0fdf4").Border(1).BorderColor("#bbf7d0").Padding(10).AlignCenter().Column(c => { c.Item().Text($"{totalVerses}").FontSize(20).FontColor("#16a34a").Bold(); c.Item().Text("آيات محفوظة").FontSize(10).FontColor("#166534"); });
+                        row.RelativeItem().Background("#f0fdf4").Border(1).BorderColor("#bbf7d0").Padding(10).Column(c => { c.Item().AlignCenter().Text($"{attendanceRate}%").FontSize(20).FontColor("#16a34a").Bold(); c.Item().AlignCenter().Text("نسبة الحضور").FontSize(10).FontColor("#166534"); });
+                        row.RelativeItem().Background("#f0fdf4").Border(1).BorderColor("#bbf7d0").Padding(10).Column(c => { c.Item().AlignCenter().Text($"{sessionsCount}").FontSize(20).FontColor("#16a34a").Bold(); c.Item().AlignCenter().Text("جلسات التسميع").FontSize(10).FontColor("#166534"); });
+                        row.RelativeItem().Background("#f0fdf4").Border(1).BorderColor("#bbf7d0").Padding(10).Column(c => { c.Item().AlignCenter().Text($"{totalVerses}").FontSize(20).FontColor("#16a34a").Bold(); c.Item().AlignCenter().Text("آيات محفوظة").FontSize(10).FontColor("#166534"); });
                     });
 
                     col.Item().Text($"الحضور: {presentDays} يوم | الغياب: {absentDays} يوم").FontSize(11).FontColor(Colors.Grey.Darken2);
 
                     // Table
-                    col.Item().PaddingTop(10).Text("سجل التسميع الشهري").FontSize(16).Bold();
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(columns =>
+                    col.Item().Element(c => PrintLayout.SectionTitle(c, "سجل التسميع الشهري", $"عدد الجلسات: {hifzRecords.Count}"));
+                    col.Item().Element(c => PrintLayout.DataTable(c, new PrintTable("سجل التسميع",
+                        [new("السورة", 1.6f, false), new("التاريخ", 1.2f), new("النوع"), new("الآيات", 1.1f), new("التقييم", 1.2f), new("ملاحظات", 2.4f)],
+                        hifzRecords.Select(r => new[]
                         {
-                            columns.ConstantColumn(30);
-                            columns.RelativeColumn(3);
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(3);
-                        });
-
-                        table.Header(header =>
-                        {
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("#").Bold();
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("السورة").Bold();
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("الآيات").Bold();
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("التقييم").Bold();
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("ملاحظات").Bold();
-                        });
-
-                        int i = 1;
-                        foreach (var r in hifzRecords)
-                        {
-                            table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text(i.ToString());
-                            table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text(r.SurahName);
-                            table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text(r.Verses);
-                            table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text(r.Evaluation);
-                            table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text(r.Notes ?? "—");
-                            i++;
-                        }
-                    });
+                            r.SurahName, PrintLayout.Date(r.Date), r.Type == RecordType.Memorization ? "حفظ جديد" : "مراجعة",
+                            string.IsNullOrWhiteSpace(r.Verses) ? "—" : r.Verses, r.Evaluation,
+                            string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
+                        }).ToList())));
+                    col.Item().Element(c => PrintLayout.Signatures(c, "توقيع المحفّظ", "توقيع ولي الأمر", "اعتماد إدارة المركز"));
                 });
 
-                page.Footer().AlignCenter().Text($"تم إنشاء هذا التقرير تلقائياً بواسطة منصة نور — {DateTime.UtcNow:yyyy/MM/dd}").FontSize(10).FontColor(Colors.Grey.Medium);
+                page.Footer().Element(c => PrintLayout.Footer(c, centerName));
             });
         }).GeneratePdf();
     }
@@ -640,7 +697,7 @@ public class ReportsController : ControllerBase
         "late" => "متأخر",
         "excusedAbsence" => "غياب بعذر",
         "unexcusedAbsence" => "غياب بدون عذر",
-        "attendanceRate" => "نسبة الحضور %",
+        "attendanceRate" => "نسبة الحضور",
         "sessions" => "جلسات التسميع",
         "memorizationSessions" => "تسميع جديد",
         "reviewSessions" => "مراجعة",
@@ -651,6 +708,8 @@ public class ReportsController : ControllerBase
         "amountPaid" => "المبلغ المحصّل",
         "amountDue" => "المبلغ المستحق",
         "totalActive" => "طلاب نشطون",
+        "totalTeachers" => "المحفّظون",
+        "totalCircles" => "الحلقات",
         "withCircle" => "منضمون لحلقة",
         "withoutCircle" => "بدون حلقة",
         "message" => "ملاحظة",

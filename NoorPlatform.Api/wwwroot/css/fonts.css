@@ -7,3 +7,10 @@
 @font-face { font-family: 'Amiri'; src: url('/fonts/Amiri-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 /* خط مصحف المدينة برواية قالون (مجمع الملك فهد) — لازم لعرض علامات الضبط الخاصة بنص قالون */
 @font-face { font-family: 'UthmanicQaloun'; src: url('/fonts/UthmanicQaloun.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+/* Cairo: خط متغيّر (كل الأوزان في ملف واحد)؛ ارتفاع السطر مضبوط ليقارب تجوال فلا تتمدد الصفحات */
+@font-face { font-family: 'Cairo'; src: url('/fonts/Cairo-arabic.woff2') format('woff2'); font-weight: 400 900; font-display: swap; ascent-override: 105%; descent-override: 45%; line-gap-override: 0%; unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: 'Cairo'; src: url('/fonts/Cairo-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; ascent-override: 105%; descent-override: 45%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2012-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* خط الواجهة: الافتراضي تجوال، والمستخدم يختار (js/font-choice.js). النص القرآني لا يتأثر. */
+:root { --font-body: 'Tajawal', 'Segoe UI', Tahoma, 'Arial Unicode MS', sans-serif; }
+html[data-font="cairo"] { --font-body: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif; }

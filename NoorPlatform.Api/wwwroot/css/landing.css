@@ -34,7 +34,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-    font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+    font-family: var(--font-body);
     background: var(--bg);
     color: var(--text);
     overflow-x: hidden;
@@ -151,7 +151,7 @@ img { max-width: 100%; }
     border-radius: 14px;
     background: var(--gradient);
     color: #fff;
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 15px;
     font-weight: 700;
     border: none;
@@ -172,7 +172,7 @@ img { max-width: 100%; }
     border-radius: 14px;
     background: transparent;
     color: var(--text);
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 15px;
     font-weight: 700;
     border: 2px solid var(--border);

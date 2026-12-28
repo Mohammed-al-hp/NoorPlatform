@@ -1,6 +1,6 @@
 /**
  * منصة نور — قائمة الحساب (زر الصورة الرمزية أعلى الصفحة)
- * تعرض اسم المستخدم ودوره، مع: تغيير كلمة المرور، الوضع الليلي، تسجيل الخروج.
+ * تعرض اسم المستخدم ودوره، مع: تغيير كلمة المرور، نوع الخط، الوضع الليلي، تسجيل الخروج.
  */
 (function (global) {
     'use strict';
@@ -52,8 +52,18 @@
             <button type="button" role="menuitem" data-act="mushaf">${ic('book-open')} المصحف (قالون)</button>
             <button type="button" role="menuitem" data-act="password">${ic('lock')} تغيير كلمة المرور</button>
             <button type="button" role="menuitem" data-act="dark">${ic(isDark ? 'sun' : 'moon')} ${isDark ? 'الوضع النهاري' : 'الوضع الليلي'}</button>
+            <div class="account-menu-font" role="group" aria-label="نوع الخط">
+                <span>نوع الخط</span>
+                ${Object.entries(global.NoorFont.FONTS).map(([key, name]) => `<button type="button" data-font-choice="${key}" aria-pressed="${global.NoorFont.get() === key}">${name}</button>`).join('')}
+            </div>
             <button type="button" role="menuitem" data-act="logout" class="danger">${ic('log-out')} تسجيل الخروج</button>`;
         menu.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => act(btn.dataset.act)));
+        const fonts = menu.querySelectorAll('[data-font-choice]');
+        // تبقى القائمة مفتوحة ليرى المستخدم أثر الخط قبل أن يستقر عليه
+        fonts.forEach(btn => btn.addEventListener('click', () => {
+            global.NoorFont.set(btn.dataset.fontChoice);
+            fonts.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        }));
     }
 
     function position(anchor) {

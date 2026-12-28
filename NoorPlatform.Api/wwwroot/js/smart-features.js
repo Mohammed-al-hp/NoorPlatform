@@ -315,9 +315,9 @@
             data: { labels, datasets: series.map(s => ({ label: s.label, data: s.data, backgroundColor: s.color, borderRadius: 6, maxBarThickness: 28 })) },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { labels: { color: text, font: { family: 'Tajawal' } } }, tooltip: { rtl: true, callbacks: { label: c => `${c.dataset.label}: ${c.raw ?? '—'}${c.dataset.label.includes('٪') ? '%' : ''}` } } },
+                plugins: { legend: { labels: { color: text, font: { family: global.NoorFont.family() } } }, tooltip: { rtl: true, callbacks: { label: c => `${c.dataset.label}: ${c.raw ?? '—'}${c.dataset.label.includes('٪') ? '%' : ''}` } } },
                 scales: {
-                    x: { ticks: { color: text, font: { family: 'Tajawal' } }, grid: { display: false } },
+                    x: { ticks: { color: text, font: { family: global.NoorFont.family() } }, grid: { display: false } },
                     y: { beginAtZero: true, ticks: { color: text }, grid: { color: 'rgba(120,120,120,.12)' } }
                 }
             }

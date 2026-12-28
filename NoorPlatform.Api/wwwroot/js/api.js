@@ -159,6 +159,7 @@
         }
     }
 
+    /** يجلب مستنداً من الخادم داخل JSON (حتى لا تلتقطه برامج التحميل مثل IDM) ويعيد رابط Blob له. */
     async function apiFetchBlob(endpoint) {
         const state = app().state;
         if (!state.token) {
@@ -171,7 +172,7 @@
         try {
             res = await fetch(state.apiUrl + endpoint, {
                 method: 'GET',
-                headers: { Authorization: 'Bearer ' + state.token }
+                headers: { Authorization: 'Bearer ' + state.token, 'X-Noor-Embed': '1' }
             });
         } catch {
             const err = new Error('لا يوجد اتصال بالإنترنت أو الخادم غير متاح');
@@ -192,25 +193,15 @@
             throw err;
         }
 
-        const blob = await res.blob();
-        return URL.createObjectURL(blob);
+        const file = await res.json();
+        const bytes = Uint8Array.from(atob(file.content), c => c.charCodeAt(0));
+        return URL.createObjectURL(new Blob([bytes], { type: file.contentType }));
     }
 
-    async function openPdfInNewTab(endpoint, options) {
-        const opts = options || {};
-        try {
-            const blobUrl = await apiFetchBlob(endpoint);
-            window.open(blobUrl, '_blank');
-        } catch (e) {
-            handleApiError(e, opts);
-        }
-    }
-
-    const api = { arabicError, apiFetch, apiFetchSafe, handleApiError, apiFetchBlob, openPdfInNewTab };
+    const api = { arabicError, apiFetch, apiFetchSafe, handleApiError, apiFetchBlob };
     app().api = api;
 
     global.arabicError = arabicError;
     global.apiFetch = apiFetch;
     global.handleApiError = handleApiError;
-    global.openPdfInNewTab = openPdfInNewTab;
 })(window);

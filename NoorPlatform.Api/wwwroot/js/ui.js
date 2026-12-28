@@ -102,7 +102,23 @@
         if (id === 'addStudentModal' && typeof global.populateExistingParentSelect === 'function') {
             global.populateExistingParentSelect();
         }
+        const form = el?.querySelector('[data-form-mode]');
+        if (form) setFormMode(id, form.dataset.formDefault);
+        if (el) el.querySelectorAll('.modal, .modal-body').forEach(n => { n.scrollTop = 0; });
     }
+
+    /** «بيانات أساسية / جميع البيانات»: يُخفي الحقول الاختيارية أو يُظهرها دون مسح ما كُتب فيها. */
+    function setFormMode(modalId, mode) {
+        const modal = document.getElementById(modalId);
+        const form = modal?.querySelector('[data-form-mode]');
+        if (!form) return;
+        form.dataset.formMode = mode;
+        modal.querySelectorAll('[data-mode]').forEach(b => {
+            b.classList.toggle('active', b.dataset.mode === mode);
+            b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+        });
+    }
+    global.setFormMode = setFormMode;
 
     function closeModal(id) {
         const el = document.getElementById(id);

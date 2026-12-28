@@ -274,46 +274,44 @@
         }
     }
 
-    /** كشف الحضور الشهري (PDF) للحلقة المختارة، لشهر التاريخ المعروض. */
-    async function exportMonthlySheet() {
+    const UNSAVED_NOTICE = 'يوجد حضور لم يُحفظ بعد ولن يظهر في المستند — احفظ الحضور ثم أعد فتح المعاينة.';
+
+    /** الحلقة المختارة أو null مع تنبيه، مع ملاحظة الحضور غير المحفوظ. */
+    function printContext() {
         const { circleId, date } = getState();
         if (!circleId) {
             app().ui.showToast('اختر حلقة أولاً', 'info');
-            return;
+            return null;
         }
-        const hasUnsaved = Object.keys(getPending()).length > 0;
-        const year = date.getFullYear();
-        const month = date.getMonth() + 1;
-        const btn = document.getElementById('btnMonthlySheet');
-        try {
-            if (global.setBtnLoading) global.setBtnLoading(btn, true);
-            const res = await fetch(`${API_URL}/reports/attendance-sheet/${circleId}?year=${year}&month=${month}`, {
-                headers: { 'Authorization': `Bearer ${TOKEN}` }
-            });
-            if (res.status === 401) {
-                if (typeof logout === 'function') logout();
-                throw new Error('انتهت الجلسة، يرجى تسجيل الدخول مجدداً');
-            }
-            if (!res.ok) {
-                const err = await res.json().catch(() => ({}));
-                throw new Error(err.message || 'تعذر إنشاء كشف الحضور');
-            }
-            const url = URL.createObjectURL(await res.blob());
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `كشف_حضور_${year}-${String(month).padStart(2, '0')}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            app().ui.showToast(hasUnsaved
-                ? 'تم إنشاء الكشف دون الحضور غير المحفوظ — احفظ الحضور ثم أعد إنشاءه'
-                : 'تم إنشاء كشف الحضور الشهري', hasUnsaved ? 'info' : 'success');
-        } catch (e) {
-            app().ui.showToast(e.message || 'تعذر إنشاء كشف الحضور', 'error');
-        } finally {
-            if (global.setBtnLoading) global.setBtnLoading(btn, false);
-        }
+        return { circleId, date, notice: Object.keys(getPending()).length > 0 ? UNSAVED_NOTICE : '' };
+    }
+
+    /** كشف حضور اليوم المعروض. */
+    function printDaily() {
+        const ctx = printContext();
+        if (!ctx) return;
+        const day = ymd(ctx.date);
+        global.NoorPrint.open({
+            title: 'كشف الحضور اليومي',
+            notice: ctx.notice,
+            pdf: () => `/reports/attendance-daily/${ctx.circleId}?date=${day}`,
+            fileName: () => `كشف حضور ${day}`
+        });
+    }
+
+    /** كشف الحضور لشهر التاريخ المعروض: من السجلات، أو فارغاً للتسجيل اليدوي. */
+    function exportMonthlySheet() {
+        const ctx = printContext();
+        if (!ctx) return;
+        const year = ctx.date.getFullYear();
+        const month = ctx.date.getMonth() + 1;
+        global.NoorPrint.open({
+            title: 'كشف الحضور الشهري',
+            notice: ctx.notice,
+            options: { label: 'نوع الكشف', items: [{ value: 'false', label: 'من السجلات' }, { value: 'true', label: 'فارغ للتسجيل اليدوي' }] },
+            pdf: blank => `/reports/attendance-sheet/${ctx.circleId}?year=${year}&month=${month}&blank=${blank}`,
+            fileName: o => `كشف حضور ${year}-${String(month).padStart(2, '0')}${o.value === 'true' ? ' فارغ' : ''}`
+        });
     }
 
     /**
@@ -385,6 +383,7 @@
         renderAttendanceTable,
         savePendingAttendance,
         exportMonthlySheet,
+        printDaily,
         markAllPresentLocal,
         updateAttendanceCounts,
         onAttendanceDatePicked,

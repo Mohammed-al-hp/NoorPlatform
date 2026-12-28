@@ -11,7 +11,8 @@
     <link rel="icon" href="/img/logo-mark.svg" type="image/svg+xml">
     <link rel="alternate icon" href="/icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="stylesheet" href="/css/fonts.css">
+    <link rel="stylesheet" href="/css/fonts.css?v=2">
+    <script src="/js/font-choice.js?v=1"></script>
     <script src="/js/icons.js"></script>
     <script src="/js/asset-loader.js"></script>
     <script src="/js/chart.min.js" defer></script>
@@ -28,11 +29,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="منصة نور">
-    <link rel="stylesheet" href="/css/app.css?v=11">
+    <link rel="stylesheet" href="/css/app.css?v=12">
     <link rel="stylesheet" href="/css/enhancements.css?v=5">
     <link rel="stylesheet" href="/css/smart-features.css?v=1">
     <link rel="stylesheet" href="/css/mobile.css?v=1">
-    <link rel="stylesheet" href="/css/ux.css?v=7">
+    <link rel="stylesheet" href="/css/ux.css?v=8">
 </head>
 
 <body>
@@ -522,9 +523,14 @@
                             onclick="exitWaitingList()">
                         <span data-icon="arrow-right" data-icon-size="14"></span> رجوع
                     </button>
-                    <button class="btn btn-outline" onclick="exportStudentsExcel()" id="btnExportStudents"
+                    <button class="btn btn-outline admin-only-action" onclick="NoorPrint.registrationForm()"
                             style="padding:9px 16px;font-size:13px">
-                        <span data-icon="download" data-icon-size="14"></span> تصدير Excel
+                        <span data-icon="file-text" data-icon-size="14"></span> استمارة فارغة
+                    </button>
+                    <button class="btn btn-outline" onclick="NoorPrint.studentsList()" id="btnExportStudents"
+                            title="كشف الطلاب لحلقة أو لكل الحلقات: طباعة أو PDF أو Excel"
+                            style="padding:9px 16px;font-size:13px">
+                        <span data-icon="printer" data-icon-size="14"></span> طباعة وتصدير
                     </button>
                     <button class="btn btn-primary" onclick="openModal('addStudentModal')" id="btnAddStudent"
                             style="padding:9px 16px;font-size:13px">
@@ -742,8 +748,8 @@
                     <button class="btn btn-primary btn-lg" id="jlwm2x" onclick="markAllPresent()"><span data-icon="check-circle" data-icon-size="16"></span> الكل حاضر</button>
                     <button class="btn btn-gold btn-lg" id="btnSaveAttendance" onclick="saveAttendance()" style="display:none"><span data-icon="save" data-icon-size="16"></span> حفظ الحضور</button>
                     <button class="btn btn-outline" id="jlwm5q" onclick="searchAttendanceReports()"><span data-icon="search" data-icon-size="14"></span> بحث</button>
-                    <button class="btn btn-outline" id="jlwm6k" onclick="printAttendance()"><span data-icon="printer" data-icon-size="14"></span> طباعة اليوم</button>
-                    <button class="btn btn-outline" id="btnMonthlySheet" onclick="NoorAttendance.exportMonthlySheet()" title="كشف PDF بحضور الحلقة طوال الشهر المعروض"><span data-icon="calendar" data-icon-size="14"></span> كشف الشهر</button>
+                    <button class="btn btn-outline" id="jlwm6k" onclick="NoorAttendance.printDaily()"><span data-icon="printer" data-icon-size="14"></span> طباعة اليوم</button>
+                    <button class="btn btn-outline" id="btnMonthlySheet" onclick="NoorAttendance.exportMonthlySheet()" title="كشف حضور الحلقة للشهر المعروض: من السجلات أو فارغ للتسجيل اليدوي"><span data-icon="calendar" data-icon-size="14"></span> كشف الشهر</button>
                 </div>
             </div>
 
@@ -1455,7 +1461,7 @@
                     <h2><span data-icon="bar-chart" data-icon-size="20"></span> التقارير</h2>
                     <p>تقارير الحضور والحفظ والأداء</p>
                 </div>
-                <button class="btn btn-outline" onclick="generateReport()"><span data-icon="download" data-icon-size="14"></span> تصدير PDF</button>
+                <button class="btn btn-outline" onclick="generateReport()"><span data-icon="printer" data-icon-size="14"></span> طباعة وتصدير</button>
             </div>
 
             <!-- فلاتر التقارير -->
@@ -1469,6 +1475,7 @@
                             <option value="hifz">تقرير الحفظ</option>
                             <option value="payments">تقرير المدفوعات</option>
                             <option value="students">تقرير الطلاب</option>
+                            <option value="center" class="admin-only-action">التقرير الشامل عن المركز</option>
                         </select>
                     </div>
                     <div class="form-group" style="flex:1;min-width:140px">
@@ -1785,6 +1792,14 @@
                                 <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode(this.checked)">
                                 <span><strong>الوضع الليلي</strong><small>تبديل الواجهة للون الداكن</small></span>
                             </label>
+                            <div class="form-group" style="margin-top:12px">
+                                <span class="form-label">نوع الخط</span>
+                                <div class="font-options" role="radiogroup" aria-label="نوع الخط">
+                                    <label class="font-option-tajawal"><input type="radio" name="noorFont" value="tajawal" onchange="NoorFont.set(this.value)"> تجوال — منصة نور 123</label>
+                                    <label class="font-option-cairo"><input type="radio" name="noorFont" value="cairo" onchange="NoorFont.set(this.value)"> Cairo — منصة نور 123</label>
+                                </div>
+                                <small style="color:var(--text-muted)">كل مستخدم يختار خطه من هنا أو من قائمة حسابه أعلى الصفحة.</small>
+                            </div>
                             <div class="form-group" style="max-width:240px;margin-top:12px">
                                 <label class="form-label">حجم الخط</label>
                                 <select id="settingsFontSize" class="form-input" onchange="NoorDashboard.changeFontSize(this.value)">
@@ -1898,7 +1913,7 @@
         <!-- ===== MODALS ===== -->
         <!-- Add Student Modal -->
         <div class="modal-overlay" id="addStudentModal">
-            <div class="modal">
+            <div class="modal modal-wide">
 
                 <div class="modal-header">
                     <h3><span data-icon="graduation-cap" data-icon-size="18"></span> إضافة طالب جديد</h3>
@@ -1908,13 +1923,19 @@
                     </button>
                 </div>
 
-                <div class="modal-body">
-
+                <div class="form-mode-bar">
+                    <div class="form-mode-tabs" role="group" aria-label="عرض الحقول">
+                        <button type="button" data-mode="basic" onclick="setFormMode('addStudentModal', 'basic')">بيانات أساسية</button>
+                        <button type="button" data-mode="all" onclick="setFormMode('addStudentModal', 'all')">جميع البيانات</button>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="NoorPrint.registrationForm()"><span data-icon="printer" data-icon-size="14"></span> طباعة استمارة فارغة</button>
+                </div>
+                <div class="modal-body" data-form-mode="basic" data-form-default="basic">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> البيانات الأساسية</div>
                     <div class="form-group">
                         <label class="form-label">الاسم الثلاثي *</label>
                         <input id="studentFullName" class="form-input" type="text" placeholder="محمد أحمد الزهراني">
                     </div>
-
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">تاريخ الميلاد *</label>
@@ -1925,61 +1946,56 @@
                             <input id="registrationDate" class="form-input" type="date" required>
                         </div>
                     </div>
-
+                    <div class="form-group">
+                        <label class="form-label">الحلقة</label>
+                        <select id="halaqa" class="form-input">
+                            <option value="">— بدون حلقة —</option>
+                        </select>
+                    </div>
+                    <div class="form-section-title"><span data-icon="phone" data-icon-size="16"></span> ولي الأمر والتواصل</div>
                     <div class="form-group">
                         <label class="form-label">ولي أمر موجود مسبقاً</label>
                         <select id="existingParentId" class="form-input" onclick="populateExistingParentSelect()" onfocus="populateExistingParentSelect()" onchange="toggleExistingParentFields()">
                             <option value="">— أدخل بيانات ولي أمر جديد بالأسفل —</option>
                         </select>
                     </div>
-
                     <div id="newParentFields">
-                    <div class="form-group">
-                        <label class="form-label">اسم ولي الأمر *</label>
-                        <input id="guardianName" class="form-input" type="text" placeholder="اسم ولي الأمر">
-                    </div>
-
-                    <div class="form-row">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">اسم ولي الأمر *</label>
+                                <input id="guardianName" class="form-input" type="text" placeholder="اسم ولي الأمر">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">صلة القرابة *</label>
+                                <select id="guardianRelationship" class="form-input" required>
+                                    <option value="">— اختر —</option>
+                                    <option value="Father">أب</option>
+                                    <option value="Mother">أم</option>
+                                    <option value="Uncle">عم</option>
+                                    <option value="Brother">أخ</option>
+                                    <option value="MaternalUncle">خال</option>
+                                    <option value="Other">أخرى</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="form-group">
                             <label class="form-label">رقم هاتف ولي الأمر *</label>
                             <input id="parentPhone" class="form-input" type="tel" placeholder="09xxxxxxxx">
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">صلة القرابة *</label>
-                            <select id="guardianRelationship" class="form-input" required>
-                                <option value="">— اختر —</option>
-                                <option value="Father">أب</option>
-                                <option value="Mother">أم</option>
-                                <option value="Uncle">عم</option>
-                                <option value="Brother">أخ</option>
-                                <option value="MaternalUncle">خال</option>
-                                <option value="Other">أخرى</option>
-                            </select>
+                    </div>
+                    <div class="form-optional">
+                        <div class="form-section-title gold"><span data-icon="home" data-icon-size="16"></span> السكن وهاتف الطالب</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">رقم هاتف الطالب</label>
+                                <input id="phone" class="form-input" type="tel" placeholder="09xxxxxxxx">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">السكن</label>
+                                <input id="residence" class="form-input" type="text" placeholder="المدينة / الحي">
+                            </div>
                         </div>
                     </div>
-                    </div>
-
-                    <div class="form-section-title">معلومات إضافية</div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">رقم هاتف الطالب</label>
-                            <input id="phone" class="form-input" type="tel" placeholder="09xxxxxxxx">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">السكن</label>
-                            <input id="residence" class="form-input" type="text" placeholder="المدينة / الحي">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">الحلقة</label>
-                            <select id="halaqa" class="form-input">
-                                <option value="">— بدون حلقة —</option>
-                            </select>
-                        </div>
-                    </div>
-
                 </div>
 
                 <div class="modal-footer">
@@ -2202,6 +2218,7 @@
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="parentEditId">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> بيانات ولي الأمر</div>
                     <div class="form-group">
                         <label class="form-label">الاسم *</label>
                         <input class="form-input" id="parentFormFullName" type="text">
@@ -2210,6 +2227,7 @@
                         <label class="form-label">رقم الهاتف *</label>
                         <input class="form-input" id="parentFormPhone" type="tel" placeholder="09xxxxxxxx">
                     </div>
+                    <div class="form-section-title gold"><span data-icon="users" data-icon-size="16"></span> الأبناء</div>
                     <div class="form-group">
                         <label class="form-label">ربط بالأبناء</label>
                         <div id="parentChildrenCheckboxes" style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px"></div>
@@ -2255,6 +2273,7 @@
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="userEditId">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> بيانات المستخدم</div>
                     <div class="form-group">
                         <label class="form-label">الاسم</label>
                         <input class="form-input" id="userEditFullName" type="text">
@@ -2263,6 +2282,7 @@
                         <label class="form-label">الهاتف</label>
                         <input class="form-input" id="userEditPhone" type="tel">
                     </div>
+                    <div class="form-section-title gold"><span data-icon="lock" data-icon-size="16"></span> الدور والحساب</div>
                     <div class="form-group">
                         <label class="form-label">الدور</label>
                         <select class="form-input" id="userEditRole">
@@ -2289,7 +2309,7 @@
 
         <!-- Announcement Modal -->
         <div class="modal-overlay" id="addAnnModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="megaphone" data-icon-size="18"></span> إعلان جديد</h3>
                     <button class="modal-close" onclick="closeModal('addAnnModal')"><span data-icon="x" data-icon-size="16"></span></button>
@@ -2325,32 +2345,31 @@
 
         <!-- Add Teacher Modal -->
         <div class="modal-overlay" id="addTeacherModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="user-check" data-icon-size="18"></span> إضافة محفظ</h3>
                     <button class="modal-close" onclick="closeModal('addTeacherModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> البيانات الأساسية</div>
                     <div class="form-row">
                         <div class="form-group">
-
                             <label class="form-label">الاسم الثلاثي *</label>
                             <input id="teacherFullName" class="form-input" type="text" placeholder="عبدالله أحمد السلمي" autocomplete="name">
                         </div>
                         <div class="form-group">
-
-                            <label class="form-label">رقم الهاتف *</label>
-                            <input id="teacherPhone" class="form-input" type="tel" placeholder="09xxxxxxxx" inputmode="numeric" maxlength="10" autocomplete="tel">
+                            <label class="form-label">تاريخ الميلاد *</label>
+                            <input id="teacherBirthDate" class="form-input" type="date" required>
                         </div>
                     </div>
-
                     <div class="form-group">
-                        <label class="form-label">تاريخ الميلاد *</label>
-                        <input id="teacherBirthDate" class="form-input" type="date" required>
+                        <label class="form-label">رقم الهاتف *</label>
+                        <input id="teacherPhone" class="form-input" type="tel" placeholder="09xxxxxxxx" inputmode="numeric" maxlength="10" autocomplete="tel">
                     </div>
+                    <div class="form-section-title gold"><span data-icon="award" data-icon-size="16"></span> المؤهل</div>
                     <div class="form-group">
                         <label class="form-label">التخصص / المؤهل</label>
-                        <input type="text" id="teacherQualification" class="form-input" placeholder="حافظ للقرآن الكريم كاملاً">
+                        <input id="teacherQualification" class="form-input" type="text" placeholder="حافظ للقرآن الكريم كاملاً">
                     </div>
                     <p style="font-size:12px;color:var(--text-muted);margin-top:8px"><span data-icon="alert-triangle" data-icon-size="13"></span> يُنشأ حساب تلقائياً بكلمة مرور مؤقتة — ستُعرض بعد الحفظ</p>
                 </div>
@@ -2380,12 +2399,13 @@
 
         <!-- Add Circle Modal -->
         <div class="modal-overlay" id="addCircleModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="circle-dot" data-icon-size="18"></span> إنشاء حلقة جديدة</h3>
                     <button class="modal-close" onclick="closeModal('addCircleModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
+                    <div class="form-section-title"><span data-icon="users" data-icon-size="16"></span> بيانات الحلقة</div>
                     <div class="form-group">
                         <label class="form-label">اسم الحلقة *</label>
                         <input id="circleName" class="form-input" type="text" placeholder="مثال: حلقة الفجر">
@@ -2402,6 +2422,11 @@
                             <input id="circleLocation" class="form-input" type="text" placeholder="القاعة 1">
                         </div>
                     </div>
+                    <div class="form-group">
+                        <label class="form-label">السعة القصوى</label>
+                        <input id="circleCapacity" class="form-input" type="number" placeholder="20">
+                    </div>
+                    <div class="form-section-title"><span data-icon="clock" data-icon-size="16"></span> الموعد</div>
                     <!-- جدول مرن: صلاة أو وقت مخصص -->
                     <div class="form-group">
                         <label class="form-label">نوع الجدول</label>
@@ -2457,10 +2482,7 @@
                         <!-- إخفاء الحقل القديم — يُملأ برمجياً -->
                         <input type="hidden" id="circleTime">
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">السعة القصوى</label>
-                        <input id="circleCapacity" class="form-input" type="number" placeholder="20">
-                    </div>
+                    <div class="form-section-title gold"><span data-icon="star" data-icon-size="16"></span> حلقة إضافية</div>
                     <div class="form-group">
                         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
                             <input type="checkbox" id="circleIsExtra" onchange="toggleCircleExtraFields(this.checked)"> حلقة إضافية (صيف/عطلة/رغبة)
@@ -2496,6 +2518,7 @@
                     <button class="modal-close" onclick="closeModal('addAdminModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> البيانات الأساسية</div>
                     <div class="form-group">
                         <label class="form-label">الاسم الثلاثي *</label>
                         <input id="adminFullName" class="form-input" type="text" placeholder="محمد أحمد الزهراني">
@@ -2536,22 +2559,26 @@
                     <button class="modal-close" onclick="closeModal('addInvoiceModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> صاحب الفاتورة</div>
                     <div class="form-group">
                         <label class="form-label">الطالب *</label>
                         <select id="invoiceStudentId" class="form-input" onchange="onInvoiceStudentChanged()"></select>
                     </div>
                     <div id="invoiceParentHint" style="display:none;margin:-4px 0 14px;padding:10px 12px;border-radius:10px;background:rgba(26, 92, 58,0.08);font-size:13px;color:var(--text-muted)"></div>
-                    <div class="form-group">
-                        <label class="form-label">المبلغ (د.ل) *</label>
-                        <input type="number" id="invoiceAmount" class="form-input" min="0.01" step="0.01" placeholder="مثال: 50.00">
-                    </div>
+                    <div class="form-section-title gold"><span data-icon="wallet" data-icon-size="16"></span> تفاصيل الفاتورة</div>
                     <div class="form-group">
                         <label class="form-label">البيان / الوصف</label>
-                        <input type="text" id="invoiceDesc" class="form-input" placeholder="رسوم شهر ربيع الأول">
+                        <input id="invoiceDesc" class="form-input" type="text" placeholder="رسوم شهر ربيع الأول">
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">تاريخ الاستحقاق *</label>
-                        <input type="date" id="invoiceDueDate" class="form-input">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">المبلغ (د.ل) *</label>
+                            <input id="invoiceAmount" class="form-input" type="number" placeholder="مثال: 50.00" min="0.01" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">تاريخ الاستحقاق *</label>
+                            <input id="invoiceDueDate" class="form-input" type="date">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -2563,7 +2590,7 @@
 
         <!-- تعديل جلسة تسميع -->
         <div class="modal-overlay" id="editHifzModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="edit" data-icon-size="18"></span> تعديل جلسة التسميع</h3>
                     <button class="modal-close" onclick="closeModal('editHifzModal')"><span data-icon="x" data-icon-size="16"></span></button>
@@ -2578,6 +2605,7 @@
                             <option value="Revision">مراجعة</option>
                         </select>
                     </div>
+                    <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">السورة *</label>
                         <input type="text" class="form-input" id="editHifzSurah" maxlength="50">
@@ -2586,6 +2614,8 @@
                         <label class="form-label">إلى سورة (للمراجعة)</label>
                         <input type="text" class="form-input" id="editHifzToSurah" maxlength="50">
                     </div>
+                    </div>
+                    <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">الآيات (مثال: 1-10)</label>
                         <input type="text" class="form-input" id="editHifzVerses" maxlength="50" dir="ltr">
@@ -2593,6 +2623,7 @@
                     <div class="form-group">
                         <label class="form-label">التقييم *</label>
                         <select class="form-input" id="editHifzEvaluation"></select>
+                    </div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">ملاحظة</label>
@@ -2615,17 +2646,20 @@
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="editInvoiceId">
+                    <div class="form-section-title gold"><span data-icon="wallet" data-icon-size="16"></span> تفاصيل الفاتورة</div>
                     <div class="form-group">
                         <label class="form-label">الوصف *</label>
-                        <input type="text" id="editInvoiceDescription" class="form-input" maxlength="200">
+                        <input id="editInvoiceDescription" class="form-input" type="text" maxlength="200">
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">المبلغ (د.ل) *</label>
-                        <input type="number" id="editInvoiceAmount" class="form-input" min="1" step="0.01">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">تاريخ الاستحقاق *</label>
-                        <input type="date" id="editInvoiceDueDate" class="form-input">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">المبلغ (د.ل) *</label>
+                            <input id="editInvoiceAmount" class="form-input" type="number" min="1" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">تاريخ الاستحقاق *</label>
+                            <input id="editInvoiceDueDate" class="form-input" type="date">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -2637,39 +2671,49 @@
 
         <!-- Edit Student Modal -->
         <div class="modal-overlay" id="editStudentModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="edit" data-icon-size="18"></span> تعديل بيانات الطالب</h3>
                     <button class="modal-close" onclick="closeModal('editStudentModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
-                <div class="modal-body">
+                <div class="form-mode-bar">
+                    <div class="form-mode-tabs" role="group" aria-label="عرض الحقول">
+                        <button type="button" data-mode="basic" onclick="setFormMode('editStudentModal', 'basic')">بيانات أساسية</button>
+                        <button type="button" data-mode="all" onclick="setFormMode('editStudentModal', 'all')">جميع البيانات</button>
+                    </div>
+                </div>
+                <div class="modal-body" data-form-mode="all" data-form-default="all">
                     <input type="hidden" id="editStudentId">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> البيانات الأساسية</div>
                     <div class="form-group">
-                        <label>الاسم الثلاثي *</label>
-                        <input type="text" id="editStudentName" class="form-control">
+                        <label class="form-label">الاسم الثلاثي *</label>
+                        <input id="editStudentName" class="form-input" type="text" placeholder="محمد أحمد الزهراني">
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>تاريخ الميلاد *</label>
-                            <input type="date" id="editStudentBirthDate" class="form-control">
+                            <label class="form-label">تاريخ الميلاد *</label>
+                            <input id="editStudentBirthDate" class="form-input" type="date" required>
                         </div>
                         <div class="form-group">
-                            <label>تاريخ التسجيل *</label>
-                            <input type="date" id="editStudentRegistrationDate" class="form-control">
+                            <label class="form-label">تاريخ التسجيل *</label>
+                            <input id="editStudentRegistrationDate" class="form-input" type="date" required>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>اسم ولي الأمر *</label>
-                        <input type="text" id="editGuardianName" class="form-control">
+                        <label class="form-label">الحلقة</label>
+                        <select id="editStudentCircle" class="form-input">
+                            <option value="">— بدون حلقة —</option>
+                        </select>
                     </div>
+                    <div class="form-section-title"><span data-icon="phone" data-icon-size="16"></span> ولي الأمر والتواصل</div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>رقم هاتف ولي الأمر *</label>
-                            <input type="tel" id="editParentPhone" class="form-control">
+                            <label class="form-label">اسم ولي الأمر *</label>
+                            <input id="editGuardianName" class="form-input" type="text" placeholder="اسم ولي الأمر">
                         </div>
                         <div class="form-group">
-                            <label>صلة القرابة *</label>
-                            <select id="editGuardianRelationship" class="form-control">
+                            <label class="form-label">صلة القرابة *</label>
+                            <select id="editGuardianRelationship" class="form-input" required>
                                 <option value="Father">أب</option>
                                 <option value="Mother">أم</option>
                                 <option value="Uncle">عم</option>
@@ -2679,23 +2723,21 @@
                             </select>
                         </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>الحلقة</label>
-                            <select id="editStudentCircle" class="form-control">
-                                <option value="">— بدون حلقة —</option>
-                            </select>
-                        </div>
+                    <div class="form-group">
+                        <label class="form-label">رقم هاتف ولي الأمر *</label>
+                        <input id="editParentPhone" class="form-input" type="tel" placeholder="09xxxxxxxx">
                     </div>
-                    <div class="form-section-title">معلومات إضافية</div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>رقم هاتف الطالب</label>
-                            <input type="tel" id="editStudentPhone" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label>السكن</label>
-                            <input type="text" id="editStudentResidence" class="form-control">
+                    <div class="form-optional">
+                        <div class="form-section-title gold"><span data-icon="home" data-icon-size="16"></span> السكن وهاتف الطالب</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">رقم هاتف الطالب</label>
+                                <input id="editStudentPhone" class="form-input" type="tel" placeholder="09xxxxxxxx">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">السكن</label>
+                                <input id="editStudentResidence" class="form-input" type="text" placeholder="المدينة / الحي">
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2708,31 +2750,34 @@
 
         <!-- Edit Teacher Modal -->
         <div class="modal-overlay" id="editTeacherModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="edit" data-icon-size="18"></span> تعديل بيانات المحفظ</h3>
                     <button class="modal-close" onclick="closeModal('editTeacherModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="editTeacherId">
+                    <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> البيانات الأساسية</div>
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">الاسم الثلاثي</label>
-                            <input type="text" id="editTeacherName" class="form-input" placeholder="عبدالله أحمد السلمي">
+                            <input id="editTeacherName" class="form-input" type="text" placeholder="عبدالله أحمد السلمي">
                         </div>
                         <div class="form-group">
-
                             <label class="form-label">تاريخ الميلاد</label>
-                            <input type="date" id="editTeacherBirthDate" class="form-input">
+                            <input id="editTeacherBirthDate" class="form-input" type="date">
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">التخصص / المؤهل</label>
-                        <input type="text" id="editTeacherQual" class="form-input" placeholder="حافظ للقرآن الكريم كاملاً">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">التقييم (من 5)</label>
-                        <input type="number" id="editTeacherRating" class="form-input" min="0" max="5" step="0.1" placeholder="4.5">
+                    <div class="form-section-title gold"><span data-icon="award" data-icon-size="16"></span> المؤهل والتقييم</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">التخصص / المؤهل</label>
+                            <input id="editTeacherQual" class="form-input" type="text" placeholder="حافظ للقرآن الكريم كاملاً">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">التقييم (من 5)</label>
+                            <input id="editTeacherRating" class="form-input" type="number" placeholder="4.5" min="0" max="5" step="0.1">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -2744,13 +2789,14 @@
 
         <!-- Edit Circle Modal -->
         <div class="modal-overlay" id="editCircleModal">
-            <div class="modal">
+            <div class="modal modal-wide">
                 <div class="modal-header">
                     <h3><span data-icon="edit" data-icon-size="18"></span> تعديل الحلقة</h3>
                     <button class="modal-close" onclick="closeModal('editCircleModal')"><span data-icon="x" data-icon-size="16"></span></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="editCircleId">
+                    <div class="form-section-title"><span data-icon="users" data-icon-size="16"></span> بيانات الحلقة</div>
                     <div class="form-group">
                         <label class="form-label">اسم الحلقة</label>
                         <input type="text" id="editCircleName" class="form-input">
@@ -2767,6 +2813,10 @@
                             <input type="text" id="editCircleLocation" class="form-input">
                         </div>
                     </div>
+                    <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#ef4444">
+                        <input type="checkbox" id="editCircleRemoveTeacher"> إزالة المحفظ
+                    </label>
+                    <div class="form-section-title"><span data-icon="clock" data-icon-size="16"></span> الموعد</div>
                     <!-- جدول مرن مطابق لـ Add -->
                     <div class="form-group">
                         <label class="form-label">نوع الجدول</label>
@@ -2822,9 +2872,6 @@
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-outline" onclick="closeModal('editCircleModal')">إلغاء</button>
-                    <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#ef4444">
-                        <input type="checkbox" id="editCircleRemoveTeacher"> إزالة المحفظ
-                    </label>
                     <button class="btn btn-primary" onclick="submitEditCircle()"><span data-icon="save" data-icon-size="14"></span> حفظ</button>
                 </div>
             </div>
@@ -2858,6 +2905,7 @@
                     <button class="close-modal" onclick="closeUploadLibraryModal()">×</button>
                 </div>
                 <form id="uploadLibraryForm" onsubmit="handleUploadLibrary(event)">
+                    <div class="modal-body">
                     <div class="form-group">
                         <label>عنوان الكتاب أو الملف</label>
                         <input type="text" class="form-control" name="title" required placeholder="مثال: متن تحفة الأطفال">
@@ -2884,7 +2932,8 @@
                         <input type="file" class="form-control" name="file" accept=".pdf" required>
                         <small style="color:var(--text-muted)">يسمح بملفات PDF فقط (الحد الأقصى 50 ميجابايت).</small>
                     </div>
-                    <div style="margin-top:20px; text-align:left">
+                    </div>
+                    <div class="modal-footer">
                         <button type="button" class="btn btn-outline" onclick="closeUploadLibraryModal()">إلغاء</button>
                         <button type="submit" class="btn btn-primary" id="btnUploadLibrary">رفع الملف <span data-icon="upload" data-icon-size="14"></span></button>
                     </div>
@@ -3017,7 +3066,7 @@
 
         <!-- مودال إضافة/تعديل قائمة الانتظار -->
         <div class="modal-overlay" id="waitingListFormModal">
-            <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal modal-wide" onclick="event.stopPropagation()">
                 <div class="modal-header">
                     <h3 id="waitingListFormTitle"><span data-icon="clock" data-icon-size="16"></span> إضافة لقائمة الانتظار</h3>
                     <button class="close-modal" onclick="closeModal('waitingListFormModal')">×</button>
@@ -3025,6 +3074,7 @@
                 <form id="waitingListForm" onsubmit="saveWaitingListEntry(event)">
                     <div class="modal-body">
                         <input type="hidden" id="waitingEntryId" value="">
+                        <div class="form-section-title"><span data-icon="user" data-icon-size="16"></span> البيانات الأساسية</div>
                         <div class="form-group">
                             <label>اسم الطالب *</label><input class="form-control" id="wlFullName"
                                                               required>
@@ -3039,6 +3089,7 @@
                                                            id="wlAge" type="number" min="4" max="80">
                             </div>
                         </div>
+                        <div class="form-section-title"><span data-icon="phone" data-icon-size="16"></span> ولي الأمر والتواصل</div>
                         <div class="form-group">
                             <label>اسم ولي الأمر</label><input class="form-control" id="wlParentName">
                         </div>
@@ -3046,6 +3097,7 @@
                             <label>هاتف ولي الأمر *</label><input class="form-control" id="wlParentPhone"
                                                                 type="tel" required placeholder="09xxxxxxxx">
                         </div>
+                        <div class="form-section-title gold"><span data-icon="book-open" data-icon-size="16"></span> الرغبة والمتابعة</div>
                         <div class="form-row" style="display:flex;gap:12px">
                             <div class="form-group" style="flex:1">
                                 <label>المستوى المطلوب</label>
@@ -3131,6 +3183,30 @@
                 </div>
             </div>
         </div>
+        <!-- ─── معاينة المطبوعات (js/print-preview.js) ─── -->
+        <div class="modal-overlay" id="printPreviewModal" role="dialog" aria-modal="true" aria-labelledby="printPreviewTitle">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3 id="printPreviewTitle">معاينة المستند</h3>
+                    <button type="button" class="modal-close" onclick="NoorPrint.close()" aria-label="إغلاق"><span data-icon="x" data-icon-size="16"></span></button>
+                </div>
+                <div class="print-preview-bar">
+                    <button type="button" class="btn btn-primary" id="printPreviewPrint" onclick="NoorPrint.print()"><span data-icon="printer" data-icon-size="14"></span> طباعة</button>
+                    <button type="button" class="btn btn-outline" id="printPreviewPdf" onclick="NoorPrint.downloadPdf()"><span data-icon="download" data-icon-size="14"></span> تصدير PDF</button>
+                    <button type="button" class="btn btn-outline" id="printPreviewExcel" onclick="NoorPrint.downloadExcel()" hidden><span data-icon="download" data-icon-size="14"></span> تصدير Excel</button>
+                    <label class="print-preview-options" id="printPreviewOptions" hidden>
+                        <span id="printPreviewOptionsLabel"></span>
+                        <select class="form-input" id="printPreviewSelect" onchange="NoorPrint.load()"></select>
+                    </label>
+                </div>
+                <div class="print-preview-notice" id="printPreviewNotice" role="status" hidden></div>
+                <div class="print-preview-stage">
+                    <div class="print-preview-state" id="printPreviewState" role="status"></div>
+                    <button type="button" class="btn btn-primary" id="printPreviewOpen" onclick="NoorPrint.openInTab()" hidden>فتح المستند</button>
+                    <iframe id="printPreviewFrame" title="معاينة المستند" hidden></iframe>
+                </div>
+            </div>
+        </div>
         <div class="toast-container" id="toastContainer"></div>
 
         <!-- Global Loading Overlay -->
@@ -3145,8 +3221,8 @@
         <script src="/js/app.js"></script>
         <script src="/js/utils.js"></script>
         <script>if (typeof syncNoorUtils === 'function') syncNoorUtils();</script>
-        <script src="/js/api.js?v=5"></script>
-        <script src="/js/ui.js?v=12"></script>
+        <script src="/js/api.js?v=7"></script>
+        <script src="/js/ui.js?v=13"></script>
         <script>
             // شبكة أمان: إن وُجدت الدالة على NoorApp فقط انقلها لـ window (لحماية onclick)
             if (typeof window.toggleSidebar !== 'function' && window.NoorApp?.ui?.toggleSidebar) {
@@ -3157,9 +3233,9 @@
         </script>
         <script src="/js/modals.js?v=6"></script>
         <script src="/js/auth.js?v=12"></script>
-        <script src="/js/dashboard.js?v=9"></script>
+        <script src="/js/dashboard.js?v=10"></script>
         <script src="/js/students.js?v=7"></script>
-        <script src="/js/attendance.js?v=8"></script>
+        <script src="/js/attendance.js?v=9"></script>
         <script src="/js/quran-text.js?v=2"></script>
         <script src="/js/mushaf-viewer.js?v=1"></script>
         <script src="/js/hifz.js?v=9"></script>
@@ -3170,15 +3246,16 @@
         <!-- All inline scripts have been extracted into modular JS files -->
         <script src="/js/pedagogical.js?v=4"></script>
         <script src="/js/teachers.js?v=6"></script>
-        <script src="/js/reports.js?v=3"></script>
+        <script src="/js/print-preview.js?v=1"></script>
+        <script src="/js/reports.js?v=4"></script>
         <script src="/js/app-ui-extensions.js?v=10"></script>
         <script src="/js/payments.js?v=4"></script>
         <script src="/js/monthly-rating.js?v=3"></script>
-        <script src="/js/page-controller.js?v=12"></script>
-        <script src="/js/account-menu.js?v=3"></script>
+        <script src="/js/page-controller.js?v=13"></script>
+        <script src="/js/account-menu.js?v=4"></script>
         <script src="/js/list-tools.js?v=1"></script>
         <script src="/js/reminders.js?v=1"></script>
-        <script src="/js/smart-features.js?v=1"></script>
+        <script src="/js/smart-features.js?v=2"></script>
         <script src="/js/engagement.js?v=3"></script>
         <script>
             // مساعد الجدول المرن للحلقات
@@ -3206,53 +3283,8 @@
 
 
 
-            // printAttendance نظيفة بدون dropdowns
-            function printAttendance() {
-                const rows = [...document.querySelectorAll('#attendanceList tbody tr')];
-                if (!rows.length) { showToast('لا توجد بيانات للطباعة'); return; }
-
-                const raw = document.getElementById('attendanceDatePicker')?.value || '';
-                const parts = raw.split('-').map(Number);
-                const _d = (parts.length === 3 && parts[0])
-                    ? new Date(parts[0], parts[1] - 1, parts[2])
-                    : new Date();
-                const _arDays = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-                const _arMonths = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-                const date = `${_arDays[_d.getDay()]} ${_d.getDate()} ${_arMonths[_d.getMonth()]} ${_d.getFullYear()}`;
-                const rowsHtml = rows.map(r => {
-                    const cells = r.querySelectorAll('td');
-                    const name = cells[0]?.textContent?.trim() || '';
-                    const status = cells[1]?.querySelector('.status-badge')?.textContent?.trim() || '—';
-                    return `<tr><td>${name}</td><td>${status}</td><td></td></tr>`;
-                }).join('');
-
-                const win = window.open('', '_blank');
-                win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar">
-                                                            <head><meta charset="UTF-8"><title>سجل الحضور</title>
-                                                            <style>
-                                                                body { font-family: 'Tajawal', Tahoma, sans-serif; padding: 20px; direction: rtl; }
-                                                                h2 { text-align: center; margin-bottom: 4px; }
-                                                                p  { text-align: center; color: #666; margin-bottom: 20px; font-size: 13px; }
-                                                                table { width: 100%; border-collapse: collapse; }
-                                                                th, td { border: 1px solid #ccc; padding: 10px 14px; font-size: 13px; text-align: right; }
-                                                                th { background: #f1f5f9; font-weight: 700; }
-                                                                @media print { body { padding: 0; } }
-                                                            <\/style><\/head>
-                                                            <body>
-                                                                <h2>سجل الحضور والغياب</h2>
-                                                                <p>${date}</p>
-                                                                <table>
-                                                                    <thead><tr><th>اسم الطالب</th><th>الحالة</th><th>ملاحظات</th></tr></thead>
-                                                                    <tbody>${rowsHtml}</tbody>
-                                                                </table>
-                                                            <\/body><\/html>`);
-                win.document.close();
-                win.focus();
-                setTimeout(() => { win.print(); win.close(); }, 400);
-            }
-
             // دالة بسيطة للتقارير
-            const _typeAr = {attendance:'حضور وغياب',hifz:'حفظ وتسميع',payments:'مالية',students:'طلاب'};
+            const _typeAr = {attendance:'حضور وغياب',hifz:'حفظ وتسميع',payments:'مالية',students:'طلاب',center:'التقرير الشامل'};
             function _fmtArDate(iso) {
                 if (!iso) return '—';
                 const p = String(iso).split('-').map(Number);
@@ -3282,6 +3314,8 @@
                     res.innerHTML = '<div class="report-empty"><p>اختر نوع التقرير والفترة الزمنية</p></div>';
                     return;
                 }
+                const circleFilter = document.getElementById('reportCircleFilter');
+                if (circleFilter) circleFilter.disabled = type === 'center'; // الشامل يغطي المركز كله
                 res.innerHTML = '<div class="report-empty"><span class="spin-icon" data-icon="loader" data-icon-size="14"></span> جاري تحميل التقرير...</div>';
                 let url = `/reports/summary?type=${encodeURIComponent(type || 'attendance')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
                 if (circleId) url += `&circleId=${encodeURIComponent(circleId)}`;
@@ -3311,6 +3345,8 @@
                             totalActive: 'طلاب نشطون',
                             withCircle: 'منضمون لحلقة',
                             withoutCircle: 'بدون حلقة',
+                            totalTeachers: 'المحفّظون',
+                            totalCircles: 'الحلقات',
                             message: 'ملاحظة'
                         };
                         const metricIcons = {
@@ -3320,6 +3356,7 @@
                             reviewSessions: 'refresh-cw', versesMemorized: 'star', totalInvoices: 'credit-card',
                             paid: 'check-circle', unpaid: 'alert-triangle', amountPaid: 'wallet', amountDue: 'wallet',
                             totalActive: 'users', withCircle: 'circle-dot', withoutCircle: 'circle-dot',
+                            totalTeachers: 'user-check', totalCircles: 'circle-dot',
                             message: 'info'
                         };
                         const accents = ['report-accent-green','report-accent-blue','report-accent-amber','report-accent-purple','report-accent-teal','report-accent-rose','report-accent-slate'];
@@ -3336,6 +3373,18 @@
                             </div>`;
                         }).join('');
                         const levels = Array.isArray(d.byLevel) ? d.byLevel.map(x => `<span class="report-chip">${x.level || x.Level}: ${x.count || x.Count}</span>`).join('') : '';
+                        // جداول الأسماء: نفس جداول ملف PDF
+                        const tables = (Array.isArray(d.tables) ? d.tables : []).map(t => {
+                            const cls = c => (c.centered ? ' class="num"' : '');
+                            const body = t.rows.map((r, i) => `<tr><td class="num">${i + 1}</td>${r.map((v, k) => `<td${cls(t.columns[k])}>${escapeHtml(v)}</td>`).join('')}</tr>`).join('');
+                            return `<div class="table-card report-table">
+                                <h4>${escapeHtml(t.title)} <small>العدد: ${t.rows.length}</small></h4>
+                                <div class="report-table-scroll"><table>
+                                    <thead><tr><th class="num">م</th>${t.columns.map(c => `<th${cls(c)}>${escapeHtml(c.title)}</th>`).join('')}</tr></thead>
+                                    <tbody>${body || `<tr><td class="num" colspan="${t.columns.length + 1}">لا توجد بيانات</td></tr>`}</tbody>
+                                </table></div>
+                            </div>`;
+                        }).join('');
                         const note = typeof d.message === 'string' && d.message ? `<div class="report-note">${d.message}</div>` : '';
                         res.innerHTML = `<div class="report-hero">
                                 <div class="report-hero-icon">${icon('bar-chart', 26)}</div>
@@ -3344,12 +3393,13 @@
                                     <div class="report-hero-sub">الفترة: ${_fmtArDate(data.from || from)} — ${_fmtArDate(data.to || to)}</div>
                                 </div>
                                 <div class="report-hero-actions">
-                                    <button class="btn btn-outline" onclick="generateReport()" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.4)">${icon('download', 14)} تصدير PDF</button>
+                                    <button class="btn btn-outline" onclick="generateReport()" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.4)">${icon('printer', 14)} طباعة وتصدير</button>
                                 </div>
                             </div>
                             <div class="report-stat-grid">${cards || '<div class="report-empty" style="grid-column:1/-1">لا توجد بيانات لهذه الفترة</div>'}</div>
                             ${levels ? `<div class="report-chips">${levels}</div>` : ''}
-                            ${note}`;
+                            ${note}
+                            ${tables}`;
                     })
                     .catch((err) => {
                         const msg = escapeHtml(arabicError(err));
@@ -3363,9 +3413,15 @@
                 const to = document.getElementById('reportTo')?.value;
                 const circleId = document.getElementById('reportCircleFilter')?.value || '';
                 if (!from || !to) { showToast('حدد الفترة الزمنية أولاً', 'warning'); return; }
-                let url = `/reports/summary/pdf?type=${encodeURIComponent(type)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
-                if (circleId) url += `&circleId=${encodeURIComponent(circleId)}`;
-                openPdfInNewTab(url);
+                let query = `?type=${encodeURIComponent(type)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+                if (circleId && type !== 'center') query += `&circleId=${encodeURIComponent(circleId)}`;
+                const title = document.getElementById('reportType').selectedOptions[0].textContent;
+                NoorPrint.open({
+                    title,
+                    pdf: () => '/reports/summary/pdf' + query,
+                    excel: () => '/reports/summary/excel' + query,
+                    fileName: () => `${title} ${from} إلى ${to}`
+                });
             }
         </script>
 
@@ -3504,8 +3560,8 @@
                 <h3>إضافة مصروف جديد</h3>
                 <button class="modal-close" onclick="closeModal('addExpenseModal')">&times;</button>
             </div>
-            <div class="modal-body">
-                <form id="addExpenseForm" onsubmit="NoorExpenses.saveExpense(event)">
+            <form id="addExpenseForm" onsubmit="NoorExpenses.saveExpense(event)">
+                <div class="modal-body">
                     <div class="form-group">
                         <label class="form-label">بند الصرف (العنوان)</label>
                         <input type="text" id="expTitle" class="form-input" required placeholder="مثال: فاتورة كهرباء شهر 7">
@@ -3534,12 +3590,12 @@
                         <label class="form-label">ملاحظات</label>
                         <textarea id="expNotes" class="form-input" rows="3"></textarea>
                     </div>
-                    <div class="modal-footer" style="padding: 16px 0 0; border: none;">
+                </div>
+                    <div class="modal-footer">
                         <button type="button" class="btn btn-outline" onclick="closeModal('addExpenseModal')">إلغاء</button>
                         <button type="submit" class="btn btn-primary">حفظ المصروف</button>
                     </div>
-                </form>
-            </div>
+            </form>
         </div>
     </div>
 

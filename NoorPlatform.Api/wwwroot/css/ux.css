@@ -656,3 +656,80 @@ body.dark-mode .login-input .form-control:-webkit-autofill { -webkit-box-shadow:
 }
 .pw-eye:hover { color: var(--green); background: rgba(26, 92, 58, .06); }
 .pw-eye.on { color: var(--gold); }
+
+/* ═══ نوافذ الإضافة والتعديل: رأس وأزرار ثابتان والحقول وحدها تتمرّر ═══ */
+.modal { display: flex; flex-direction: column; }
+.modal > .modal-header, .modal > .modal-footer, .modal > form > .modal-footer { flex: none; }
+.modal > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.modal > .modal-body, .modal > form > .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.modal.modal-wide { max-width: 640px; }
+.modal .form-input:not(.quran-text):not(.verse-select), .modal .form-control { font-size: 16px; }
+/* الحشو العمودي فقط: أيقونة البحث وزر العين يحجزان مكانهما من الجانبين */
+.modal .form-input, .modal .form-control { padding-block: 10px; border-radius: 10px; }
+.modal textarea.form-input, .modal textarea.form-control { resize: vertical; }
+.modal .form-label, .modal .form-group > label { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.modal .form-group { margin-bottom: 14px; }
+.modal .form-section-title {
+    display: flex; align-items: center; gap: 8px; margin: 20px 0 14px; padding: 0 0 8px;
+    border-top: 0; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 800; color: var(--text);
+}
+.modal .form-section-title:first-child { margin-top: 0; }
+.modal .form-section-title [data-icon] {
+    display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px;
+    color: var(--green); background: var(--green-light);
+}
+.modal .form-section-title.gold [data-icon] { color: var(--gold); background: var(--gold-light); }
+
+/* «بيانات أساسية / جميع البيانات» */
+.form-mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    flex: none; padding: 12px 24px; border-bottom: 1px solid var(--border);
+}
+.form-mode-tabs { display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+.form-mode-tabs button {
+    border: 0; background: none; border-radius: 9px; padding: 7px 14px; cursor: pointer;
+    font-family: var(--font-body); font-size: 13px; font-weight: 700; color: var(--text-muted);
+}
+.form-mode-tabs button.active { background: var(--green); color: #fff; }
+body.dark-mode .form-mode-tabs button.active { background: #1A5C3A; }
+[data-form-mode="basic"] .form-optional { display: none; }
+
+/* ═══ نافذة معاينة المطبوعات ═══ */
+#printPreviewModal { z-index: 1250; }
+#printPreviewModal .modal { max-width: 960px; height: 92vh; max-height: 92vh; }
+.print-preview-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.print-preview-options { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; font-size: 14px; font-weight: 700; }
+.print-preview-options[hidden], .print-preview-bar .btn[hidden], .print-preview-state[hidden], #printPreviewFrame[hidden], #printPreviewOpen[hidden] { display: none; }
+.print-preview-options select { width: auto; min-width: 150px; max-width: 240px; }
+.print-preview-notice { flex: none; padding: 10px 24px; font-size: 13px; font-weight: 700; color: #92400e; background: #fffbeb; border-bottom: 1px solid #fde68a; }
+.print-preview-notice[hidden] { display: none; }
+body.dark-mode .print-preview-notice { color: #fcd34d; background: rgba(146, 64, 14, .18); border-color: rgba(251, 191, 36, .4); }
+.print-preview-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #525659; }
+.print-preview-stage iframe { width: 100%; height: 100%; border: 0; }
+.print-preview-state { padding: 20px; text-align: center; color: #fff; font-size: 15px; font-weight: 700; }
+.print-preview-state.error { color: #fecaca; }
+@media (max-width: 768px) {
+    .print-preview-bar, .form-mode-bar { padding: 10px 14px; }
+    .print-preview-options { margin-inline-start: 0; width: 100%; }
+    .print-preview-options select { flex: 1; max-width: none; }
+}
+
+/* ═══ اختيار الخط ═══ */
+.account-menu-font { display: flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 13px; color: var(--text); }
+.account-menu-font span { margin-inline-end: auto; }
+.account-menu .account-menu-font button { width: auto; padding: 5px 12px; border: 1px solid var(--border); }
+.account-menu .account-menu-font button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+[data-font-choice="tajawal"], .font-option-tajawal { font-family: 'Tajawal', sans-serif !important; }
+[data-font-choice="cairo"], .font-option-cairo { font-family: 'Cairo', sans-serif !important; }
+.font-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; max-width: 480px; }
+.font-options label { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-size: 15px; }
+.font-options label:has(input:checked) { border-color: var(--green); background: var(--green-light); }
+.font-options input { accent-color: var(--green); }
+
+/* ═══ جداول الأسماء في صفحة التقارير ═══ */
+.report-table { margin-top: 18px; }
+.report-table h4 { display: flex; justify-content: space-between; gap: 10px; padding: 14px 16px; font-size: 15px; font-weight: 800; }
+.report-table h4 small { font-weight: 600; color: var(--text-muted); }
+.report-table .report-table-scroll { overflow: auto; max-height: 60vh; }
+.report-table thead th { position: sticky; top: 0; background: #1A5C3A; color: #fff; white-space: nowrap; }
+.report-table td.num, .report-table th.num { text-align: center; }

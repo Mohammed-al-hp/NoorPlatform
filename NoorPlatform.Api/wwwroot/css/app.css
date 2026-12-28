@@ -32,7 +32,6 @@
             --amber-dark: #b45309;
             --indigo-light: #e0e7ff;
             --indigo-dark: #4338ca;
-            --font-body: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
             --font-quran: 'Amiri', 'Traditional Arabic', serif;
         }
 
@@ -89,7 +88,7 @@
         }
 
         body {
-            font-family: 'Tajawal', 'Segoe UI', Tahoma, 'Arial Unicode MS', sans-serif;
+            font-family: var(--font-body);
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
@@ -218,7 +217,7 @@
             color: rgba(255, 255, 255, 0.5);
             font-size: 11px;
             cursor: pointer;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
             transition: .2s;
         }
 
@@ -335,7 +334,7 @@
             cursor: pointer;
             color: rgba(239, 68, 68, 0.7);
             font-size: 13px;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
             font-weight: 500;
             transition: .25s;
         }
@@ -427,7 +426,7 @@
             .search-box input {
                 border: none;
                 background: none;
-                font-family: 'Tajawal', sans-serif;
+                font-family: var(--font-body);
                 font-size: 13px;
                 color: var(--text);
                 outline: none;
@@ -650,7 +649,7 @@
             border-radius: 8px;
             padding: 6px 12px;
             font-size: 12px;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
             color: var(--text-muted);
             cursor: pointer;
             transition: .2s;
@@ -907,7 +906,7 @@
             gap: 8px;
             padding: 10px 20px;
             border-radius: 12px;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
             font-size: 14px;
             font-weight: 700;
             border: none;
@@ -962,7 +961,7 @@
             border-radius: 10px;
             border: 1px solid var(--border);
             background: #fff;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
             font-size: 13px;
             color: var(--text);
             cursor: pointer;
@@ -1160,7 +1159,7 @@
             font-weight: 600;
             cursor: pointer;
             transition: .2s;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
         }
 
             .circle-chip.active {
@@ -1627,7 +1626,7 @@
     padding: 11px 14px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 14px;
     color: var(--text);
     background: #fff;
@@ -1664,7 +1663,7 @@
     border-radius: 10px;
     border: none;
     background: none;
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -1982,7 +1981,7 @@
     width: 100%;
     border: none;
     background: transparent;
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 14px;
     color: var(--text);
     outline: none;
@@ -2029,7 +2028,7 @@
     border-radius: 12px;
     border: 1.5px solid var(--border);
     background: var(--card);
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -2052,7 +2051,7 @@
     .filter-chip select {
         border: none;
         background: none;
-        font-family: 'Tajawal', sans-serif;
+        font-family: var(--font-body);
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
@@ -2147,7 +2146,7 @@
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
     border: 1px solid var(--border);
     cursor: pointer;
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 13px;
     font-weight: 700;
     color: var(--text);
@@ -2628,7 +2627,7 @@ body.dark-mode input[type="time"] {
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 6px 10px;
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--font-body);
     font-size: 13px;
     text-align: center;
     max-width: 150px;
@@ -3210,7 +3209,7 @@ body.dark-mode .bottom-nav {
             gap: 6px;
             cursor: pointer;
             transition: 0.2s;
-            font-family: 'Tajawal', sans-serif;
+            font-family: var(--font-body);
             font-weight: 700;
         }
 
@@ -3772,7 +3771,7 @@ body.dark-mode .parent-grade.fail { background: rgba(245,181,176,.12); color: #f
 
 /* ═══ نص القرآن (رواية قالون) واختيار الآيات ═══ */
 .quran-text { font-family: 'UthmanicQaloun', 'Amiri', serif; font-size: 1.15em; line-height: 2; }
-.verse-select { font-family: 'UthmanicQaloun', 'Tajawal', sans-serif; }
+.verse-select { font-family: 'UthmanicQaloun', var(--font-body); }
 .verse-picker-tools { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
 .verse-picker-tools .btn { font-size: 12px; padding: 6px 12px; }
 .verse-search { position: relative; flex: 1; min-width: 200px; }

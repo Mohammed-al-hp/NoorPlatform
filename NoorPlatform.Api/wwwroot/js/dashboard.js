@@ -109,7 +109,7 @@
                                 maintainAspectRatio: false,
                                 cutout: '75%',
                                 plugins: {
-                                    legend: { position: 'bottom', labels: { font: { family: 'Tajawal' } } }
+                                    legend: { position: 'bottom', labels: { font: { family: window.NoorFont.family() } } }
                                 }
                             }
                         });

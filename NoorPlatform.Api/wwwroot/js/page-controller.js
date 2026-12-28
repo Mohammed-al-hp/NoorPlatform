@@ -314,6 +314,7 @@
         }
 
         if (phone && !/^09\d{8}$/.test(phone.replace(/\D/g, ''))) {
+            setFormMode('addStudentModal', 'all'); // الحقل قد يكون مخفياً في «بيانات أساسية»
             showToast('رقم هاتف الطالب غير صالح. يجب أن يبدأ بـ 09 ويتكون من 10 أرقام', 'error');
             return;
         }
