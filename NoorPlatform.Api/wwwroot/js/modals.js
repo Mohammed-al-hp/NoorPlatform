@@ -76,10 +76,8 @@
     }
 
     function navBottom(page, el) {
-        document.querySelectorAll('.bottom-nav-item').forEach(i => i.classList.remove('active'));
-        if (el) el.classList.add('active');
-        const navEl = document.querySelector('[onclick*="navigate(\'' + page + '\'"]');
-        navigate(page, navEl);
+        const navEl = document.querySelector('.nav-item[onclick*="navigate(\'' + page + '\'"]');
+        global.navigate(page, navEl);
     }
 
     global.NoorApp = global.NoorApp || {};

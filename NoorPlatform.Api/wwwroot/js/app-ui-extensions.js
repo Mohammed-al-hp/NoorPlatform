@@ -489,12 +489,11 @@
         const _origNavigate = navigate;
         global.navigate = function (page, el) {
             _origNavigate(page, el);
-            const bnMap = { dashboard: 0, students: 1, attendance: 2, memorization: 3, announcements: 4 };
-            const bnItems = document.querySelectorAll('.bottom-nav-item');
-            bnItems.forEach(i => i.classList.remove('active'));
-            if (bnMap[page] !== undefined && bnItems[bnMap[page]]) {
-                bnItems[bnMap[page]].classList.add('active');
-            }
+            document.querySelectorAll('.bottom-nav-item').forEach(i => {
+                const on = i.dataset.page === page;
+                i.classList.toggle('active', on);
+                if (on) i.setAttribute('aria-current', 'page'); else i.removeAttribute('aria-current');
+            });
         };
     }
 
@@ -577,38 +576,7 @@
         }
     });
 
-    // PWA & Dark Mode
-    let deferredPrompt;
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js?v=10').then(reg => {
-            reg.addEventListener('updatefound', () => {
-                const nw = reg.installing;
-                if (!nw) return;
-                nw.addEventListener('statechange', () => {
-                    if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-                        showToast('تحديث جديد متوفر — أعد تحميل الصفحة', 'info');
-                    }
-                });
-            });
-        }).catch(() => { });
-    }
-    window.addEventListener('beforeinstallprompt', e => {
-        e.preventDefault();
-        deferredPrompt = e;
-        const banner = document.getElementById('pwa-banner');
-        if (banner) banner.classList.add('show');
-    });
-    function installPWA() {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            deferredPrompt.userChoice.then(() => {
-                deferredPrompt = null;
-                const pwaBanner = document.getElementById('pwa-banner');
-                if (pwaBanner) pwaBanner.style.display = 'none';
-            });
-        }
-    }
-
+    // الوضع الليلي (التثبيت والتحديث في pwa.js)
     function toggleDarkMode() {
         const isDark = document.body.classList.toggle('dark-mode');
         localStorage.setItem('noor_dark', isDark ? '1' : '0');
@@ -754,7 +722,6 @@
     global.handleGlobalSearch = handleGlobalSearch;
     global.toggleFab = toggleFab;
     global.updateTopbarAvatar = updateTopbarAvatar;
-    global.installPWA = installPWA;
     global.toggleDarkMode = toggleDarkMode;
     global.searchAttendanceReports = searchAttendanceReports;
     global.filterAttendanceRows = filterAttendanceRows;

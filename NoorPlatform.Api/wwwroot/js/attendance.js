@@ -55,7 +55,7 @@
     function initAttendanceDateDisplay() {
         const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
         const el = document.getElementById('currentDate');
-        if (el) el.textContent = fmt(getState().date, opts);
+        if (el) el.textContent = new Date(getState().date).toLocaleDateString('ar-LY', { ...opts, numberingSystem: 'latn' });
         const picker = document.getElementById('attendanceDatePicker');
         if (picker) picker.value = ymd(getState().date);
     }

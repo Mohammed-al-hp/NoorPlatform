@@ -1,4 +1,5 @@
 {
+  "id": "/index.html",
   "name": "منصة نور لإدارة مركز وحلقات تحفيظ القرآن الكريم",
   "short_name": "منصة نور",
   "description": "نظام إدارة مراكز وحلقات تحفيظ القرآن الكريم — متابعة الحفظ والحضور والاختبارات",
@@ -12,25 +13,25 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-512.png",
+      "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "img/logo-mark.svg",
+      "src": "/img/logo-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -43,7 +44,7 @@
       "url": "/index.html#attendance",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -55,7 +56,7 @@
       "url": "/index.html#memorization",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -65,5 +66,39 @@
   "categories": [
     "education",
     "productivity"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "screenshots": [
+    {
+      "src": "/img/screenshots/phone-login.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "شاشة الدخول"
+    },
+    {
+      "src": "/img/screenshots/phone-dashboard.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "لوحة التحكم"
+    },
+    {
+      "src": "/img/screenshots/phone-attendance.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "تسجيل الحضور"
+    },
+    {
+      "src": "/img/screenshots/desktop-dashboard.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "لوحة التحكم على الحاسوب"
+    }
   ]
 }

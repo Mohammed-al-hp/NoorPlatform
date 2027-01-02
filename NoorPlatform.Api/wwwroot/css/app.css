@@ -2561,37 +2561,6 @@ body.dark-mode {
     border-radius: 50%;
 }
 
-/* ─── PWA install banner ─── */
-#pwa-banner {
-    display: none;
-    position: fixed;
-    bottom: 80px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 14px 20px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, .15);
-    z-index: 999;
-    align-items: center;
-    gap: 12px;
-    font-size: 13px;
-    max-width: 340px;
-}
-
-    #pwa-banner.show {
-        display: flex;
-    }
-
-    #pwa-banner button {
-        padding: 6px 14px;
-        border-radius: 8px;
-        border: none;
-        cursor: pointer;
-        font-size: 12px;
-    }
-
 /* ─── Dark Mode Enhanced ─── */
 body.dark-mode .sidebar {
     background: rgba(10, 15, 26, 0.75);
@@ -2870,10 +2839,6 @@ body.dark-mode .bottom-nav {
 
     .content {
         padding-bottom: 80px;
-    }
-
-    #pwa-banner {
-        bottom: 88px;
     }
 }
 

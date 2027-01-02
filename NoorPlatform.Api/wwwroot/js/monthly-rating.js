@@ -24,7 +24,7 @@
         if (!r) return '';
         const pct = Math.min(100, Math.round((r.score / 10) * 100));
         return `
-            <div class="stat-card" style="background:var(--card);color:var(--text);box-shadow:var(--shadow);padding:18px 20px">
+            <div class="stat-card" style="flex-direction:column;align-items:stretch;gap:0;background:var(--card);color:var(--text);box-shadow:var(--shadow);padding:18px 20px">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
                     <h3 style="font-size:16px;margin:0">${icon('award', { size: 16 })} ${esc(title || 'تقييم الحفظ الجديد — ' + monthLabel(r))}</h3>
                     <span style="font-size:28px;font-weight:900;color:${scoreColor(r.score)}">${r.score} <small style="font-size:14px;color:var(--text-muted)">/ 10</small></span>

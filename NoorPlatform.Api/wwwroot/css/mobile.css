@@ -133,3 +133,138 @@
         padding-bottom: 120px !important;
     }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   4) ضبط الهاتف: تنقّل واحد، أزرار متناسقة، وجداول لا تخرج من الشاشة
+   ═══════════════════════════════════════════════════════════════ */
+:root { --bnav-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
+
+/* نص الزر وأيقونته في المنتصف دائماً */
+.btn { justify-content: center; }
+.btn > [data-icon] { display: inline-flex; align-items: center; line-height: 0; flex: none; }
+
+/* عناصر الشريط السفلي أزرار حقيقية (لوحة المفاتيح وقارئ الشاشة) */
+button.bottom-nav-item { background: none; border: 0; font-family: inherit; line-height: 1.3; }
+
+@media (max-width: 768px) {
+    /* ── الشريط السفلي يكفي للتنقل: الزر العائم كان يغطي أزرار البطاقات ── */
+    .fab-container, .fab-backdrop { display: none !important; }
+
+    .bottom-nav { padding: 0 4px env(safe-area-inset-bottom, 0px); }
+    .bottom-nav-inner { height: 60px; gap: 2px; align-items: stretch; }
+    .bottom-nav-item {
+        flex: 1 1 0; min-width: 0; justify-content: center; gap: 5px;
+        padding: 4px 2px; font-size: 11px; white-space: nowrap;
+    }
+    .bottom-nav-item .bnav-icon { display: inline-flex; line-height: 0; }
+    .bottom-nav-item.active::after { top: 0; width: 28px; }
+
+    .content { padding: 14px 14px 24px !important; }
+    .main { padding-bottom: var(--bnav-h); }
+    .toast-container { bottom: calc(var(--bnav-h) + 12px); left: 12px; right: 12px; }
+
+    /* ── الأزرار: ارتفاع موحّد مريح للمس دون ضخامة ── */
+    .btn { padding: 8px 14px; font-size: 13px; min-height: 40px; border-radius: 10px; gap: 6px; }
+    .login-submit { min-height: 48px; font-size: 15px; }
+    .page-header { gap: 10px; margin-bottom: 14px; }
+    .page-header h2 { font-size: 18px; }
+    .page-header p { font-size: 12.5px; line-height: 1.5; }
+    .page-header > div:last-child:not(:first-child) > .btn { min-height: 40px; padding: 8px 10px; }
+
+    /* زر واحد فقط في رأس الصفحة: بجانب العنوان بدل شريط بعرض الشاشة */
+    .page-header:has(> .btn:last-child),
+    .page-header:has(> div:last-child:not(:first-child) > .btn:only-child) {
+        flex-direction: row; align-items: center !important; justify-content: space-between;
+    }
+    .page-header > div:first-child { min-width: 0; }
+    .page-header > .btn { flex: none; }
+    .page-header > div:last-child:not(:first-child):has(> .btn:only-child) { width: auto; flex: none; }
+
+    /* ── بطاقات الأرقام: اثنتان في كل صف ── */
+    .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+    .stat-card { padding: 14px !important; }
+    .stat-card .stat-icon { width: 38px; height: 38px; margin-bottom: 0; flex: none; }
+    .stat-card .stat-value { font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+    #page-expenses .stat-card { flex-direction: column-reverse; gap: 8px; }
+    #paymentsSummaryCards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; margin-bottom: 16px !important; }
+    #paymentsSummaryCards > .chart-card { padding: 12px !important; }
+    #paymentsSummaryCards > .chart-card > div:nth-child(2) { font-size: 18px !important; }
+
+    /* ── إجراءات سريعة ── */
+    .quick-actions .btn { flex: 1 1 calc(50% - 12px); min-width: 0; padding-inline: 8px; }
+
+    /* ── الحضور ── */
+    .date-nav { padding: 8px 10px; flex: 1 1 100%; }
+    .attendance-header { gap: 12px; margin-bottom: 14px; }
+    .attendance-header > div:first-child { max-width: 100%; }
+    .date-nav-dates { width: 100%; }
+    .date-nav button { flex: none; width: 40px; height: 40px; font-size: 20px; }
+    .date-nav span#currentDate { flex: 1 1 auto; min-width: 0; font-size: 13px; }
+    .date-nav-dates #attendanceDatePicker, .date-nav-dates input.form-control { flex: 0 1 118px; min-width: 0; width: 118px; text-align: center; padding-inline: 4px !important; }
+    .circle-selector { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 8px; }
+    .circle-selector::-webkit-scrollbar { display: none; }
+    .circle-selector > * { flex: none; }
+
+    /* ── واجهة الطالب ── */
+    .hero-badges, #gamificationBadges { flex-wrap: wrap; }
+    .hero-badge { white-space: nowrap; }
+
+    /* ── النوافذ: تراعي حافة الهاتف السفلية وأزرارها بعرض متساوٍ ── */
+    .modal { max-height: 92dvh; }
+    .modal-header { padding: 14px 16px 12px; }
+    .modal-body { padding: 16px; }
+    .modal-footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .modal-footer > .btn { flex: 1 1 0; min-height: 44px; }
+
+    /* iOS يكبّر الصفحة عند لمس حقل خطه أصغر من 16 */
+    input:not([type=checkbox]):not([type=radio]):not([type=range]), select:not(.verse-select):not(.quran-text), textarea:not(.quran-text) { font-size: 16px !important; }
+}
+
+@media (max-width: 640px) {
+    /* البطاقات كانت ترث عرض 640 من الجدول فتخرج من الشاشة */
+    .mc-table { min-width: 0 !important; }
+    /* الجدول الذي لم يتحول لبطاقات يُمرَّر داخل إطاره ولا يُقص */
+    .data-table-wrap:not(:has(.mc-table)), .table-responsive:not(:has(.mc-table)) { overflow-x: auto !important; }
+    .table-card:has(.mc-table) { overflow-x: visible; }
+
+    .mc-table tr { padding: 14px; border-radius: 16px; }
+    .mc-table td.mc-full { text-align: center; padding: 12px 0 !important; }
+
+    /* بطاقة الحضور: الخيارات الأربعة في صف واحد تحت الاسم */
+    #attendanceList .mc-table td.mc-chip { align-self: start; }
+    #attendanceList .mc-table td[id^="att-status-"] { display: none; }
+    #attendanceList .mc-table td:nth-child(3), #attendanceList .mc-table td:nth-child(4) { grid-column: 1 / -1; }
+    #attendanceList .mc-table td:nth-child(3)::before, #attendanceList .mc-table td:nth-child(4)::before { content: none; }
+    #attendanceList .att-actions, #attendanceList .att-choice { width: 100%; }
+    #attendanceList .att-choice { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    #attendanceList .att-choice-btn {
+        flex-direction: column; justify-content: center; gap: 3px;
+        min-height: 52px; padding: 6px 2px; border-radius: 12px; font-size: 12px; white-space: nowrap;
+    }
+}
+
+/* ═══ لافتة التثبيت والتحديث ═══ */
+.pwa-card {
+    position: fixed; z-index: 2600; inset-inline: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; max-width: 420px;
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+}
+.pwa-card img { width: 42px; height: 42px; border-radius: 10px; flex: none; }
+.pwa-card-text { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-muted); }
+.pwa-card-text strong { display: block; font-size: 14px; color: var(--text); }
+.pwa-card .btn { flex: none; }
+.pwa-card-close { flex: none; width: 36px; height: 36px; border: 0; background: none; color: var(--text-muted); cursor: pointer; line-height: 0; }
+@media (max-width: 768px) { .pwa-card { bottom: calc(var(--bnav-h) + 10px); } }
+/* شاشة الدخول بلا شريط سفلي: البطاقة أسفل الشاشة حتى لا تغطي زر الدخول */
+body:has(#loginScreen:not([style*="none"])) .pwa-card { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+
+/* بطاقة رقم تحوي عنواناً ومحتوى (هدف الأسبوع، سجل النقاط): رأسية لا جنباً إلى جنب */
+.stat-card:has(> .card-header) { flex-direction: column; align-items: stretch; }
+.charts-row > * { min-width: 0; }
+.charts-row canvas { max-width: 100%; }
+@media (max-width: 1024px) { .charts-row { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* لا تظهر بطاقة التثبيت فوق شاشة البداية ولا فوق نافذة مفتوحة */
+body:has(#splashScreen:not(.hide)) .pwa-card, body:has(.modal-overlay.open) .pwa-card { display: none; }
+@media print { .pwa-card { display: none; } }

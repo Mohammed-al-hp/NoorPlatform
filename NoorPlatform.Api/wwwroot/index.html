@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="منصة نور — نظام إدارة مراكز وحلقات تحفيظ القرآن الكريم">
     <meta name="keywords" content="تحفيظ القرآن, مراكز تحفيظ, حلقات قرآن, إدارة طلاب, منصة نور">
     <meta name="author" content="منصة نور">
@@ -27,13 +27,13 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/style.css">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="منصة نور">
-    <link rel="stylesheet" href="/css/app.css?v=12">
+    <link rel="stylesheet" href="/css/app.css?v=13">
     <link rel="stylesheet" href="/css/enhancements.css?v=5">
     <link rel="stylesheet" href="/css/smart-features.css?v=1">
-    <link rel="stylesheet" href="/css/mobile.css?v=1">
     <link rel="stylesheet" href="/css/ux.css?v=8">
+    <link rel="stylesheet" href="/css/mobile.css?v=2">
 </head>
 
 <body>
@@ -1885,29 +1885,9 @@
         </div>
 
         <!-- Bottom Navigation (Mobile) -->
-        <nav class="bottom-nav" id="bottomNav">
-            <div class="bottom-nav-inner">
-                <div class="bottom-nav-item active" onclick="navBottom('dashboard', this)">
-                    <span class="bnav-icon" data-icon="bar-chart" data-icon-size="20"></span>
-                    <span>الرئيسية</span>
-                </div>
-                <div class="bottom-nav-item" onclick="navBottom('students', this)">
-                    <span class="bnav-icon" data-icon="graduation-cap" data-icon-size="20"></span>
-                    <span>الطلاب</span>
-                </div>
-                <div class="bottom-nav-item" onclick="navBottom('attendance', this)">
-                    <span class="bnav-icon" data-icon="check-circle" data-icon-size="20"></span>
-                    <span>الحضور</span>
-                </div>
-                <div class="bottom-nav-item" onclick="navBottom('memorization', this)">
-                    <span class="bnav-icon" data-icon="book-open" data-icon-size="20"></span>
-                    <span>تقدم الحفظ</span>
-                </div>
-                <div class="bottom-nav-item" onclick="navBottom('announcements', this)">
-                    <span class="bnav-icon" data-icon="megaphone" data-icon-size="20"></span>
-                    <span>الإعلانات</span>
-                </div>
-            </div>
+        <nav class="bottom-nav" id="bottomNav" aria-label="التنقل السريع">
+            <!-- تُبنى العناصر حسب الدور في auth.js -->
+            <div class="bottom-nav-inner"></div>
         </nav>
 
         <!-- ===== MODALS ===== -->
@@ -3218,7 +3198,7 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js"></script>
         <script src="/js/datepicker-init.js?v=3"></script>
-        <script src="/js/app.js"></script>
+        <script src="/js/app.js?v=2"></script>
         <script src="/js/utils.js"></script>
         <script>if (typeof syncNoorUtils === 'function') syncNoorUtils();</script>
         <script src="/js/api.js?v=7"></script>
@@ -3231,11 +3211,11 @@
                 window.closeSidebar = window.NoorApp.ui.closeSidebar;
             }
         </script>
-        <script src="/js/modals.js?v=6"></script>
-        <script src="/js/auth.js?v=12"></script>
-        <script src="/js/dashboard.js?v=10"></script>
+        <script src="/js/modals.js?v=7"></script>
+        <script src="/js/auth.js?v=13"></script>
+        <script src="/js/dashboard.js?v=11"></script>
         <script src="/js/students.js?v=7"></script>
-        <script src="/js/attendance.js?v=9"></script>
+        <script src="/js/attendance.js?v=10"></script>
         <script src="/js/quran-text.js?v=2"></script>
         <script src="/js/mushaf-viewer.js?v=1"></script>
         <script src="/js/hifz.js?v=9"></script>
@@ -3248,11 +3228,12 @@
         <script src="/js/teachers.js?v=6"></script>
         <script src="/js/print-preview.js?v=1"></script>
         <script src="/js/reports.js?v=4"></script>
-        <script src="/js/app-ui-extensions.js?v=10"></script>
+        <script src="/js/app-ui-extensions.js?v=11"></script>
+        <script src="/js/pwa.js?v=1"></script>
         <script src="/js/payments.js?v=4"></script>
-        <script src="/js/monthly-rating.js?v=3"></script>
+        <script src="/js/monthly-rating.js?v=4"></script>
         <script src="/js/page-controller.js?v=13"></script>
-        <script src="/js/account-menu.js?v=4"></script>
+        <script src="/js/account-menu.js?v=5"></script>
         <script src="/js/list-tools.js?v=1"></script>
         <script src="/js/reminders.js?v=1"></script>
         <script src="/js/smart-features.js?v=2"></script>

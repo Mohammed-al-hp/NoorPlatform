@@ -699,16 +699,18 @@
         setTimeout(() => app().ui.showToast('تم تحميل الملف بنجاح', 'success'), 1500);
     }
 
-    function clearCache() {
+    async function clearCache() {
         if (confirm('هل أنت متأكد من مسح الذاكرة المؤقتة للتطبيق؟ سيتم إعادة تحميل الصفحة.')) {
             localStorage.clear();
             sessionStorage.clear();
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.getRegistrations().then(registrations => {
-                    registrations.forEach(registration => registration.unregister());
-                });
-            }
-            window.location.reload(true);
+            try {
+                const registrations = await navigator.serviceWorker?.getRegistrations() || [];
+                await Promise.all(registrations.map(r => r.unregister()));
+                // صفحات المصحف والخطوط لا تتغير فتبقى محفوظة
+                const keys = (await global.caches?.keys()) || [];
+                await Promise.all(keys.filter(k => /^noor-v/.test(k)).map(k => caches.delete(k)));
+            } catch { /* التخزين معطّل في هذا المتصفح */ }
+            window.location.reload();
         }
     }
 

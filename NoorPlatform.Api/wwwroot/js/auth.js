@@ -36,6 +36,8 @@
         }
 
         if (loginScreen) loginScreen.style.display = 'none';
+        // يُقرأ قبل applyRoleUI لأنها تنتقل للرئيسية فتستبدله (اختصارات التطبيق المثبّت وتحديث الصفحة)
+        const hash = location.hash.replace('#', '');
         updateUserInfo();
         applyRoleUI();
         applyAdminPermissionUI();
@@ -54,7 +56,6 @@
             if (typeof fetchCircles === 'function') fetchCircles();
         }
 
-        const hash = location.hash.replace('#', '');
         const isStaff = role === 'Admin' || role === 'Teacher';
         // تجاهل hash الصفحات الإدارية للطالب/ولي الأمر حتى لا يُستدعى API بـ 403
         if (hash && document.getElementById('page-' + hash)) {
@@ -63,7 +64,9 @@
                 return;
             }
             setTimeout(() => {
-                const navEl = document.querySelector('[onclick*="navigate(\'' + hash + '\'"]');
+                // عنصر القائمة الظاهر لهذا الدور فقط: ما أُخفي عنه لا يُفتح
+                const navEl = [...document.querySelectorAll('.nav-item[onclick*="navigate(\'' + hash + '\'"]')]
+                    .find(el => !el.closest('[style*="display: none"]'));
                 if (navEl) global.navigate(hash, navEl);
             }, 100);
         }
@@ -87,7 +90,7 @@
         if (searchBox) searchBox.style.display = isStaff ? '' : 'none';
         // الطالب وولي الأمر: قراءة الإعلانات فقط + بلا لوحة التحكم
         document.querySelectorAll('[onclick*="addAnnModal"]').forEach(b => { b.style.display = isStaff ? '' : 'none'; });
-        document.querySelectorAll('[onclick*="navigate(\'dashboard\'"], [onclick*="navBottom(\'dashboard\'"]').forEach(b => { if (!isStaff) b.style.display = 'none'; });
+        document.querySelectorAll('[onclick*="navigate(\'dashboard\'"]').forEach(b => { if (!isStaff) b.style.display = 'none'; });
 
 
         // صفحات المتابعة الإدارية (حضور / تسميع / اختبارات) — للمحفّظ والمشرف فقط
@@ -170,11 +173,7 @@
         }
 
         // الشريط السفلي والـ FAB: إخفاء روابط الإدارة عن الطالب
-        document.querySelectorAll('#bottomNav .bottom-nav-item').forEach(item => {
-            const onclick = item.getAttribute('onclick') || '';
-            const isAdminNav = /navBottom\('(students|attendance|memorization)'/.test(onclick);
-            if (isAdminNav) item.style.display = isStaff ? '' : 'none';
-        });
+        buildBottomNav(role);
         document.querySelectorAll('#fabMenu .fab-menu-item').forEach(item => {
             const onclick = item.getAttribute('onclick') || '';
             const isAdminFab = /navigate\('(students|attendance|memorization|circles)'/.test(onclick);
@@ -187,14 +186,10 @@
             const homeNav = document.querySelector('#studentSection .nav-item');
             global.navigate('studentView', homeNav);
             // توجيه أزرار «الرئيسية» لصفحة الطالب
-            const bottomHome = document.querySelector('#bottomNav .bottom-nav-item');
-            if (bottomHome) bottomHome.setAttribute('onclick', "navBottom('studentView', this)");
             const fabHome = document.querySelector('.fab-menu-item[onclick*="dashboard"]');
             if (fabHome) fabHome.setAttribute('onclick', "navigate('studentView',null);toggleFab()");
         } else if (isParent) {
             global.navigate('parentView', document.querySelector('#parentSection .nav-item'));
-            const bottomHome = document.querySelector('#bottomNav .bottom-nav-item');
-            if (bottomHome) bottomHome.setAttribute('onclick', "navBottom('parentView', this)");
             const fabHome = document.querySelector('.fab-menu-item[onclick*="dashboard"]');
             if (fabHome) fabHome.setAttribute('onclick', "navigate('parentView',null);toggleFab()");
         } else {
@@ -204,13 +199,42 @@
         if (isStudent || isParent) applyPortalNavVisibility();
     }
 
+    // ─── الشريط السفلي على الهاتف: أهم خمس صفحات لكل دور ───
+    const STAFF_BOTTOM_NAV = [
+        ['dashboard', 'bar-chart', 'الرئيسية'], ['students', 'graduation-cap', 'الطلاب'],
+        ['attendance', 'check-circle', 'الحضور'], ['memorization', 'book-open', 'تقدم الحفظ'],
+        ['announcements', 'megaphone', 'الإعلانات']
+    ];
+    const BOTTOM_NAV = {
+        Admin: STAFF_BOTTOM_NAV,
+        Teacher: STAFF_BOTTOM_NAV,
+        Student: [
+            ['studentView', 'home', 'الرئيسية'], ['myPrayer', 'moon', 'الصلاة'],
+            ['myEvaluations', 'clipboard-list', 'تقييماتي'], ['messages', 'message-circle', 'الرسائل'],
+            ['announcements', 'megaphone', 'الإعلانات']
+        ],
+        Parent: [
+            ['parentView', 'users', 'الأبناء'], ['parentHome', 'home', 'متابعة البيت'],
+            ['parentFees', 'wallet', 'الرسوم'], ['messages', 'message-circle', 'الرسائل'],
+            ['announcements', 'megaphone', 'الإعلانات']
+        ]
+    };
+    function buildBottomNav(role) {
+        const inner = document.querySelector('#bottomNav .bottom-nav-inner');
+        if (!inner) return;
+        inner.innerHTML = (BOTTOM_NAV[role] || []).map(([page, icon, label]) =>
+            `<button type="button" class="bottom-nav-item" data-page="${page}" onclick="navBottom('${page}', this)">
+                <span class="bnav-icon">${global.Icon ? global.Icon(icon, { size: 20 }) : ''}</span><span>${label}</span>
+            </button>`).join('');
+    }
+
     async function applyPortalNavVisibility() {
         try {
             const cfg = await apiFetch('/pedagogical/portal-config');
             const show = cfg?.evaluationsVisible !== false;
-            document.querySelectorAll('.nav-item').forEach(item => {
+            document.querySelectorAll('.nav-item, .bottom-nav-item').forEach(item => {
                 const onclick = item.getAttribute('onclick') || '';
-                if (onclick.includes("navigate('myEvaluations'")) {
+                if (onclick.includes("navigate('myEvaluations'") || item.dataset.page === 'myEvaluations') {
                     item.style.display = show ? '' : 'none';
                 }
             });
@@ -582,6 +606,7 @@
     }
 
     function logout() {
+        history.replaceState(null, '', location.pathname); // الدخول التالي يبدأ من الرئيسية
         app().clearSession();
         location.reload();
     }

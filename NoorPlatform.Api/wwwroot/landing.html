@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="منصة نور — نظام متكامل لإدارة مراكز وحلقات تحفيظ القرآن الكريم. إدارة الطلاب، الحضور، التسميع، والتقارير في مكان واحد.">
     <meta name="keywords" content="تحفيظ القرآن, مراكز تحفيظ, حلقات قرآن, إدارة طلاب, منصة نور, حفظ القرآن">
     <meta name="author" content="منصة نور">
@@ -12,7 +12,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <script src="/js/font-choice.js?v=1"></script>
-    <link rel="stylesheet" href="/css/landing.css?v=2">
+    <link rel="stylesheet" href="/css/landing.css?v=3">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1A5C3A">
     <script src="/js/icons.js"></script>
 </head>
 <body>
@@ -420,6 +422,8 @@
                 }
             });
         });
+
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function () { });
     </script>
 </body>
 </html>

@@ -52,6 +52,7 @@
             <button type="button" role="menuitem" data-act="mushaf">${ic('book-open')} المصحف (قالون)</button>
             <button type="button" role="menuitem" data-act="password">${ic('lock')} تغيير كلمة المرور</button>
             <button type="button" role="menuitem" data-act="dark">${ic(isDark ? 'sun' : 'moon')} ${isDark ? 'الوضع النهاري' : 'الوضع الليلي'}</button>
+            ${global.NoorPwa?.canInstall() ? `<button type="button" role="menuitem" data-act="install">${ic('smartphone')} تثبيت التطبيق</button>` : ''}
             <div class="account-menu-font" role="group" aria-label="نوع الخط">
                 <span>نوع الخط</span>
                 ${Object.entries(global.NoorFont.FONTS).map(([key, name]) => `<button type="button" data-font-choice="${key}" aria-pressed="${global.NoorFont.get() === key}">${name}</button>`).join('')}
@@ -131,6 +132,7 @@
     function act(action) {
         close();
         if (action === 'mushaf') global.NoorMushaf?.open({});
+        else if (action === 'install') global.NoorPwa.install();
         else if (action === 'password') openVoluntaryPasswordChange();
         else if (action === 'dark' && typeof global.toggleDarkMode === 'function') global.toggleDarkMode();
         else if (action === 'logout' && typeof global.logout === 'function') global.logout();
